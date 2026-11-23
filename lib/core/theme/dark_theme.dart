@@ -7,13 +7,10 @@ ThemeData buildDarkTheme() {
     primary: YakkuPalette.tealSoft,
     onPrimary: YakkuPalette.night,
     secondary: YakkuPalette.coral,
-    onSecondary: YakkuPalette.white,
-    tertiary: YakkuPalette.tealSoft,
     surface: YakkuPalette.nightCard,
     onSurface: YakkuPalette.nightText,
     onSurfaceVariant: YakkuPalette.nightMuted,
     outline: YakkuPalette.nightMist,
-    outlineVariant: YakkuPalette.outlineDark,
     error: YakkuPalette.errorDark,
   );
 
@@ -49,18 +46,6 @@ ThemeData buildDarkTheme() {
       ),
     ),
     dividerColor: YakkuPalette.nightMist,
-    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-      backgroundColor: YakkuPalette.nightElevated,
-      selectedItemColor: YakkuPalette.tealSoft,
-      unselectedItemColor: YakkuPalette.nightMuted,
-      type: BottomNavigationBarType.fixed,
-      elevation: 8,
-      selectedLabelStyle: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-      unselectedLabelStyle: TextStyle(
-        fontWeight: FontWeight.w500,
-        fontSize: 12,
-      ),
-    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: YakkuPalette.nightElevated,
@@ -91,11 +76,6 @@ ThemeData buildDarkTheme() {
       ),
     ),
     textTheme: const TextTheme(
-      headlineMedium: TextStyle(
-        fontSize: 28,
-        fontWeight: FontWeight.w700,
-        color: YakkuPalette.nightText,
-      ),
       titleLarge: TextStyle(
         fontSize: 20,
         fontWeight: FontWeight.w700,
