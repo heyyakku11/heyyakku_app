@@ -15,12 +15,18 @@ import 'package:yakku/data/datasources/ask_back_remote_data_source.dart';
 import 'package:yakku/data/datasources/notification_remote_data_source.dart';
 import 'package:yakku/data/datasources/payment_remote_data_source.dart';
 import 'package:yakku/data/datasources/user_remote_data_source.dart';
+import 'package:yakku/data/models/plans/yakku_plan.dart';
 import 'package:yakku/data/models/user/user_profile_response.dart';
 import 'package:yakku/data/repositories/activity_poll_repository.dart';
 import 'package:yakku/data/repositories/check_api_repository.dart';
 import 'package:yakku/data/repositories/draft_poll_store.dart';
 import 'package:yakku/data/repositories/mock_poll_repository.dart';
+import 'package:yakku/data/repositories/activity_repository.dart';
+import 'package:yakku/data/repositories/home_repository.dart';
+import 'package:yakku/data/repositories/my_cards_repository.dart';
 import 'package:yakku/data/repositories/personality_card_store.dart';
+import 'package:yakku/data/repositories/plans_store.dart';
+import 'package:yakku/data/repositories/profile_store.dart';
 import 'package:yakku/data/repositories/poll_api_repository.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_inbox_controller.dart';
@@ -41,6 +47,9 @@ Widget testAppScope({
   RazorpayCheckoutService? razorpayCheckout,
   PersonalityCardStore? personalityCards,
   AuthController? authController,
+  PlansStore? plans,
+  List<YakkuPlan> plansCatalog = const [],
+  UserPlanResponse? currentPlan,
 }) {
   final resolvedPayments = payments ?? _PaymentsFake();
   final resolvedPendingPayments =
@@ -56,6 +65,9 @@ Widget testAppScope({
     pollApi: _PollApiFake(),
     checkApi: checkApi ?? _CheckApiFake(),
     activityPolls: _ActivityFake(),
+    myCards: _MyCardsFake(),
+    home: _HomeFake(),
+    activity: _ActivityFeedFake(),
     userRemote: userRemote ?? _UserFake(),
     payments: resolvedPayments,
     pendingPayments: resolvedPendingPayments,
@@ -75,8 +87,84 @@ Widget testAppScope({
     askBackRealtime: realtime,
     askBackInbox: inbox,
     personalityCards: personalityCards ?? _CardsFake(),
+    plans:
+        plans ??
+        FakePlansStore(
+          remote: userRemote,
+          catalog: plansCatalog,
+          currentPlan: currentPlan,
+        ),
+    profile: FakeProfileStore(),
     child: child,
   );
+}
+
+/// A [ProfileStore] kept in memory.
+class FakeProfileStore extends ChangeNotifier implements ProfileStore {
+  FakeProfileStore({this.name, this.cardsMade = 0, this.hasSaved = true});
+
+  @override
+  String? name;
+
+  @override
+  int cardsMade;
+
+  @override
+  bool hasSaved;
+
+  @override
+  Future<void> apply(UserProfileResponse me) async {
+    name = me.profile.anonymousName;
+    cardsMade = me.stats.cardsMade;
+    hasSaved = true;
+    notifyListeners();
+  }
+}
+
+/// A [PlansStore] kept in memory. [refresh] asks [remote] for the catalog the
+/// way the real store does, but saves it in memory instead of on the device.
+class FakePlansStore extends ChangeNotifier implements PlansStore {
+  FakePlansStore({
+    this.remote,
+    List<YakkuPlan> catalog = const [],
+    UserPlanResponse? currentPlan,
+  }) : _catalog = catalog,
+       _currentPlan = currentPlan;
+
+  final UserRemoteDataSource? remote;
+  List<YakkuPlan> _catalog;
+  UserPlanResponse? _currentPlan;
+
+  @override
+  List<YakkuPlan> get catalog => _catalog;
+
+  @override
+  UserPlanResponse? get currentPlan => _currentPlan;
+
+  @override
+  bool get loaded => true;
+
+  @override
+  Future<bool> refresh() => refreshCatalog();
+
+  @override
+  Future<bool> refreshCatalog() async {
+    final source = remote;
+    if (source == null) return true;
+    try {
+      _catalog = await source.listPlans();
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> applyProfile(UserProfileResponse me) async {
+    _currentPlan = me.account.currentPlan;
+    notifyListeners();
+  }
 }
 
 class _ThemeFake extends Fake implements ThemeController {}
@@ -94,6 +182,12 @@ class _PollApiFake extends Fake implements PollApiRepository {}
 class _CheckApiFake extends Fake implements CheckApiRepository {}
 
 class _ActivityFake extends Fake implements ActivityPollRepository {}
+
+class _MyCardsFake extends Fake implements MyCardsRepository {}
+
+class _HomeFake extends Fake implements HomeRepository {}
+
+class _ActivityFeedFake extends Fake implements ActivityRepository {}
 
 class _UserFake extends Fake implements UserRemoteDataSource {
   @override

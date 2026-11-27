@@ -98,7 +98,7 @@ class _SavedPollsScreenState extends State<SavedPollsScreen> {
     try {
       final scope = AppScope.of(context);
       if (item.type == SavedCardType.funCard) {
-        await scope.checkApi.setFunCardSaved(item.cardId, saved: false);
+        await scope.home.setFunCardSaved(item.cardId, saved: false);
       } else {
         await scope.userRemote.unsavePoll(item.cardId);
       }

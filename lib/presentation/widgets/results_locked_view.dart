@@ -1,15 +1,12 @@
-import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
-import 'package:yakku/data/models/checks/check_theme.dart';
-import 'package:yakku/presentation/widgets/confetti_burst.dart';
 import 'package:yakku/core/utils/hex_color.dart';
+import 'package:yakku/presentation/widgets/confetti_burst.dart';
+import 'package:yakku/presentation/widgets/locked_card_preview.dart';
 
-/// Shown instead of results while a card is under its vote limit: the card with its answers hidden, how many
-/// votes it has out of how many it needs, and when it closes. A live card can be shared again from the button
-/// pinned to the bottom. A closed card shows when it closed and has no share button: it has to be reshared first.
-/// Picks are never shown under the limit, so the options are blank bars.
+/// Shown instead of results while a card is under its vote limit: the locked
+/// card preview, vote progress, and when it closes. A live card can be shared
+/// again from the bottom button. Picks stay hidden as skeleton bars.
 class ResultsLockedView extends StatelessWidget {
   const ResultsLockedView({
     super.key,
@@ -23,10 +20,7 @@ class ResultsLockedView extends StatelessWidget {
     this.cardColor,
     this.tagColor,
     this.questionColor,
-    this.optionColor,
     this.accentColor,
-    this.sticker,
-    this.stickerColor,
     this.ownerLabel,
     this.resultsReady = false,
     /// Confetti only from the ready push (`cardResultsReady`), not share links.
@@ -59,16 +53,10 @@ class ResultsLockedView extends StatelessWidget {
   /// The card colour as a [Color], for callers that already parsed a theme. Wins over [backgroundColor].
   final Color? cardColor;
 
-  /// Colours from the card's own theme: the name of the check ([tag]), the question, the answer rows, the accent
-  /// of the letter badges and the "+", and the sticker. Each falls back to a neutral default.
+  /// Colours from the card's own theme for the category tag and question.
   final Color? tagColor;
   final Color? questionColor;
-  final Color? optionColor;
   final Color? accentColor;
-
-  /// The handwritten sticker at the top right. Defaults to the app's check sticker when the card has a name.
-  final String? sticker;
-  final Color? stickerColor;
 
   /// A tag above the card, e.g. "This is your card", for when the owner opens it from a link.
   final String? ownerLabel;
@@ -153,22 +141,15 @@ class ResultsLockedView extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                 ],
-                _LockedCard(
+                LockedCardPreview(
                   question: question,
-                  options: options,
-                  color: cardColor,
-                  accent: accentColor ?? YakkuPalette.primary,
-                  heading: tag,
-                  // A card with a name is a check: it carries the app's fixed sticker unless the theme sets one.
-                  sticker:
-                      sticker ??
-                      ((tag?.trim().isNotEmpty ?? false)
-                          ? kCheckSticker
-                          : null),
-                  headingColor: tagColor,
-                  stickerColor: stickerColor,
+                  category: tag,
+                  backgroundColor: cardColor,
+                  categoryColor: tagColor,
                   questionColor: questionColor,
-                  optionColor: optionColor,
+                  barCount: options.isEmpty
+                      ? 3
+                      : options.length.clamp(1, 4),
                 ),
                 const SizedBox(height: 28),
                 if (resultsReady)
@@ -409,129 +390,6 @@ class _ReadyPanel extends StatelessWidget {
   }
 }
 
-/// The card as friends see it: Yakku wordmark and sticker on top, the check's name, the question, the answers
-/// blurred (their labels stay unreadable here) and a "Friends add their own" row. It keeps the colours of the
-/// card's own theme; anything the theme does not give falls back to a neutral shade of the card's ink.
-class _LockedCard extends StatelessWidget {
-  const _LockedCard({
-    required this.question,
-    required this.options,
-    required this.color,
-    required this.accent,
-    this.heading,
-    this.sticker,
-    this.headingColor,
-    this.stickerColor,
-    this.questionColor,
-    this.optionColor,
-  });
-
-  final String question;
-  final List<String> options;
-  final Color color;
-  final Color accent;
-  final String? heading;
-  final String? sticker;
-  final Color? headingColor;
-  final Color? stickerColor;
-  final Color? questionColor;
-  final Color? optionColor;
-
-  static const _ink = YakkuPalette.textPrimary;
-  static const _friendsAddOwn = 'Friends add their own';
-  static const _cta = 'Answer anonymously';
-
-  @override
-  Widget build(BuildContext context) {
-    final title = heading?.trim() ?? '';
-    final stickerText = sticker?.trim() ?? '';
-    final shown = options.take(4).toList(growable: false);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Transform.rotate(
-        angle: -3 * math.pi / 180,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: _ink, width: 2.5),
-            boxShadow: const [BoxShadow(color: _ink, offset: Offset(-2, 7))],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 6),
-                      child: _CardWordmark(),
-                    ),
-                    const Spacer(),
-                    if (stickerText.isNotEmpty)
-                      Flexible(
-                        child: _CardSticker(
-                          text: stickerText,
-                          color: stickerColor ?? accent,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                if (title.isNotEmpty) ...[
-                  Text(
-                    title,
-                    style: TextStyle(
-                      color: headingColor ?? _ink,
-                      fontSize: 30,
-                      height: 1.02,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.8,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                Text(
-                  question,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: questionColor ?? _ink,
-                    fontSize: 19,
-                    height: 1.15,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                for (var i = 0; i < shown.length; i++) ...[
-                  _BlurredOption(
-                    letter: String.fromCharCode(65 + i),
-                    text: shown[i],
-                    color: optionColor ?? YakkuPalette.white,
-                    accent: accent,
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                _FriendsAddOwnRow(
-                  letter: String.fromCharCode(65 + shown.length),
-                  label: _friendsAddOwn,
-                  accent: accent,
-                ),
-                const SizedBox(height: 14),
-                const _AnswerCta(label: _cta),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Pill above the card that says whose card it is.
 class _OwnerTag extends StatelessWidget {
   const _OwnerTag({required this.label, required this.color});
@@ -570,274 +428,3 @@ class _OwnerTag extends StatelessWidget {
   }
 }
 
-class _CardWordmark extends StatelessWidget {
-  const _CardWordmark();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          'Yakku',
-          style: TextStyle(
-            color: YakkuPalette.textPrimary,
-            fontSize: 22,
-            height: 1,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.9,
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.only(left: 2, bottom: 3),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: YakkuPalette.Dot,
-              shape: BoxShape.circle,
-            ),
-            child: SizedBox(width: 5, height: 5),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The handwritten sticker in the card's top-right corner.
-class _CardSticker extends StatelessWidget {
-  const _CardSticker({required this.text, required this.color});
-
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 130),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: YakkuPalette.white.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: YakkuPalette.textPrimary),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Pacifico',
-              color: color,
-              fontSize: 15,
-              height: 1.15,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// An answer row whose text is blurred: the lettered badge stays, the words do not.
-class _BlurredOption extends StatelessWidget {
-  const _BlurredOption({
-    required this.letter,
-    required this.text,
-    required this.color,
-    required this.accent,
-  });
-
-  final String letter;
-  final String text;
-  final Color color;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 9, 14, 9),
-        child: Row(
-          children: [
-            Container(
-              width: 28,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                letter,
-                style: const TextStyle(
-                  color: YakkuPalette.textPrimary,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: 4.5, sigmaY: 4.5),
-                child: Text(
-                  text,
-                  maxLines: 1,
-                  overflow: TextOverflow.clip,
-                  style: const TextStyle(
-                    color: YakkuPalette.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The dashed "Friends add their own +" row.
-class _FriendsAddOwnRow extends StatelessWidget {
-  const _FriendsAddOwnRow({
-    required this.letter,
-    required this.label,
-    required this.accent,
-  });
-
-  final String letter;
-  final String label;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      foregroundPainter: _DashedBorderPainter(
-        color: accent.withAlpha(110),
-        radius: 16,
-      ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: YakkuPalette.white.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 9, 14, 9),
-          child: Row(
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: YakkuPalette.white,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  letter,
-                  style: const TextStyle(
-                    color: YakkuPalette.textPrimary,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    color: YakkuPalette.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Icon(Icons.add, size: 22, color: accent),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DashedBorderPainter extends CustomPainter {
-  const _DashedBorderPainter({required this.color, required this.radius});
-
-  final Color color;
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
-      );
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        final next = distance + 6;
-        canvas.drawPath(
-          metric.extractPath(distance, next.clamp(0, metric.length)),
-          paint,
-        );
-        distance += 10;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedBorderPainter oldDelegate) {
-    return oldDelegate.color != color || oldDelegate.radius != radius;
-  }
-}
-
-/// The dark "Answer anonymously" button of the card preview. It only shows what friends are asked to tap, so
-/// it does nothing here.
-class _AnswerCta extends StatelessWidget {
-  const _AnswerCta({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 54,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: YakkuPalette.charcoal,
-        borderRadius: BorderRadius.circular(27),
-        boxShadow: const [
-          BoxShadow(color: YakkuPalette.primary, offset: Offset(0, 4)),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.link_rounded, size: 18, color: YakkuPalette.white),
-          const SizedBox(width: 8),
-          Text(
-            label,
-            style: const TextStyle(
-              color: YakkuPalette.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

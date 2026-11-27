@@ -24,6 +24,7 @@ import 'package:yakku/data/datasources/check_remote_data_source.dart';
 import 'package:yakku/data/datasources/notification_remote_data_source.dart';
 import 'package:yakku/data/datasources/payment_remote_data_source.dart';
 import 'package:yakku/data/datasources/user_remote_data_source.dart';
+import 'package:yakku/data/models/auth/token_response.dart';
 import 'package:yakku/data/models/auth/verify_otp_data.dart';
 import 'package:yakku/data/models/auth/verify_otp_request_model.dart';
 import 'package:yakku/data/models/checks/check_response.dart';
@@ -32,11 +33,16 @@ import 'package:yakku/data/repositories/activity_poll_repository.dart';
 import 'package:yakku/data/repositories/check_api_repository.dart';
 import 'package:yakku/data/repositories/draft_poll_store.dart';
 import 'package:yakku/data/repositories/mock_poll_repository.dart';
+import 'package:yakku/data/repositories/activity_repository.dart';
+import 'package:yakku/data/repositories/home_repository.dart';
+import 'package:yakku/data/repositories/my_cards_repository.dart';
 import 'package:yakku/data/repositories/personality_card_store.dart';
 import 'package:yakku/data/repositories/poll_api_repository.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_inbox_controller.dart';
 import 'package:yakku/presentation/screens/personality/shared_personality_screen.dart';
+
+import '../helpers/app_scope_fakes.dart' show FakePlansStore, FakeProfileStore;
 
 const _code = 'aB3dE5gH7k';
 const _otherCode = 'Zq9xW2mN4p';
@@ -121,9 +127,6 @@ class _FakeUserRemote extends Fake implements UserRemoteDataSource {
 
 class _FakePrefs extends Fake implements UserPreferences {
   @override
-  Future<void> setPhoneNumber(String phoneNumber) async {}
-
-  @override
   Future<void> setDisplayName(String displayName) async {}
 
   @override
@@ -162,13 +165,9 @@ class _FakeAuthRemote extends Fake implements AuthRemoteDataSource {
     return const VerifyOtpData(
       purpose: 'Login',
       accountRestored: false,
-      user: VerifyOtpUser(anonymousName: 'Tester'),
-      auth: VerifyOtpAuth(
-        accessToken: 'a',
-        refreshToken: 'r',
-        accessTokenExpiresInSeconds: 900,
-        refreshTokenExpiresInSeconds: 3600,
-      ),
+      anonymousName: 'QuietFox',
+      currentPlanCode: 'free',
+      auth: TokenResponse(accessToken: 'a', refreshToken: 'r'),
     );
   }
 }
@@ -207,6 +206,9 @@ class _Scope extends StatelessWidget {
       pollApi: _F20(),
       checkApi: _F14(),
       activityPolls: _F9(),
+      myCards: _FMyCards(),
+      home: _FHome(),
+      activity: _FActivity(),
       userRemote: remote,
       payments: payments,
       pendingPayments: pendingPayments,
@@ -224,6 +226,8 @@ class _Scope extends StatelessWidget {
       askBackRealtime: _F17(),
       askBackInbox: _F18(),
       personalityCards: PersonalityCardStore(remote: remote, auth: auth),
+      plans: FakePlansStore(),
+      profile: FakeProfileStore(),
       child: child,
     );
   }
@@ -238,6 +242,12 @@ class _F6 extends Fake implements BackgroundApiWorker {}
 class _F7 extends Fake implements MockPollRepository {}
 
 class _F9 extends Fake implements ActivityPollRepository {}
+
+class _FMyCards extends Fake implements MyCardsRepository {}
+
+class _FHome extends Fake implements HomeRepository {}
+
+class _FActivity extends Fake implements ActivityRepository {}
 
 class _F15 extends Fake implements NotificationRemoteDataSource {}
 

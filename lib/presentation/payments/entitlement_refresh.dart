@@ -4,6 +4,7 @@ import 'package:yakku/data/datasources/user_remote_data_source.dart';
 import 'package:yakku/data/models/ask_back/ask_back_models.dart';
 import 'package:yakku/data/models/user/user_profile_response.dart';
 import 'package:yakku/data/repositories/personality_card_store.dart';
+import 'package:yakku/data/repositories/plans_store.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_inbox_controller.dart';
 
 /// Backend entitlement snapshot after payment fulfillment.
@@ -27,6 +28,7 @@ abstract final class EntitlementRefresh {
   static Future<EntitlementSnapshot> afterFulfillment({
     required UserRemoteDataSource userRemote,
     required PersonalityCardStore personalityCards,
+    PlansStore? plans,
     AskBackRemoteDataSource? askBack,
     AskBackInboxController? askBackInbox,
     String? contentType,
@@ -36,6 +38,8 @@ abstract final class EntitlementRefresh {
     try {
       final me = await userRemote.getMe();
       plan = me.account.currentPlan;
+      // Save the new plan on the device so every screen shows it.
+      await plans?.applyProfile(me);
     } catch (error, stack) {
       if (kDebugMode) {
         debugPrint('[Payments] getMe after fulfill failed: $error\n$stack');

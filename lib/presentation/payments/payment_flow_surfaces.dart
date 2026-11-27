@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:yakku/core/payments/payment_confirm_result.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
+import 'package:yakku/presentation/widgets/app_alert.dart';
 
 /// Kind of terminal / intermediate payment surface after Checkout / verify.
 enum PaymentOutcomeKind { success, failure, pending }
@@ -114,39 +116,16 @@ Future<bool> showPaymentOutcomeDialog(
         ),
       };
 
-      return AlertDialog(
-        backgroundColor: YakkuPalette.cream,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Row(
-          children: [
-            Icon(icon, color: tint, size: 28),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  color: YakkuPalette.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          message,
-          style: const TextStyle(
-            color: YakkuPalette.textSecondary,
-            fontSize: 14,
-            height: 1.4,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+      return YakkuAlertDialog(
+        title: title,
+        titleLeading: Icon(icon, color: tint, size: 28),
+        message: message,
         actions: [
           if (retryLabel != null)
-            TextButton(
+            YakkuAlertAction(
+              label: retryLabel,
+              color: YakkuPalette.textSecondary,
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(retryLabel),
             ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -157,7 +136,10 @@ Future<bool> showPaymentOutcomeDialog(
             ),
             child: Text(
               primaryLabel,
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              style: AppTextStyles.brand(
+                fontSize: 16,
+                color: YakkuPalette.white,
+              ),
             ),
           ),
         ],

@@ -17,6 +17,8 @@ abstract final class YakkuPalette {
   static const Color Dot = Color(0xFFE94F79);
   static const Color Blush = Color(0xFFF7BACB);
   static const Color Success = Color(0xFF245C3A);
+  /// Secondary line on mint toasts.
+  static const Color SuccessMuted = Color(0xFF3B7451);
   static const Color Error = Color(0xFFB42318);
 
   // Surfaces
@@ -64,6 +66,8 @@ abstract final class YakkuPalette {
   static const Color peach = Color(0xFFFFD6A5);
   static const Color salmon = Color(0xFFFF9F9F);
   static const Color blushFill = Color(0xFFF8D6E0);
+  /// Floating unlock / plan-sheet card fill.
+  static const Color unlockBlush = Color(0xFFFFD6E4);
   static const Color pillPink = Color(0xFFFDDDE6);
   static const Color pinkMist = Color(0xFFFCE8EF);
   static const Color pinkTint = Color(0xFFFFDFE8);
@@ -73,7 +77,7 @@ abstract final class YakkuPalette {
 
   // Accent inks
   static const Color goldInk = Color(0xFF8A6A12);
-  static const Color purpleInk = Color(0xFF6B4FBB);
+  static const Color purpleInk = Color(0xFF4A3A8C);
   static const Color forestGreen = Color(0xFF1B5E37);
   static const Color successGreen = Color(0xFF2E7D4F);
   static const Color tealSoft = Color(0xFF14B8A6);

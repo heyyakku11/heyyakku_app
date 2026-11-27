@@ -7,9 +7,11 @@ import 'package:yakku/core/share/share_platform_adapter.dart';
 import 'package:yakku/core/share/share_result.dart';
 import 'package:yakku/core/share/story_image_service.dart';
 import 'package:yakku/core/constants/app_limits.dart';
+import 'package:yakku/core/constants/app_spacing.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/screens/share/share_destinations.dart';
 import 'package:yakku/presentation/screens/share/story_shared_screen.dart';
+import 'package:yakku/presentation/ui/borders/app_border_styles.dart';
 import 'package:yakku/presentation/widgets/instagram_story_tip_sheet.dart';
 
 /// The share step shared by every card type: a preview of what friends see
@@ -56,8 +58,8 @@ class _CardShareScreenState extends State<CardShareScreen> {
 
   SharePlatformAdapter? _busy;
 
-  /// "Share to Instagram Story": every time, first copy the link and explain
-  /// how to add it as a Link sticker, then open Instagram from the sheet.
+  /// "Share to Instagram Story": copy the link, show the link-sticker tip
+  /// (unless "Don't show again"), then open Instagram.
   Future<void> _onStoryTap() async {
     if (_busy != null) return;
 
@@ -68,6 +70,7 @@ class _CardShareScreenState extends State<CardShareScreen> {
       // The share below copies it again and reports any real problem.
     }
     if (!mounted) return;
+    // Tip sheet returns true to proceed; skipped entirely after "Don't show again".
     final open = await showInstagramStoryTipSheet(context);
     if (!open || !mounted) return;
 
@@ -94,70 +97,71 @@ class _CardShareScreenState extends State<CardShareScreen> {
     }
   }
 
+  /// Screen padding: 30 top/bottom, 20 left/right.
+  static const EdgeInsets _screenPadding = EdgeInsets.fromLTRB(20, 10, 20, 30);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: YakkuPalette.cream,
       body: SafeArea(
-        child: Column(
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-                child: IconButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  tooltip: 'Back',
-                  icon: const FaIcon(
-                    FontAwesomeIcons.chevronLeft,
-                    size: 18,
-                    color: YakkuPalette.Ink,
-                  ),
+        child: Padding(
+          padding: _screenPadding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                tooltip: 'Back',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                alignment: Alignment.centerLeft,
+                icon: const FaIcon(
+                  FontAwesomeIcons.chevronLeft,
+                  size: 18,
+                  color: YakkuPalette.Ink,
                 ),
               ),
-            ),
-            if (widget.title != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                child: Text(
-                  widget.title!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: YakkuPalette.Ink,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.8,
+              if (widget.title != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    widget.title!,
+                    textAlign: TextAlign.left,
+                    style: const TextStyle(
+                      color: YakkuPalette.Ink,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.8,
+                    ),
                   ),
                 ),
-              ),
-            Expanded(
-              child: Center(
+              Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 12,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Center check / fun / custom previews (personality already centers).
+                      Align(
+                        alignment: Alignment.topCenter,
+                        child: widget.preview,
+                      ),
+                      const SizedBox(height: AppSpacing.xxl),
+                      _StoryButton(
+                        busy: _busy == _instagramStory,
+                        onPressed: _busy == null ? _onStoryTap : null,
+                      ),
+                      const SizedBox(height: AppSpacing.xxl),
+                      ShareDestinationRow(
+                        busy: _busy,
+                        onTap: _busy == null ? _share : null,
+                      ),
+                    ],
                   ),
-                  child: widget.preview,
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-              child: _StoryButton(
-                busy: _busy == _instagramStory,
-                onPressed: _busy == null ? _onStoryTap : null,
-              ),
-            ),
-            const SizedBox(height: 28),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 0, 10, 20),
-              child: ShareDestinationRow(
-                busy: _busy,
-                onTap: _busy == null ? _share : null,
-              ),
-            ),
-            const SizedBox(height: 28),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -172,10 +176,10 @@ class _StoryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: const [
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.all(Radius.circular(999)),
+        boxShadow: [
           BoxShadow(color: YakkuPalette.Ink, offset: Offset(0, 4)),
         ],
       ),
@@ -191,6 +195,12 @@ class _StoryButton extends StatelessWidget {
             ),
             foregroundColor: YakkuPalette.white,
             disabledForegroundColor: YakkuPalette.white,
+            elevation: 0,
+            shadowColor: Colors.transparent,
+            side: const BorderSide(
+              color: YakkuPalette.Ink,
+              width: AppBorderStyles.width,
+            ),
             shape: const StadiumBorder(),
           ),
           child: busy

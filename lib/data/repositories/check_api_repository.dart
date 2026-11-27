@@ -45,11 +45,17 @@ class CheckApiRepository extends ChangeNotifier {
 
   /// Saves ([saved] true) or unsaves a fun card. Throws when the request fails, and then the state is unchanged.
   Future<void> setFunCardSaved(String id, {required bool saved}) async {
-    if (saved) {
-      await _remote.saveFunCard(id);
-    } else {
-      await _remote.unsaveFunCard(id);
-    }
+    await sendFunCardSaved(id, saved: saved);
+    recordFunCardSaved(id, saved: saved);
+  }
+
+  /// Only the request: no local state changes. [HomeRepository] uses it to send a save the device already shows.
+  Future<void> sendFunCardSaved(String id, {required bool saved}) {
+    return saved ? _remote.saveFunCard(id) : _remote.unsaveFunCard(id);
+  }
+
+  /// Remembers the saved state for this session and tells the saved-cards list to refresh.
+  void recordFunCardSaved(String id, {required bool saved}) {
     _savedOverrides[id] = saved;
     savedChanges.value++;
   }
@@ -61,6 +67,10 @@ class CheckApiRepository extends ChangeNotifier {
   }
 
   Future<List<UserCheckResponse>> getMyChecks() => _remote.getMyChecks();
+
+  /// Full made-check detail. Prefer this over [getMyChecks] for the results screen.
+  Future<UserCheckResponse> getMyCheckById(String id) =>
+      _remote.getMyCheckById(id);
 
   Future<PollReasonList> getOptionReasons(String id, String optionId) =>
       _remote.getCheckOptionReasons(id, optionId);

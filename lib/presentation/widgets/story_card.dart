@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
+import 'package:yakku/presentation/ui/ui.dart';
 
 /// 9:16 Instagram Story image: the tilted pink Yakku card (same look as the
 /// preview on the share screen) on a soft pink backdrop, with the answer
@@ -90,30 +91,10 @@ class StoryCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            RichText(
-                              text: const TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: 'Yakku',
-                                    style: TextStyle(
-                                      color: YakkuPalette.white,
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -0.3,
-                                      decoration: TextDecoration.none,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: '.',
-                                    style: TextStyle(
-                                      color: YakkuPalette.white,
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w800,
-                                      decoration: TextDecoration.none,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            const YakkuWordmark(
+                              fontSize: 20,
+                              color: YakkuPalette.white,
+                              dotColor: YakkuPalette.white,
                             ),
                             const SizedBox(height: 16),
                             _FittedQuestion(question.trim()),

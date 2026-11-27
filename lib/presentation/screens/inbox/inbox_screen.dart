@@ -7,8 +7,6 @@ import 'package:yakku/presentation/auth/open_sign_up.dart';
 import 'package:yakku/presentation/screens/inbox/active_cards_strip.dart';
 import 'package:yakku/presentation/screens/inbox/notification_list.dart';
 import 'package:yakku/presentation/screens/profile/open_own_card.dart';
-import 'package:yakku/presentation/screens/share/open_card_share.dart';
-
 class InboxScreen extends StatefulWidget {
   const InboxScreen({super.key, this.onAskSomething});
 
@@ -52,8 +50,16 @@ class _InboxScreenState extends State<InboxScreen> {
       if (_active.isNotEmpty) setState(() => _active = const []);
       return;
     }
+    final myCards = AppScope.of(context).myCards;
+    // The same copy the My cards list uses: cards deleted on this device are
+    // already left out, and it shows offline.
+    if (_active.isEmpty) {
+      final cached = await myCards.cached();
+      if (!mounted) return;
+      if (cached.isNotEmpty) setState(() => _active = _activeCards(cached));
+    }
     try {
-      final polls = await AppScope.of(context).activityPolls.getCreatedPolls();
+      final polls = await myCards.refresh();
       if (!mounted) return;
       setState(() => _active = _activeCards(polls));
     } catch (_) {
@@ -84,15 +90,16 @@ class _InboxScreenState extends State<InboxScreen> {
     if (changed && mounted) await _load();
   }
 
-  Future<void> _shareAgain(PollModel card) {
-    return openCardShare(
-      context,
-      shareCode: card.shareCode,
-      title: card.isCheck ? (card.checkTitle ?? '') : '',
-      question: card.question,
-      options: [for (final o in card.options) o.text ?? ''],
-      minVotes: card.minVotes,
-    );
+  bool _openingShare = false;
+
+  Future<void> _shareAgain(PollModel card) async {
+    if (_openingShare) return;
+    _openingShare = true;
+    try {
+      await openOwnCardShare(context, card);
+    } finally {
+      _openingShare = false;
+    }
   }
 
   @override
@@ -108,8 +115,9 @@ class _InboxScreenState extends State<InboxScreen> {
               return const _LoggedOutActivity();
             }
             return NotificationList(
-              source: AppScope.of(context).notifications,
+              activity: AppScope.of(context).activity,
               onAskSomething: widget.onAskSomething,
+              onRefreshExtra: _load,
               header: _active.isEmpty
                   ? null
                   : ActiveCardsStrip(

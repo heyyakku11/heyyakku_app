@@ -18,7 +18,12 @@ import 'package:yakku/data/repositories/activity_poll_repository.dart';
 import 'package:yakku/data/repositories/check_api_repository.dart';
 import 'package:yakku/data/repositories/draft_poll_store.dart';
 import 'package:yakku/data/repositories/mock_poll_repository.dart';
+import 'package:yakku/data/repositories/activity_repository.dart';
+import 'package:yakku/data/repositories/home_repository.dart';
+import 'package:yakku/data/repositories/my_cards_repository.dart';
 import 'package:yakku/data/repositories/personality_card_store.dart';
+import 'package:yakku/data/repositories/plans_store.dart';
+import 'package:yakku/data/repositories/profile_store.dart';
 import 'package:yakku/data/repositories/poll_api_repository.dart';
 import 'package:yakku/domain/repositories/poll_repository.dart';
 
@@ -33,6 +38,9 @@ class AppScope extends InheritedWidget {
     required this.pollApi,
     required this.checkApi,
     required this.activityPolls,
+    required this.myCards,
+    required this.home,
+    required this.activity,
     required this.userRemote,
     required this.payments,
     required this.pendingPayments,
@@ -46,6 +54,8 @@ class AppScope extends InheritedWidget {
     required this.askBackRealtime,
     required this.askBackInbox,
     required this.personalityCards,
+    required this.plans,
+    required this.profile,
     required super.child,
   });
 
@@ -57,6 +67,15 @@ class AppScope extends InheritedWidget {
   final PollApiRepository pollApi;
   final CheckApiRepository checkApi;
   final ActivityPollRepository activityPolls;
+
+  /// The My cards list: kept on the device, refreshed from the API, delete-safe offline.
+  final MyCardsRepository myCards;
+
+  /// The Home feed (live checks, fun cards): kept on the device, refreshed from the API, usable offline.
+  final HomeRepository home;
+
+  /// The Activity notifications: kept on the device, refreshed from the API, read marks synced in the background.
+  final ActivityRepository activity;
   final UserRemoteDataSource userRemote;
   final PaymentRemoteDataSource payments;
   final PendingPaymentStore pendingPayments;
@@ -72,6 +91,13 @@ class AppScope extends InheritedWidget {
 
   /// The user's personality card, shared by every screen that shows it.
   final PersonalityCardStore personalityCards;
+
+  /// The plans catalog and the user's current plan, saved on the device and
+  /// refreshed from the API.
+  final PlansStore plans;
+
+  /// The You tab header (name, cards made), saved on the device.
+  final ProfileStore profile;
 
   PollRepository get repository => polls;
 
@@ -91,6 +117,9 @@ class AppScope extends InheritedWidget {
         pollApi != oldWidget.pollApi ||
         checkApi != oldWidget.checkApi ||
         activityPolls != oldWidget.activityPolls ||
+        myCards != oldWidget.myCards ||
+        home != oldWidget.home ||
+        activity != oldWidget.activity ||
         userRemote != oldWidget.userRemote ||
         payments != oldWidget.payments ||
         pendingPayments != oldWidget.pendingPayments ||
@@ -103,6 +132,8 @@ class AppScope extends InheritedWidget {
         askBack != oldWidget.askBack ||
         askBackRealtime != oldWidget.askBackRealtime ||
         askBackInbox != oldWidget.askBackInbox ||
-        personalityCards != oldWidget.personalityCards;
+        personalityCards != oldWidget.personalityCards ||
+        plans != oldWidget.plans ||
+        profile != oldWidget.profile;
   }
 }

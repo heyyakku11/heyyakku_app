@@ -55,7 +55,6 @@ class PersonalityOwnLockedView extends StatelessWidget {
                   child: PersonalityShareCard(
                     traits: traitNames,
                     width: 300,
-                    tilt: -0.04,
                   ),
                 ),
                 const SizedBox(height: 28),

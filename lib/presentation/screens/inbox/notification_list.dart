@@ -6,7 +6,7 @@ import 'package:yakku/presentation/screens/inbox/open_notification_target.dart';
 import 'package:yakku/core/constants/app_spacing.dart';
 import 'package:yakku/core/network/dio_error_mapper.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
-import 'package:yakku/data/datasources/notification_remote_data_source.dart';
+import 'package:yakku/data/repositories/activity_repository.dart';
 import 'package:yakku/data/models/notification/app_notification.dart';
 
 /// The signed-in user's notifications, loaded from the API a page at a time
@@ -15,18 +15,23 @@ import 'package:yakku/data/models/notification/app_notification.dart';
 class NotificationList extends StatefulWidget {
   const NotificationList({
     super.key,
-    required this.source,
+    required this.activity,
     this.header,
     this.onAskSomething,
+    this.onRefreshExtra,
   });
 
-  final NotificationRemoteDataSource source;
+  /// Notifications kept on the device and refreshed from the API.
+  final ActivityRepository activity;
 
   /// Shown under the title, above the notifications (e.g. active cards).
   final Widget? header;
 
   /// Called from the empty state's button (switches to the Home tab).
   final VoidCallback? onAskSomething;
+
+  /// Extra work on pull-to-refresh (e.g. reload active cards), run with the list.
+  final Future<void> Function()? onRefreshExtra;
 
   @override
   State<NotificationList> createState() => _NotificationListState();
@@ -61,8 +66,20 @@ class _NotificationListState extends State<NotificationList> {
       _error = null;
     });
 
+    // Show what is already on the device right away, then refresh from the API.
+    if (_items.isEmpty) {
+      final cached = await widget.activity.cachedNotifications();
+      if (!mounted) return;
+      if (cached.isNotEmpty) {
+        setState(() {
+          _items = cached;
+          _loading = false;
+        });
+      }
+    }
+
     try {
-      final page = await widget.source.getNotifications();
+      final page = await widget.activity.refreshNotifications();
       if (!mounted) return;
       setState(() {
         _items = page.items;
@@ -82,6 +99,14 @@ class _NotificationListState extends State<NotificationList> {
     }
   }
 
+  Future<void> _refresh() async {
+    final extra = widget.onRefreshExtra;
+    await Future.wait([
+      _load(),
+      if (extra != null) extra(),
+    ]);
+  }
+
   void _onScroll() {
     if (!_scroll.hasClients) return;
     final position = _scroll.position;
@@ -95,7 +120,7 @@ class _NotificationListState extends State<NotificationList> {
     setState(() => _loadingMore = true);
 
     try {
-      final page = await widget.source.getNotifications(cursor: _nextCursor);
+      final page = await widget.activity.loadMore(_nextCursor!);
       if (!mounted) return;
       setState(() {
         _items = [..._items, ...page.items];
@@ -124,7 +149,8 @@ class _NotificationListState extends State<NotificationList> {
 
     setRead(true);
     try {
-      await widget.source.markRead(item.id);
+      // Marked on the device at once and sent to the server in the background.
+      await widget.activity.markRead(item.id);
     } catch (_) {
       if (mounted) setRead(false);
     }
@@ -136,7 +162,7 @@ class _NotificationListState extends State<NotificationList> {
       _items = [for (final item in _items) item.copyWith(isRead: true)];
     });
     try {
-      await widget.source.markAllRead();
+      await widget.activity.markAllRead();
     } catch (_) {
       if (mounted) setState(() => _items = before);
     }
@@ -163,49 +189,55 @@ class _NotificationListState extends State<NotificationList> {
       );
     }
 
+    final header = _Header(
+      extra: widget.header,
+      hasUnread: _items.any((item) => !item.isRead),
+      onMarkAll: _markAllRead,
+    );
+
+    // Title + active cards stay put; only the inbox list scrolls.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screen,
+        16,
+        AppSpacing.screen,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          Expanded(child: _buildMessageBody()),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMessageBody() {
     // Active cards are activity too: with some, there is no empty state, just
-    // the title and the cards.
+    // the title and the cards above an empty scroll area for pull-to-refresh.
     if (_items.isEmpty && widget.header != null) {
       return RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: _refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screen,
-            16,
-            AppSpacing.screen,
-            AppSpacing.screen,
-          ),
-          children: [
-            _Header(
-              extra: widget.header,
-              hasUnread: false,
-              onMarkAll: _markAllRead,
-            ),
-          ],
+          padding: const EdgeInsets.only(bottom: AppSpacing.screen),
+          children: const [SizedBox(height: 1)],
         ),
       );
     }
 
     if (_items.isEmpty) {
       return RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: _refresh,
         child: LayoutBuilder(
           builder: (context, constraints) => ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
             children: [
               SizedBox(
                 height: constraints.maxHeight,
-                child: Stack(
-                  children: [
-                    Center(child: _EmptyActivity(onAsk: widget.onAskSomething)),
-                    if (widget.header != null)
-                      Align(
-                        alignment: Alignment.topCenter,
-                        child: widget.header!,
-                      ),
-                  ],
+                child: Center(
+                  child: _EmptyActivity(onAsk: widget.onAskSomething),
                 ),
               ),
             ],
@@ -217,33 +249,20 @@ class _NotificationListState extends State<NotificationList> {
     final rows = _buildRows(_items);
 
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: _refresh,
       child: ListView.builder(
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.screen,
-          16,
-          AppSpacing.screen,
-          AppSpacing.screen,
-        ),
-        itemCount: rows.length + 1 + (_loadingMore ? 1 : 0),
+        padding: const EdgeInsets.only(bottom: AppSpacing.screen),
+        itemCount: rows.length + (_loadingMore ? 1 : 0),
         itemBuilder: (context, index) {
-          if (index == 0) {
-            return _Header(
-              extra: widget.header,
-              hasUnread: _items.any((item) => !item.isRead),
-              onMarkAll: _markAllRead,
-            );
-          }
-          final rowIndex = index - 1;
-          if (rowIndex >= rows.length) {
+          if (index >= rows.length) {
             return const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Center(child: CircularProgressIndicator()),
             );
           }
-          final row = rows[rowIndex];
+          final row = rows[index];
           if (row.group != null) return _SectionLabel(row.group!);
           final item = row.item!;
           return _NotificationTile(

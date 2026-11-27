@@ -6,6 +6,7 @@ import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/personality/personality_card.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/screens/personality/personality_share_screen.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/presentation/widgets/guess_flow_widgets.dart';
 
@@ -201,15 +202,9 @@ class _PersonalityClaimScreenState extends State<PersonalityClaimScreen>
                 const SizedBox(height: 18),
                 const GuessTag(label: 'WHO YOU ARE'),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Describe me in 3 words',
-                  style: TextStyle(
-                    color: YakkuPalette.Ink,
-                    fontSize: 32,
-                    height: 1.05,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -1.2,
-                  ),
+                  style: AppTextStyles.brand(fontSize: 32),
                 ),
                 const SizedBox(height: 18),
                 _buildStickerRow(step2),
@@ -242,7 +237,7 @@ class _PersonalityClaimScreenState extends State<PersonalityClaimScreen>
           child: Text(
             '${_selected.length} of $_picks',
             style: TextStyle(
-              color: _complete ? YakkuPalette.Ink : YakkuPalette.Raspberry,
+              color: _complete ? YakkuPalette.Success : YakkuPalette.Raspberry,
               fontSize: 15,
               fontWeight: FontWeight.w800,
             ),

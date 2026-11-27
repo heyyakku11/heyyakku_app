@@ -3,14 +3,13 @@ import 'package:yakku/core/network/dio_error_mapper.dart';
 import 'package:yakku/data/models/home/fun_card_group.dart';
 import 'package:yakku/data/models/home/mirror_check.dart';
 import 'package:yakku/data/repositories/check_api_repository.dart';
+import 'package:yakku/data/repositories/home_repository.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/dashboard.dart';
 import 'package:yakku/presentation/screens/community/community_placeholder.dart';
 import 'package:yakku/presentation/screens/home/widgets/home_feed_body.dart';
 import 'package:yakku/presentation/screens/home/widgets/home_feed_skeleton.dart';
 import 'package:yakku/presentation/screens/home/widgets/home_feed_tabs.dart';
-import 'package:yakku/presentation/screens/home/widgets/personality_card_tile.dart';
-import 'package:yakku/presentation/screens/personality/personality_navigation.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -21,6 +20,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   CheckApiRepository? _checkApi;
+  HomeRepository? _home;
   bool? _wasLoggedIn;
 
   List<MirrorCheck> _checks = const [];
@@ -34,6 +34,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = AppScope.of(context);
+    _home = scope.home;
 
     if (!identical(_checkApi, scope.checkApi)) {
       _checkApi?.removeListener(_load);
@@ -67,41 +68,45 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// "Ask now" on the personality card. The card itself comes from the shared
-  /// store, so it updates here by itself when it changes anywhere.
-  Future<void> _onPersonalityAsk() async {
-    final store = AppScope.of(context).personalityCards;
-    final card = store.card;
-    if (card == null) return;
-    await openPersonalityAsk(context, card, store.traits);
+  Future<void> _refresh() => _load();
+
+  void _apply(HomeChecks data) {
+    _checks = [for (final check in data.checks) MirrorCheck.fromCheck(check)];
+    _funGroups = [
+      for (final type in data.funTypes)
+        FunCardGroup(
+          typeId: type.typeId,
+          name: type.name,
+          totalCount: type.totalCount,
+          cards: [
+            for (final card in type.cards)
+              MirrorCheck.fromCheck(card, isFun: true),
+          ],
+        ),
+    ];
   }
 
-  Future<void> _refresh() =>
-      Future.wait([_load(), AppScope.of(context).personalityCards.refresh()]);
-
   Future<void> _load() async {
-    final api = _checkApi;
-    if (api == null) return;
+    final home = _home;
+    if (home == null) return;
+
+    // Show what is already on the device right away, then refresh from the API.
+    if (_checks.isEmpty && _funGroups.isEmpty) {
+      final cached = await home.cachedHome();
+      if (!mounted) return;
+      if (cached != null) {
+        setState(() {
+          _apply(cached);
+          _loading = false;
+        });
+      }
+    }
 
     try {
-      final data = await api.loadHome(loggedIn: _wasLoggedIn ?? false);
+      final data = await home.refreshHome(loggedIn: _wasLoggedIn ?? false);
       if (!mounted) return;
       setState(() {
-        _checks = [
-          for (final check in data.checks) MirrorCheck.fromCheck(check),
-        ];
-        _funGroups = [
-          for (final type in data.funTypes)
-            FunCardGroup(
-              typeId: type.typeId,
-              name: type.name,
-              totalCount: type.totalCount,
-              cards: [
-                for (final card in type.cards)
-                  MirrorCheck.fromCheck(card, isFun: true),
-              ],
-            ),
-        ];
+        _apply(data);
         _error = null;
         _loading = false;
       });
@@ -141,27 +146,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       onRefresh: _refresh,
                       child: _loading
                           ? const HomeFeedSkeleton()
-                          : ListenableBuilder(
-                              listenable: AppScope.of(context).personalityCards,
-                              builder: (context, _) {
-                                final store = AppScope.of(
-                                  context,
-                                ).personalityCards;
-                                final card = store.card;
-                                return HomeFeedBody(
-                                  mirrorChecks: _checks,
-                                  funGroups: _funGroups,
-                                  errorMessage: _checks.isEmpty ? _error : null,
-                                  leading: card == null
-                                      ? null
-                                      : PersonalityCardTile(
-                                          card: card,
-                                          traits: store.traits,
-                                          topTraits: store.topTraits,
-                                          onPressed: _onPersonalityAsk,
-                                        ),
-                                );
-                              },
+                          : HomeFeedBody(
+                              mirrorChecks: _checks,
+                              funGroups: _funGroups,
+                              errorMessage: _checks.isEmpty ? _error : null,
                             ),
                     ),
                   ),

@@ -4,11 +4,13 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:yakku/core/constants/api_constants.dart';
 import 'package:yakku/core/network/dio_error_mapper.dart';
+import 'package:yakku/core/storage/account_settings_store.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/screens/profile/blocked_users_screen.dart';
 import 'package:yakku/presentation/screens/profile/delete_account_screen.dart';
 import 'package:yakku/presentation/screens/profile/payment_history_screen.dart';
+import 'package:yakku/presentation/widgets/app_alert.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -33,6 +35,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   String? _version;
 
+  /// The device copy both switches are read from.
+  final _localSettings = AccountSettingsStore();
+
   @override
   void initState() {
     super.initState();
@@ -43,9 +48,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
+  /// Shows the value saved on this device. Only when none is saved yet (first
+  /// time) is the server asked, and its answer is saved for next time.
   Future<void> _loadAskBack() async {
     try {
+      final saved = await _localSettings.readAllowAskBack();
+      if (!mounted) return;
+      if (saved != null) {
+        setState(() {
+          _allowAskBack = saved;
+          _askBackReady = true;
+        });
+        return;
+      }
+
       final settings = await AppScope.of(context).userRemote.getSettings();
+      await _localSettings.saveAllowAskBack(settings.allowAskBack);
       if (!mounted) return;
       setState(() {
         _allowAskBack = settings.allowAskBack;
@@ -69,6 +87,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final settings = await AppScope.of(
         context,
       ).userRemote.updateSettings(allowAskBack: value);
+      await _localSettings.saveAllowAskBack(settings.allowAskBack);
       if (!mounted) return;
       setState(() {
         _allowAskBack = settings.allowAskBack;
@@ -92,11 +111,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (_) {}
   }
 
+  /// Same rule as [_loadAskBack]: the device copy first, the server only once.
   Future<void> _loadPushSetting() async {
     try {
+      final saved = await _localSettings.readPushAllowed();
+      if (!mounted) return;
+      if (saved != null) {
+        setState(() {
+          _pushAllowed = saved;
+          _pushReady = true;
+        });
+        return;
+      }
+
       final device = await AppScope.of(
         context,
       ).deviceRegistration.loadCurrentDevice();
+      await _localSettings.savePushAllowed(device.isPushAllowed);
       if (!mounted) return;
       setState(() {
         _pushAllowed = device.isPushAllowed;
@@ -110,27 +141,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<bool> _confirmTurnOffPush() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Turn off push notifications?'),
-          content: const Text(
-            'You will stop getting alerts on this device, like when your '
-            'friends answer your asks. You can turn them back on any time.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep on'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Turn off'),
-            ),
-          ],
-        );
-      },
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Turn off push notifications?',
+      message:
+          'You will stop getting alerts on this device, like when your '
+          'friends answer your asks. You can turn them back on any time.',
+      cancelLabel: 'Keep on',
+      confirmLabel: 'Turn off',
     );
     return confirmed == true;
   }
@@ -153,6 +171,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final updated = await AppScope.of(
         context,
       ).deviceRegistration.setPushAllowed(value);
+      await _localSettings.savePushAllowed(updated.isPushAllowed);
       if (!mounted) return;
       setState(() {
         _pushAllowed = updated.isPushAllowed;
@@ -195,24 +214,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _logOut() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Logout'),
-          content: const Text('Are you sure you want to log out from Yakku?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Logout'),
-            ),
-          ],
-        );
-      },
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Logout',
+      message: 'Are you sure you want to log out from Yakku?',
+      cancelLabel: 'Cancel',
+      confirmLabel: 'Logout',
     );
 
     if (confirmed != true || !mounted) return;
@@ -239,9 +246,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _openBlockedPeople() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) => const BlockedUsersScreen(),
-      ),
+      MaterialPageRoute<void>(builder: (context) => const BlockedUsersScreen()),
     );
   }
 
@@ -249,135 +254,142 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: YakkuPalette.cream,
-      appBar: AppBar(
-        backgroundColor: YakkuPalette.cream,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
-          tooltip: 'Back',
-          icon: const FaIcon(
-            FontAwesomeIcons.chevronLeft,
-            size: 16,
-            color: YakkuPalette.Ink,
-          ),
-        ),
-        title: const Text(
-          'Settings',
-          style: TextStyle(
-            color: YakkuPalette.Ink,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
-      body: Theme(
-        data: Theme.of(context).copyWith(switchTheme: _switchTheme),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _SectionLabel('PRIVACY'),
-            _SettingsCard(
-              children: [
-                _SettingsRow(
-                  icon: FontAwesomeIcons.arrowRotateLeft,
-                  title: 'Let people I answer ask me back',
-                  subtitle: 'You stay anonymous',
-                  trailing: Switch(
-                    value: _allowAskBack,
-                    onChanged: _askBackReady && !_askBackUpdating
-                        ? _setAllowAskBack
-                        : null,
-                  ),
-                ),
-                _SettingsRow(
-                  icon: FontAwesomeIcons.bell,
-                  title: 'Notifications',
-                  trailing: Switch(
-                    value: _pushAllowed,
-                    onChanged: _pushReady && !_pushUpdating
-                        ? _setPushAllowed
-                        : null,
-                  ),
-                ),
-                _SettingsRow(
-                  icon: FontAwesomeIcons.ban,
-                  title: 'Blocked people',
-                  subtitle: 'Unblock people you blocked from Ask Back',
-                  onTap: _openBlockedPeople,
-                  showChevron: true,
-                ),
-              ],
+            IconButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              tooltip: 'Back',
+              icon: const FaIcon(
+                FontAwesomeIcons.chevronLeft,
+                size: 16,
+                color: YakkuPalette.Ink,
+              ),
             ),
-            const SizedBox(height: 22),
-            const _SectionLabel('PAYMENTS'),
-            _SettingsCard(
-              children: [
-                _SettingsRow(
-                  icon: FontAwesomeIcons.receipt,
-                  title: 'Payment history',
-                  subtitle: 'Past purchases and payment status',
-                  onTap: _openPayments,
-                  showChevron: true,
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            const _SectionLabel('ABOUT'),
-            _SettingsCard(
-              children: [
-                _SettingsRow(
-                  icon: FontAwesomeIcons.shieldHalved,
-                  title: 'Privacy policy',
-                  onTap: _openPolicy,
-                  showChevron: true,
-                ),
-                _SettingsRow(
-                  icon: FontAwesomeIcons.circleInfo,
-                  title: 'Terms',
-                  onTap: _openPolicy,
-                  showChevron: true,
-                ),
-                _SettingsRow(
-                  icon: FontAwesomeIcons.comment,
-                  title: 'Email to',
-                  onTap: () => _emailSupport('Hello Yakku'),
-                  showChevron: true,
-                ),
-                _SettingsRow(
-                  icon: FontAwesomeIcons.flag,
-                  title: 'Report a problem',
-                  onTap: () => _emailSupport('Problem report'),
-                  showChevron: true,
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _SettingsCard(
-              children: [
-                _SettingsRow(
-                  icon: FontAwesomeIcons.chevronLeft,
-                  title: 'Log out',
-                  onTap: _logOut,
-                  showChevron: true,
-                ),
-                _SettingsRow(
-                  icon: FontAwesomeIcons.trashCan,
-                  title: 'Delete account',
-                  color: YakkuPalette.primary,
-                  onTap: _openDeleteAccount,
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Center(
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 14),
               child: Text(
-                'Yakku Technologies Pvt Ltd'
-                '${_version == null ? '' : ' · v$_version'}',
-                style: const TextStyle(
-                  color: YakkuPalette.textSecondary,
-                  fontSize: 11.5,
+                'Settings',
+                style: TextStyle(
+                  color: YakkuPalette.Ink,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -1,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Theme(
+                data: Theme.of(context).copyWith(switchTheme: _switchTheme),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                  children: [
+                    const _SectionLabel('PRIVACY'),
+                    _SettingsCard(
+                      children: [
+                        _SettingsRow(
+                          icon: FontAwesomeIcons.arrowRotateLeft,
+                          title: 'Let people I answer ask me back',
+                          subtitle: 'You stay anonymous',
+                          trailing: Switch(
+                            value: _allowAskBack,
+                            onChanged: _askBackReady && !_askBackUpdating
+                                ? _setAllowAskBack
+                                : null,
+                          ),
+                        ),
+                        _SettingsRow(
+                          icon: FontAwesomeIcons.bell,
+                          title: 'Notifications',
+                          trailing: Switch(
+                            value: _pushAllowed,
+                            onChanged: _pushReady && !_pushUpdating
+                                ? _setPushAllowed
+                                : null,
+                          ),
+                        ),
+                        _SettingsRow(
+                          icon: FontAwesomeIcons.ban,
+                          title: 'Blocked people',
+                          subtitle: 'Unblock people you blocked from Ask Back',
+                          onTap: _openBlockedPeople,
+                          showChevron: true,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    const _SectionLabel('PAYMENTS'),
+                    _SettingsCard(
+                      children: [
+                        _SettingsRow(
+                          icon: FontAwesomeIcons.receipt,
+                          title: 'Payment history',
+                          subtitle: 'Past purchases and payment status',
+                          onTap: _openPayments,
+                          showChevron: true,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    const _SectionLabel('ABOUT'),
+                    _SettingsCard(
+                      children: [
+                        _SettingsRow(
+                          icon: FontAwesomeIcons.shieldHalved,
+                          title: 'Privacy policy',
+                          onTap: _openPolicy,
+                          showChevron: true,
+                        ),
+                        _SettingsRow(
+                          icon: FontAwesomeIcons.circleInfo,
+                          title: 'Terms',
+                          onTap: _openPolicy,
+                          showChevron: true,
+                        ),
+                        _SettingsRow(
+                          icon: FontAwesomeIcons.comment,
+                          title: 'Email to',
+                          onTap: () => _emailSupport('Hello Yakku'),
+                          showChevron: true,
+                        ),
+                        _SettingsRow(
+                          icon: FontAwesomeIcons.flag,
+                          title: 'Report a problem',
+                          onTap: () => _emailSupport('Problem report'),
+                          showChevron: true,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _SettingsCard(
+                      children: [
+                        _SettingsRow(
+                          icon: FontAwesomeIcons.chevronLeft,
+                          title: 'Log out',
+                          onTap: _logOut,
+                          showChevron: true,
+                        ),
+                        _SettingsRow(
+                          icon: FontAwesomeIcons.trashCan,
+                          title: 'Delete account',
+                          color: YakkuPalette.primary,
+                          onTap: _openDeleteAccount,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Center(
+                      child: Text(
+                        'Yakku Technologies Pvt Ltd'
+                        '${_version == null ? '' : ' · v$_version'}',
+                        style: const TextStyle(
+                          color: YakkuPalette.textSecondary,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

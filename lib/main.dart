@@ -21,13 +21,17 @@ import 'package:yakku/core/device/notification_permission_service.dart';
 import 'package:yakku/core/network/api_client.dart';
 import 'package:yakku/core/network/internet_connection_service.dart';
 import 'package:yakku/core/network/internet_connection_service_impl.dart';
+import 'package:yakku/core/network/internet_status.dart';
 import 'package:yakku/core/realtime/ask_back_realtime_service.dart';
 import 'package:yakku/core/deep_link/deep_link_service.dart';
 import 'package:yakku/core/router/app_router.dart';
+import 'package:yakku/data/datasources/app_remote_data_source.dart';
+import 'package:yakku/data/datasources/app_remote_data_source_impl.dart';
 import 'package:yakku/data/datasources/ask_back_remote_data_source.dart';
 import 'package:yakku/data/datasources/ask_back_remote_data_source_impl.dart';
 import 'package:yakku/presentation/screens/splash_overlay.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_inbox_controller.dart';
+import 'package:yakku/core/storage/plans_local_storage.dart';
 import 'package:yakku/core/storage/preference_storage_service.dart';
 import 'package:yakku/core/storage/secure_storage_service.dart';
 import 'package:yakku/core/storage/storage_keys.dart';
@@ -55,9 +59,16 @@ import 'package:yakku/core/payments/razorpay_checkout_service.dart';
 import 'package:yakku/data/repositories/activity_poll_repository.dart';
 import 'package:yakku/data/repositories/api_activity_poll_repository.dart';
 import 'package:yakku/data/repositories/draft_poll_store.dart';
+import 'package:yakku/data/repositories/activity_repository.dart';
+import 'package:yakku/data/repositories/feed_store.dart';
+import 'package:yakku/data/repositories/home_repository.dart';
 import 'package:yakku/data/repositories/mock_poll_repository.dart';
+import 'package:yakku/data/repositories/my_cards_repository.dart';
+import 'package:yakku/data/repositories/my_cards_store.dart';
 import 'package:yakku/data/repositories/poll_api_repository.dart';
 import 'package:yakku/data/repositories/personality_card_store.dart';
+import 'package:yakku/data/repositories/plans_store.dart';
+import 'package:yakku/data/repositories/profile_store.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/cubit/internet/internet_cubit.dart';
 import 'package:yakku/presentation/payments/entitlement_refresh.dart';
@@ -99,7 +110,10 @@ Future<void> main() async {
   // Older versions kept a guest identity on the device. Guests no longer exist, so drop what they left
   // behind. Safe to delete once no installed version predates this.
   await secureStorage.clearKeys(['guestToken', 'guestId', 'guestExpiresAt']);
-  await preferenceStorage.clearAuthPrefs(keys: ['hasEnteredAsGuest']);
+  // phoneNumber / email prefs are no longer used (phone stays in-memory for the session only).
+  await preferenceStorage.clearAuthPrefs(
+    keys: ['hasEnteredAsGuest', 'phoneNumber', 'email'],
+  );
 
   final session = await AuthController.bootstrap(
     userPreferences: userPreferences,
@@ -113,18 +127,34 @@ Future<void> main() async {
       .getHasCompletedOnboarding();
   final draftPolls = DraftPollStore();
   await draftPolls.open();
+  // The My cards cache is optional: if it cannot open, the list loads from the API only.
+  final myCardsStore = MyCardsStore();
+  try {
+    await myCardsStore.open();
+  } catch (error) {
+    if (kDebugMode) debugPrint('[MyCards] could not open cache: $error');
+  }
+  // Same for the Home feed and Activity cache.
+  final feedStore = FeedStore();
+  try {
+    await feedStore.open();
+  } catch (error) {
+    if (kDebugMode) debugPrint('[Feed] could not open cache: $error');
+  }
 
   runApp(
     MyApp(
       isUserLogged: session.isUserLogged,
       hasCompletedOnboarding: hasCompletedOnboarding,
-      phoneNumber: session.phoneNumber,
       displayName: session.displayName,
+      currentPlanCode: session.currentPlanCode,
       userPreferences: userPreferences,
       preferenceStorage: preferenceStorage,
       secureStorage: secureStorage,
       tokenStore: tokenStore,
       draftPolls: draftPolls,
+      myCardsStore: myCardsStore,
+      feedStore: feedStore,
     ),
   );
 }
@@ -134,8 +164,8 @@ class MyApp extends StatefulWidget {
     super.key,
     this.isUserLogged = false,
     this.hasCompletedOnboarding = false,
-    this.phoneNumber,
     this.displayName,
+    this.currentPlanCode,
     this.authRemoteDataSource,
     this.pollApiRepository,
     this.activityPollRepository,
@@ -147,12 +177,14 @@ class MyApp extends StatefulWidget {
     this.internetConnectionService,
     this.deviceRegistrationService,
     required this.draftPolls,
+    required this.myCardsStore,
+    required this.feedStore,
   });
 
   final bool isUserLogged;
   final bool hasCompletedOnboarding;
-  final String? phoneNumber;
   final String? displayName;
+  final String? currentPlanCode;
   final AuthRemoteDataSource? authRemoteDataSource;
   final PollApiRepository? pollApiRepository;
   final ActivityPollRepository? activityPollRepository;
@@ -164,6 +196,8 @@ class MyApp extends StatefulWidget {
   final InternetConnectionService? internetConnectionService;
   final DeviceRegistrationService? deviceRegistrationService;
   final DraftPollStore draftPolls;
+  final MyCardsStore myCardsStore;
+  final FeedStore feedStore;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -174,12 +208,18 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   final MockPollRepository _polls = MockPollRepository();
   final GlobalKey<NavigatorState> _rootNavigatorKey =
       GlobalKey<NavigatorState>();
+  /// Keeps splash/version-gate state across MaterialApp rebuilds (e.g. theme).
+  final GlobalKey _splashKey = GlobalKey();
   late final AuthController _authController;
   late final BackgroundApiWorker _backgroundApiWorker;
   late final LoginAuthService _loginAuth;
+  late final AppRemoteDataSource _appRemote;
   late final PollApiRepository _pollApi;
   late final CheckApiRepository _checkApi;
   late final ActivityPollRepository _activityPolls;
+  late final MyCardsRepository _myCards;
+  late final HomeRepository _home;
+  late final ActivityRepository _activity;
   late final UserRemoteDataSource _userRemote;
   late final PaymentRemoteDataSource _payments;
   late final PendingPaymentStore _pendingPayments;
@@ -187,6 +227,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   late final PaymentFlowController _paymentFlow;
   late final RazorpayCheckoutService _razorpayCheckout;
   late final PersonalityCardStore _personalityCards;
+  late final PlansStore _plans;
+  late final ProfileStore _profile;
   late final NotificationRemoteDataSource _notifications;
   late final AskBackRemoteDataSource _askBack;
   late final AskBackRealtimeService _askBackRealtime;
@@ -212,6 +254,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     }
 
     final unauthenticatedDio = ApiClient.create();
+    _appRemote = AppRemoteDataSourceImpl(unauthenticatedDio);
     final authRemote =
         widget.authRemoteDataSource ??
         AuthRemoteDataSourceImpl(unauthenticatedDio);
@@ -228,10 +271,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       tokenStore: tokenStore,
       authRemote: authRemote,
       draftPolls: widget.draftPolls,
+      myCards: widget.myCardsStore,
+      feed: widget.feedStore,
       isUserLogged: widget.isUserLogged,
       hasCompletedOnboarding: widget.hasCompletedOnboarding,
-      phoneNumber: widget.phoneNumber,
       displayName: widget.displayName,
+      currentPlanCode: widget.currentPlanCode,
     );
     _loginAuth = LoginAuthService(
       authController: _authController,
@@ -260,6 +305,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         widget.userRemoteDataSource ??
         UserRemoteDataSourceImpl(authenticatedDio);
 
+    _myCards = MyCardsRepository(
+      activityPolls: _activityPolls,
+      checkApi: _checkApi,
+      userRemote: _userRemote,
+      store: widget.myCardsStore,
+    );
+    _home = HomeRepository(checkApi: _checkApi, store: widget.feedStore);
+
     _payments = PaymentRemoteDataSourceImpl(authenticatedDio);
     _pendingPayments = PendingPaymentStore(secureStorage: secureStorage);
     _pendingPurchase = PendingPurchaseStore(storage: preferenceStorage);
@@ -275,7 +328,23 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       auth: _authController,
     );
 
+    // Plans are saved on the device first; screens read the saved copy.
+    _plans = PlansStore(
+      remote: _userRemote,
+      auth: _authController,
+      storage: PlansLocalStorage(prefs: preferenceStorage),
+    );
+    // The You tab header is saved on the device too, so the tab opens at once.
+    _profile = ProfileStore(auth: _authController, storage: preferenceStorage);
+
     _notifications = NotificationRemoteDataSourceImpl(authenticatedDio);
+    _activity = ActivityRepository(
+      remote: _notifications,
+      store: widget.feedStore,
+    );
+    // One last try to send what the server has not seen yet (card deletes, fun-card saves, read marks),
+    // before logout wipes the device copy.
+    _authController.beforeLogout = _syncPending;
 
     _askBack = AskBackRemoteDataSourceImpl(authenticatedDio);
     _askBackRealtime = AskBackRealtimeService(
@@ -325,7 +394,28 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     final internetService =
         widget.internetConnectionService ?? InternetConnectionServiceImpl();
     _internetCubit = InternetCubit(internetService);
+    // Back online: send any card deletes that were made while offline.
+    _internetSubscription = _internetCubit.stream.listen((status) {
+      if (status == InternetStatus.online) _syncPendingIfSignedIn();
+    });
     unawaited(_internetCubit.initialize());
+  }
+
+  StreamSubscription<InternetStatus>? _internetSubscription;
+
+  /// Sends what the server has not seen yet, for a signed-in user: card deletes, fun-card saves and
+  /// notification read marks. Each service never throws.
+  void _syncPendingIfSignedIn() {
+    if (!_authController.isLoggedIn) return;
+    unawaited(_syncPending());
+  }
+
+  Future<void> _syncPending() {
+    return Future.wait([
+      _myCards.syncPendingDeletes(),
+      _home.syncPending(),
+      _activity.syncPending(),
+    ]);
   }
 
   bool _askBackStarted = false;
@@ -338,6 +428,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     if (signedIn && !_askBackStarted) {
       _askBackStarted = true;
       unawaited(_askBackInbox.start());
+      _syncPendingIfSignedIn();
       unawaited(_resumePendingPurchaseAfterAuth());
       unawaited(_reconcilePendingPaymentQuietly());
     } else if (!signedIn) {
@@ -392,6 +483,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       if (result is PaymentConfirmFulfilled) {
         await EntitlementRefresh.afterFulfillment(
           userRemote: _userRemote,
+          plans: _plans,
           personalityCards: _personalityCards,
           askBack: _askBack,
           askBackInbox: _askBackInbox,
@@ -415,7 +507,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         unawaited(_askBackRealtime.ensureConnected().catchError((Object _) {}));
       }
       if (_authController.isLoggedIn) {
+        unawaited(_plans.refresh());
         unawaited(_reconcilePendingPaymentQuietly());
+        _syncPendingIfSignedIn();
       }
     }
   }
@@ -425,6 +519,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _authController.removeListener(_syncAskBackWithAuth);
     _personalityCards.dispose();
+    _plans.dispose();
+    _profile.dispose();
     _askBackInbox.dispose();
     unawaited(_askBackRealtime.dispose());
     _paymentFlow.dispose();
@@ -435,8 +531,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     _deviceRegistration.dispose();
     _polls.dispose();
     unawaited(widget.draftPolls.close());
+    unawaited(widget.myCardsStore.close());
+    unawaited(widget.feedStore.close());
     unawaited(_deepLinks.dispose());
     _router.dispose();
+    unawaited(_internetSubscription?.cancel());
     unawaited(_internetCubit.close());
     super.dispose();
   }
@@ -454,6 +553,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         pollApi: _pollApi,
         checkApi: _checkApi,
         activityPolls: _activityPolls,
+        myCards: _myCards,
+        home: _home,
+        activity: _activity,
         userRemote: _userRemote,
         payments: _payments,
         pendingPayments: _pendingPayments,
@@ -461,6 +563,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         paymentFlow: _paymentFlow,
         razorpayCheckout: _razorpayCheckout,
         personalityCards: _personalityCards,
+        plans: _plans,
+        profile: _profile,
         notifications: _notifications,
         deviceRegistration: _deviceRegistration,
         draftPolls: widget.draftPolls,
@@ -479,6 +583,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               routerConfig: _router,
               builder: (context, child) {
                 return SplashOverlay(
+                  key: _splashKey,
+                  appRemote: _appRemote,
                   child: InternetStatusListener(child: child),
                 );
               },

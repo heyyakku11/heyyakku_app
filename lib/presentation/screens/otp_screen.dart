@@ -8,8 +8,10 @@ import 'package:yakku/core/auth/otp_error_codes.dart';
 import 'package:yakku/core/network/api_exception.dart';
 import 'package:yakku/core/network/dio_error_mapper.dart';
 import 'package:yakku/core/router/app_routes.dart';
+import 'package:yakku/core/theme/app_fonts.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/app_scope.dart';
+import 'package:yakku/presentation/ui/ui.dart';
 
 /// "Enter the code": six boxes for the OTP sent to the phone number.
 ///
@@ -29,8 +31,8 @@ class OtpScreen extends StatefulWidget {
 class _OtpScreenState extends State<OtpScreen> {
   static const _length = 6;
 
-  /// How long the user waits before requesting another code: 2 minutes.
-  static const _resendSeconds = 120;
+  /// How long the user waits before requesting another code: 1 minute.
+  static const _resendSeconds = 60;
   static const _boxSize = Size(48, 56);
 
   final _controller = TextEditingController();
@@ -206,16 +208,7 @@ class _OtpScreenState extends State<OtpScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 6),
-                    const Text(
-                      'Enter the code',
-                      style: TextStyle(
-                        color: YakkuPalette.Ink,
-                        fontSize: 38,
-                        height: 1,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -1.3,
-                      ),
-                    ),
+                    const AppText.h1('Enter the code'),
                     const SizedBox(height: 12),
                     _buildSentTo(),
                   ],
@@ -241,26 +234,21 @@ class _OtpScreenState extends State<OtpScreen> {
     return Text.rich(
       TextSpan(
         text: 'Sent to $_prettyPhone · ',
+        style: AppTextStyles.label.copyWith(
+          color: YakkuPalette.textSecondary,
+          fontWeight: FontWeight.w400,
+        ),
         children: [
           WidgetSpan(
             alignment: PlaceholderAlignment.baseline,
             baseline: TextBaseline.alphabetic,
             child: GestureDetector(
               onTap: _verifying ? null : _back,
-              child: const Text(
-                'Edit',
-                style: TextStyle(
-                  color: YakkuPalette.primary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  decoration: TextDecoration.underline,
-                ),
-              ),
+              child: const AppText.link('Edit'),
             ),
           ),
         ],
       ),
-      style: const TextStyle(color: YakkuPalette.textSecondary, fontSize: 13),
     );
   }
 
@@ -334,13 +322,9 @@ class _OtpScreenState extends State<OtpScreen> {
               ),
               const SizedBox(width: 6),
               Flexible(
-                child: Text(
+                child: AppText(
                   _error!,
-                  style: const TextStyle(
-                    color: YakkuPalette.Error,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: AppTextStyles.error.copyWith(fontSize: 12.5),
                 ),
               ),
             ],
@@ -351,68 +335,30 @@ class _OtpScreenState extends State<OtpScreen> {
       );
     }
     if (_resendIn > 0) {
-      return Text(
-        _resendLabel,
-        style: const TextStyle(
-          color: YakkuPalette.textSecondary,
-          fontSize: 12.5,
-          fontWeight: FontWeight.w700,
-        ),
-      );
+      return AppText.captionStrong(_resendLabel);
     }
     return _resendButton();
   }
 
   Widget _resendButton() {
     final enabled = !_sending && !_verifying && _resendIn == 0;
-    return GestureDetector(
-      onTap: enabled ? _resend : null,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-        child: Text(
-          _sending ? 'Sending…' : 'Resend code',
-          style: TextStyle(
-            color: enabled || _sending
-                ? YakkuPalette.primary
-                : YakkuPalette.primary.withValues(alpha: 0.4),
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
+    return AppTextLinkButton(
+      label: _sending ? 'Sending…' : 'Resend code',
+      onPressed: enabled ? _resend : null,
+      strong: true,
+      fontSize: 14,
+      fontWeight: AppFontWeights.extrabold,
+      color: enabled || _sending
+          ? YakkuPalette.primary
+          : YakkuPalette.primary.withValues(alpha: 0.4),
     );
   }
 
   Widget _buildContinue(bool enabled) {
-    return SizedBox(
-      width: double.infinity,
-      height: 58,
-      child: FilledButton(
-        onPressed: enabled ? _verify : null,
-        style: FilledButton.styleFrom(
-          backgroundColor: YakkuPalette.Ink,
-          disabledBackgroundColor: YakkuPalette.Ink.withValues(alpha: 0.5),
-          foregroundColor: YakkuPalette.white,
-          disabledForegroundColor: YakkuPalette.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(29),
-          ),
-        ),
-        child: _verifying
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: YakkuPalette.white,
-                ),
-              )
-            : const Text(
-                'Continue',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-              ),
-      ),
+    return AppSecondaryButton(
+      label: 'Continue',
+      onPressed: enabled ? _verify : null,
+      isLoading: _verifying,
     );
   }
 }
@@ -452,13 +398,9 @@ class _OtpBox extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: border, width: 1.3),
       ),
-      child: Text(
+      child: AppText(
         digit ?? '',
-        style: const TextStyle(
-          color: YakkuPalette.Ink,
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
-        ),
+        style: AppTextStyles.brand(fontSize: 22),
       ),
     );
   }

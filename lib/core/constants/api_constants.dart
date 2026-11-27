@@ -14,7 +14,7 @@ abstract final class ApiConstants {
         return 'https://backend-stage-l0yc.onrender.com';
 
       case 'production':
-        return '';
+        return 'https://heyyakku-backend-p37w.onrender.com';
 
       default:
         throw UnsupportedError(
@@ -32,7 +32,7 @@ abstract final class ApiConstants {
         return 'https://heyyakku-web-git-staging-heyyakku33-9072.vercel.app';
 
       case 'production':
-        return '';
+        return 'https://heyyakku-web.vercel.app';
 
       default:
         throw UnsupportedError(

@@ -119,14 +119,14 @@ Future<_AskBackRemote> pumpSheet(
       realtime: realtime,
       inbox: inbox,
       userRemote: userRemote,
+      plansCatalog: catalog ?? const [],
+      currentPlan: currentPlan,
       child: MaterialApp(
         home: Scaffold(
           body: YakkuPlansSheet(
             contentType: contentType,
             contentId: contentId,
             includeThisCardOverride: includeThisCardOverride,
-            initialCurrentPlan: currentPlan,
-            initialCatalog: catalog,
           ),
         ),
       ),

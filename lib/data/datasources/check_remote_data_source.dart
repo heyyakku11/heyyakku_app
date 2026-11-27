@@ -26,6 +26,10 @@ abstract class CheckRemoteDataSource {
   /// The caller's made checks (login required).
   Future<List<UserCheckResponse>> getMyChecks();
 
+  /// One made check the caller owns, with options and tallies when unlocked.
+  /// The mine list is summary-only (empty options); use this for results.
+  Future<UserCheckResponse> getMyCheckById(String id);
+
   /// Closes one of the caller's made checks so it stops taking answers.
   /// Returns the card with `closedAt` set.
   Future<UserCheckResponse> closeMyCheck(String id);

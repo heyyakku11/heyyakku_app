@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:yakku/core/network/internet_status.dart';
 import 'package:yakku/presentation/cubit/internet/internet_cubit.dart';
-import 'package:yakku/presentation/widgets/offline_banner.dart';
+import 'package:yakku/presentation/widgets/app_toast.dart';
 
-/// Hosts the global offline banner and restored-connection snackbar.
+/// Listens for connectivity changes and shows toast popups.
 ///
-/// Does not block interaction with the rest of the app.
+/// Offline → "No internet connection" toast.
+/// Back online (after being offline) → "Internet connection restored".
+/// Does not block or reshape the app layout.
 class InternetStatusListener extends StatefulWidget {
   const InternetStatusListener({super.key, required this.child});
 
@@ -18,17 +19,21 @@ class InternetStatusListener extends StatefulWidget {
 }
 
 class _InternetStatusListenerState extends State<InternetStatusListener> {
-  /// Avoids showing "restored" when the app boots already online
-  /// (cubit starts as [InternetStatus.offline] until initialize completes).
+  /// Avoids "restored" on cold start when the cubit boots as offline then
+  /// settles online after [InternetCubit.initialize].
   bool _sawOfflineWhileMounted = false;
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<InternetCubit, InternetStatus>(
+    return BlocListener<InternetCubit, InternetStatus>(
       listenWhen: (previous, current) => previous != current,
       listener: (context, status) {
         if (status == InternetStatus.offline) {
           _sawOfflineWhileMounted = true;
+          AppToast.show(
+            'No internet connection',
+            detail: 'Please check your network connection.',
+          );
           return;
         }
 
@@ -41,19 +46,7 @@ class _InternetStatusListenerState extends State<InternetStatusListener> {
           duration: const Duration(seconds: 2),
         );
       },
-      builder: (context, status) {
-        final content = widget.child ?? const SizedBox.shrink();
-        if (status != InternetStatus.offline) {
-          return content;
-        }
-
-        return Column(
-          children: [
-            const OfflineBanner(),
-            Expanded(child: content),
-          ],
-        );
-      },
+      child: widget.child ?? const SizedBox.shrink(),
     );
   }
 }

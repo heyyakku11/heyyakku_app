@@ -3,9 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 
-/// A one-shot party-popper: confetti shoots up and inwards from both bottom corners, then tumbles down and fades.
-/// It fills its parent, ignores touches, and plays once when it first appears. With animations turned off in the
-/// system settings it draws nothing.
+/// A one-shot party-popper: confetti shoots up and inwards from both bottom
+/// corners, then tumbles down and fades.
+///
+/// It fills its parent, ignores touches, and plays once when first visible
+/// **in the foreground**. If the app is backgrounded when this mounts, playback
+/// waits until the app returns to [AppLifecycleState.resumed]. With animations
+/// turned off in system settings it draws nothing.
 class ConfettiBurst extends StatefulWidget {
   const ConfettiBurst({
     super.key,
@@ -40,13 +44,16 @@ class ConfettiBurst extends StatefulWidget {
 }
 
 class _ConfettiBurstState extends State<ConfettiBurst>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _controller;
   late final List<_Piece> _pieces;
+  bool _played = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+
     final random = math.Random(widget.seed);
     final colors = widget.colors ?? ConfettiBurst._defaultColors;
     _pieces = [
@@ -57,12 +64,38 @@ class _ConfettiBurstState extends State<ConfettiBurst>
           color: colors[i % colors.length],
         ),
     ];
-    _controller = AnimationController(vsync: this, duration: widget.duration)
-      ..forward();
+    _controller = AnimationController(vsync: this, duration: widget.duration);
+
+    // Play now if already foreground; otherwise wait for resume.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _tryPlay();
+    });
+  }
+
+  bool get _isForeground {
+    final state = WidgetsBinding.instance.lifecycleState;
+    // Null can happen early in tests / before first lifecycle event — treat as visible.
+    return state == null || state == AppLifecycleState.resumed;
+  }
+
+  void _tryPlay() {
+    if (_played || !mounted) return;
+    if (!_isForeground) return;
+    _played = true;
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _tryPlay();
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
   }

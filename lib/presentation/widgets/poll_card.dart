@@ -4,7 +4,7 @@ import 'package:yakku/core/constants/app_spacing.dart';
 import 'package:yakku/data/models/Poll.dart';
 import 'package:yakku/data/models/poll_option.dart';
 import 'package:yakku/domain/enums/poll_options_type.dart';
-import 'package:yakku/presentation/widgets/app_button.dart';
+import 'package:yakku/presentation/ui/ui.dart';
 import 'package:yakku/presentation/widgets/share_poll_sheet.dart';
 
 const double _actionButtonHeight = 52;
@@ -468,7 +468,7 @@ void _showMakeItYourSheet({
                 spacing: 10,
                 children: [
                   Expanded(
-                    child: AppButton(
+                    child: AppPrimaryButton(
                       label: 'Share',
                       icon: Icons.share,
                       onPressed: () {

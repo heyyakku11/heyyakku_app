@@ -9,7 +9,6 @@ import 'package:yakku/presentation/screens/profile/open_own_card.dart';
 import 'package:yakku/presentation/screens/create/create_screen.dart';
 import 'package:yakku/presentation/screens/profile/widgets/my_card_menu.dart';
 import 'package:yakku/presentation/screens/profile/widgets/my_cards_empty_state.dart';
-import 'package:yakku/presentation/screens/share/open_card_share.dart';
 import 'package:yakku/presentation/widgets/app_alert.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/presentation/widgets/skeleton.dart';
@@ -87,9 +86,22 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
       _loading = _items.isEmpty;
       _error = null;
     });
-    final scope = AppScope.of(context);
+    final myCards = AppScope.of(context).myCards;
+
+    // Show what is already on the device right away, then refresh from the API.
+    if (_items.isEmpty) {
+      final cached = await myCards.cached();
+      if (!mounted) return;
+      if (cached.isNotEmpty) {
+        setState(() {
+          _items = _buildItems(cached);
+          _loading = false;
+        });
+      }
+    }
+
     try {
-      final polls = await scope.activityPolls.getCreatedPolls();
+      final polls = await myCards.refresh();
       if (!mounted) return;
       setState(() {
         _items = _buildItems(polls);
@@ -99,12 +111,39 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = DioErrorMapper.map(
-          error,
-          fallback: 'Could not load your cards',
-        ).message;
+        // With saved cards on screen (offline, or a failed refresh) keep them
+        // instead of replacing the list with an error.
+        if (_items.isEmpty) {
+          _error = DioErrorMapper.map(
+            error,
+            fallback: 'Could not load your cards',
+          ).message;
+        }
       });
     }
+  }
+
+  /// Hides the card now. The delete reaches the server in the background and is
+  /// retried until it does, even offline.
+  Future<void> _deleteCard(_Item item) async {
+    try {
+      await AppScope.of(
+        context,
+      ).myCards.delete(id: item.id, isCheck: item.poll.isCheck);
+    } catch (error) {
+      if (!mounted) return;
+      AppToast.show(
+        DioErrorMapper.map(error, fallback: 'Could not delete the card').message,
+      );
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _items = [
+        for (final i in _items)
+          if (!(i.id == item.id && i.poll.isCheck == item.poll.isCheck)) i,
+      ];
+    });
   }
 
   List<_Item> _buildItems(List<PollModel> polls) {
@@ -187,20 +226,21 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
   }
 
   Future<void> _openResults(PollModel poll) async {
-    final changed = await openOwnCardResults(context, poll);
-    if (mounted && changed) await _load();
+    await openOwnCardResults(context, poll);
+    // Reload on every return: the results screen can delete, close or reshare the card.
+    if (mounted) await _load();
   }
 
+  bool _openingShare = false;
+
   Future<void> _share(_Item item) async {
-    final poll = item.poll;
-    await openCardShare(
-      context,
-      shareCode: poll.shareCode,
-      title: poll.isCheck ? (poll.checkTitle ?? '') : '',
-      question: poll.question,
-      options: [for (final o in poll.options) o.text ?? ''],
-      minVotes: poll.minVotes,
-    );
+    if (_openingShare) return;
+    _openingShare = true;
+    try {
+      await openOwnCardShare(context, item.poll);
+    } finally {
+      _openingShare = false;
+    }
   }
 
   Future<void> _menu(_Item item) async {
@@ -245,12 +285,7 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
         if (!await showDeleteCardDialog(context, item.question) || !mounted) {
           return;
         }
-        await _run(
-          'Could not delete the card',
-          (scope) => item.poll.isCheck
-              ? scope.checkApi.deleteMyCheck(item.id)
-              : scope.userRemote.deletePoll(item.id),
-        );
+        await _deleteCard(item);
     }
   }
 

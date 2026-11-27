@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/personality/personality_card.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 
 /// The personality card on the profile. It looks different at each stage:
 /// - draft: the user has not made their own guess yet;
@@ -125,13 +126,7 @@ class _PendingCard extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             title,
-            style: const TextStyle(
-              color: YakkuPalette.Ink,
-              fontSize: 22,
-              height: 1.1,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.7,
-            ),
+            style: AppTextStyles.brand(fontSize: 22),
           ),
           const SizedBox(height: 8),
           Text(

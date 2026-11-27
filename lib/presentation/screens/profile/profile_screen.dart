@@ -14,14 +14,10 @@ import 'package:yakku/presentation/auth/open_sign_up.dart';
 import 'package:yakku/presentation/screens/profile/draft_screen.dart';
 import 'package:yakku/presentation/screens/profile/my_cards_screen.dart';
 import 'package:yakku/presentation/screens/profile/saved_polls_screen.dart';
-import 'package:yakku/presentation/screens/personality/personality_navigation.dart';
 import 'package:yakku/presentation/screens/profile/edit_profile_screen.dart';
 import 'package:yakku/presentation/screens/profile/settings_screen.dart';
 import 'package:yakku/presentation/screens/profile/widgets/profile_avatar.dart';
-import 'package:yakku/presentation/screens/profile/widgets/profile_skeleton.dart';
-import 'package:yakku/presentation/screens/profile/widgets/profile_personality_card.dart';
 import 'package:yakku/presentation/screens/profile/widgets/profile_plan_card.dart';
-import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/presentation/widgets/profile_option_tile.dart';
 import 'package:yakku/presentation/widgets/yakku_plans_sheet.dart';
 
@@ -37,15 +33,9 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  String? _name;
   final _avatarPrefs = AvatarPreferences();
-  AvatarColor _avatarColor = AvatarColors.defaultColor;
-  int _cards = 0;
-  UserPlanResponse? _currentPlan;
-  List<YakkuPlan> _plans = const [];
-
-  /// False until the profile has loaded once (it then stays true): the You tab shows a skeleton until then.
-  bool _profileLoaded = false;
+  AvatarColor _avatarColor =
+      AvatarPreferences.lastKnown ?? AvatarColors.defaultColor;
   AuthController? _authController;
 
   @override
@@ -94,50 +84,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _onAuthChanged() {
     if (!mounted) return;
-    final loggedIn = AppScope.of(context).authController.isLoggedIn;
-    if (!loggedIn) {
-      setState(() {
-        _name = null;
-        _cards = 0;
-      });
-      return;
-    }
+    // Signing out clears the saved profile (see ProfileStore).
+    if (!AppScope.of(context).authController.isLoggedIn) return;
     _loadProfile();
   }
 
+  /// Refreshes in the background. The screen already shows what is saved on
+  /// the device; each API result is saved there and the screen reads it back.
   Future<void> _loadProfile() async {
     final scope = AppScope.of(context);
     if (!scope.authController.isLoggedIn) return;
 
-    setState(() {
-      _name = _nonEmpty(scope.authController.displayName);
-    });
     unawaited(AppScope.of(context).personalityCards.refresh());
 
     try {
       final me = await scope.userRemote.getMe();
       if (!mounted || !AppScope.of(context).authController.isLoggedIn) return;
-      setState(() {
-        final name = _nonEmpty(me.profile.anonymousName);
-        if (name != null) _name = name;
-        // The server counts the cards made (polls + checks).
-        _cards = me.stats.cardsMade;
-        _currentPlan = me.account.currentPlan;
-      });
+      // Name and cards made, then the plan: saved first, shown from there.
+      await scope.profile.apply(me);
+      await scope.plans.applyProfile(me);
     } catch (_) {
-      // The screen still shows what it has (the saved name, a zero count).
+      // The screen keeps showing what is saved.
     }
 
-    try {
-      final plans = await scope.userRemote.listPlans();
-      if (!mounted || !AppScope.of(context).authController.isLoggedIn) return;
-      setState(() => _plans = plans);
-    } catch (_) {
-      // Keep any previously loaded catalog; the card stays hidden if empty.
-    } finally {
-      if (mounted && !_profileLoaded) setState(() => _profileLoaded = true);
-    }
+    await scope.plans.refreshCatalog();
   }
+
+  // The plan card reads the plans saved on the device (see PlansStore).
+  UserPlanResponse? get _currentPlan => AppScope.of(context).plans.currentPlan;
+  List<YakkuPlan> get _plans => AppScope.of(context).plans.catalog;
 
   List<YakkuPlan> get _upgradePlans {
     final effective = effectivePlanCode(
@@ -166,31 +141,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _onSeePlans({String? initialPlanCode}) async {
-    await showYakkuPlans(
-      context,
-      currentPlan: _currentPlan,
-      catalog: _plans,
-      initialPlanCode: initialPlanCode,
-    );
+    await showYakkuPlans(context, initialPlanCode: initialPlanCode);
     if (mounted) await _loadProfile();
-  }
-
-  Future<void> _onPersonalityAsk() async {
-    final store = AppScope.of(context).personalityCards;
-    final card = store.card;
-    if (card == null) return;
-    await openPersonalityAsk(context, card, store.traits);
-  }
-
-  /// Saves the "Show in Community" switch. The store moves it straight away and
-  /// puts it back if the server says no.
-  Future<void> _onShowInCommunityChanged(bool value) async {
-    final saved = await AppScope.of(
-      context,
-    ).personalityCards.setCommunitySharing(value);
-    if (!saved && mounted) {
-      AppToast.show('Could not update community sharing. Try again.');
-    }
   }
 
   Future<void> _openWhenLoggedIn(Widget screen) async {
@@ -211,21 +163,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final auth = AppScope.of(context).authController;
     final drafts = AppScope.of(context).draftPolls;
-    final cards = AppScope.of(context).personalityCards;
     final askBackInbox = AppScope.of(context).askBackInbox;
+    final plans = AppScope.of(context).plans;
+    final profile = AppScope.of(context).profile;
     final theme = Theme.of(context);
 
     return Scaffold(
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: Listenable.merge([auth, drafts, askBackInbox, cards]),
+          listenable: Listenable.merge([auth, drafts, askBackInbox, plans, profile]),
           builder: (context, _) {
             final loggedIn = auth.isLoggedIn;
-            final displayName = _name ?? _nonEmpty(auth.displayName);
+            final displayName = profile.name ?? _nonEmpty(auth.displayName);
             final name = displayName ?? 'You';
 
-            // Signed in but not loaded yet: placeholders instead of a flash of "You" and an empty list.
-            if (loggedIn && !_profileLoaded) return const ProfileSkeleton();
+            // No placeholder screen: the page always draws straight away from
+            // what is saved on the device (name, cards made, plans). The API
+            // only updates that saved copy in the background.
 
             return SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -286,19 +240,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     //     ),
                     //   ),
                     // ],
-                    if (cards.card != null) ...[
-                      const SizedBox(height: 14),
-                      ProfilePersonalityCard(
-                        card: cards.card!,
-                        traitCount: cards.traits.length,
-                        topTraits: cards.topTraits,
-                        showInCommunity: cards.card!.shareToCommunity,
-                        onAskNow: _onPersonalityAsk,
-                        onFullResult: () =>
-                            openPersonalityResult(context, cards.card!),
-                        onShowInCommunityChanged: _onShowInCommunityChanged,
-                      ),
-                    ],
                     if (_showPlanCard) ...[
                       const SizedBox(height: 14),
                       ProfilePlanCard(
@@ -323,7 +264,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ProfileOptionTile(
                           icon: FontAwesomeIcons.clone,
                           label: 'My cards',
-                          badgeCount: _cards,
+                          badgeCount: profile.cardsMade,
                           showDivider: true,
                           onTap: () => _openWhenLoggedIn(const MyCardsScreen()),
                         ),

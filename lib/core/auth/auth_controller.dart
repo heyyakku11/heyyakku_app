@@ -5,6 +5,8 @@ import 'package:yakku/core/auth/auth_token_store.dart';
 import 'package:yakku/core/auth/user_preferences.dart';
 import 'package:yakku/data/datasources/auth_remote_data_source.dart';
 import 'package:yakku/data/repositories/draft_poll_store.dart';
+import 'package:yakku/data/repositories/feed_store.dart';
+import 'package:yakku/data/repositories/my_cards_store.dart';
 import 'package:yakku/data/models/auth/logout_request.dart';
 import 'package:yakku/data/models/auth/send_otp_data.dart';
 import 'package:yakku/data/models/auth/send_otp_request_model.dart';
@@ -17,10 +19,13 @@ class AuthController extends ChangeNotifier {
     required AuthTokenStore tokenStore,
     required AuthRemoteDataSource authRemote,
     this._draftPolls,
+    this._myCards,
+    this._feed,
     bool isUserLogged = false,
     bool hasCompletedOnboarding = false,
     String? this._phoneNumber,
     String? this._displayName,
+    String? this._currentPlanCode,
   }) : _tokenStore = tokenStore,
        _authRemote = authRemote,
        _isLoggedIn = isUserLogged,
@@ -30,11 +35,21 @@ class AuthController extends ChangeNotifier {
   final AuthTokenStore _tokenStore;
   final AuthRemoteDataSource _authRemote;
   final DraftPollStore? _draftPolls;
+  final MyCardsStore? _myCards;
+  final FeedStore? _feed;
+
+  /// Runs once at logout, while the tokens still work, to send work that has
+  /// not reached the server yet (card deletes, fun-card saves and notification
+  /// read marks made offline). Given a few
+  /// seconds at most; the local data is wiped either way. Not used when the
+  /// session is cleared for another reason (expired, account deleted).
+  Future<void> Function()? beforeLogout;
 
   bool _isLoggedIn;
   bool _hasCompletedOnboarding;
   String? _phoneNumber;
   String? _displayName;
+  String? _currentPlanCode;
 
   bool get isLoggedIn => _isLoggedIn;
 
@@ -44,6 +59,7 @@ class AuthController extends ChangeNotifier {
   bool get canEnterApp => _isLoggedIn;
   String? get phoneNumber => _phoneNumber;
   String? get displayName => _displayName;
+  String? get currentPlanCode => _currentPlanCode;
 
   Future<SendOtpData> sendOtp(String phoneNumber) {
     return _authRemote.sendOtp(SendOtpRequestModel(phoneNumber: phoneNumber));
@@ -63,19 +79,26 @@ class AuthController extends ChangeNotifier {
       refreshToken: data.auth.refreshToken,
     );
 
-    final displayName = data.user.anonymousName;
-
-    await userPreferences.setPhoneNumber(phone);
-    await userPreferences.setDisplayName(displayName);
     await userPreferences.setIsUserLogged(true);
-    // The server is the source of truth for the community "Notify me" button.
-    await userPreferences.setCommunityNotifyRequested(
-      data.user.communityNotifyRequested,
-    );
+
+    final anonymousName = data.anonymousName.trim();
+    if (anonymousName.isNotEmpty) {
+      await userPreferences.setDisplayName(anonymousName);
+      _displayName = anonymousName;
+    } else {
+      _displayName = null;
+    }
+
+    final planCode = data.currentPlanCode.trim();
+    if (planCode.isNotEmpty) {
+      await userPreferences.setCurrentPlanCode(planCode);
+      _currentPlanCode = planCode;
+    } else {
+      _currentPlanCode = null;
+    }
 
     _isLoggedIn = true;
     _phoneNumber = phone;
-    _displayName = displayName;
     notifyListeners();
   }
 
@@ -88,9 +111,26 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Keeps the stored plan code in step after purchase / entitlement refresh.
+  Future<void> updateCurrentPlanCode(String planCode) async {
+    if (planCode.isEmpty || planCode == _currentPlanCode) return;
+    await userPreferences.setCurrentPlanCode(planCode);
+    _currentPlanCode = planCode;
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     final refreshToken = _tokenStore.refreshToken;
     final accessToken = _tokenStore.accessToken;
+
+    final flush = beforeLogout;
+    if (flush != null) {
+      try {
+        await flush().timeout(const Duration(seconds: 4));
+      } catch (_) {
+        // Best effort: logout must not wait on, or fail because of, a sync.
+      }
+    }
 
     await clearLocalSession();
 
@@ -134,12 +174,20 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  /// Clears tokens, prefs, and local poll drafts without calling the logout API
+  /// Clears tokens, prefs, local poll drafts and the My cards, Home and Activity copies without calling the logout API
   /// (e.g. after refresh failure).
   Future<void> clearLocalSession() async {
     final drafts = _draftPolls;
     if (drafts != null && drafts.isReady) {
       await drafts.clearAll();
+    }
+    final myCards = _myCards;
+    if (myCards != null && myCards.isReady) {
+      await myCards.clearAll();
+    }
+    final feed = _feed;
+    if (feed != null && feed.isReady) {
+      await feed.clearAll();
     }
     await _tokenStore.clear();
     await userPreferences.clearAuth();
@@ -147,6 +195,7 @@ class AuthController extends ChangeNotifier {
     _isLoggedIn = false;
     _phoneNumber = null;
     _displayName = null;
+    _currentPlanCode = null;
     notifyListeners();
   }
 
@@ -164,8 +213,8 @@ class AuthController extends ChangeNotifier {
     if (isUserLogged && hasTokens) {
       return AuthSessionBootstrap(
         isUserLogged: true,
-        phoneNumber: await userPreferences.getPhoneNumber(),
         displayName: await userPreferences.getDisplayName(),
+        currentPlanCode: await userPreferences.getCurrentPlanCode(),
       );
     }
 
@@ -184,11 +233,11 @@ class AuthController extends ChangeNotifier {
 class AuthSessionBootstrap {
   const AuthSessionBootstrap({
     required this.isUserLogged,
-    this.phoneNumber,
     this.displayName,
+    this.currentPlanCode,
   });
 
   final bool isUserLogged;
-  final String? phoneNumber;
   final String? displayName;
+  final String? currentPlanCode;
 }

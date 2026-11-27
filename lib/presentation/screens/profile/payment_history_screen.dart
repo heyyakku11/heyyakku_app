@@ -173,6 +173,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
       final scope = AppScope.of(context);
       await EntitlementRefresh.afterFulfillment(
         userRemote: scope.userRemote,
+        plans: scope.plans,
         personalityCards: scope.personalityCards,
         askBack: scope.askBack,
         askBackInbox: scope.askBackInbox,

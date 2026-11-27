@@ -23,4 +23,15 @@ void main() {
     expect(await store.claimFirstWatch('card-b'), isTrue);
     expect(await store.claimFirstWatch('card-a'), isFalse);
   });
+
+  test('clear removes every celebrated id', () async {
+    final store = CardResultsCelebrationStore();
+    await store.markSeen('card-a');
+    await store.markSeen('card-b');
+
+    await store.clear();
+
+    expect(await store.hasSeen('card-a'), isFalse);
+    expect(await store.claimFirstWatch('card-a'), isTrue);
+  });
 }

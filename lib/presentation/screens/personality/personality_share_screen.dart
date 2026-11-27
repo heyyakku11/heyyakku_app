@@ -27,7 +27,7 @@ class PersonalityShareScreen extends StatelessWidget {
     return CardShareScreen(
       minVotes: minVotes > 0 ? minVotes : AppLimits.minVotesToReveal,
       buildPayload: () => SharePayload.personality(shareCode: shareCode),
-      preview: PersonalityShareCard(traits: traits, width: 310),
+      preview: PersonalityShareCard(traits: traits),
       story: PersonalityStoryCard(traits: traits),
     );
   }

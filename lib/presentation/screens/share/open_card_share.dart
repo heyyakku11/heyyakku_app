@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:yakku/core/share/share_payload.dart';
+import 'package:yakku/core/theme/yakku_palette.dart';
+import 'package:yakku/core/utils/hex_color.dart';
 import 'package:yakku/data/models/checks/user_check_response.dart';
 import 'package:yakku/data/models/poll/poll_response.dart';
 import 'package:yakku/presentation/screens/share/card_share_screen.dart';
@@ -13,6 +15,7 @@ Route<void> cardShareRoute({
   required String question,
   required List<String> options,
   int minVotes = 0,
+  Color? backgroundColor,
 }) {
   return MaterialPageRoute<void>(
     builder: (_) => CardShareScreen(
@@ -26,9 +29,14 @@ Route<void> cardShareRoute({
         title: title,
         question: question,
         options: options,
-        width: 310,
+        backgroundColor: backgroundColor,
       ),
-      story: CheckStoryCard(title: title, question: question, options: options),
+      story: CheckStoryCard(
+        title: title,
+        question: question,
+        options: options,
+        backgroundColor: backgroundColor,
+      ),
     ),
   );
 }
@@ -46,12 +54,17 @@ Route<void> pollShareRoute(PollResponse poll) {
 
 /// The share screen route for a check the user made.
 Route<void> checkShareRoute(UserCheckResponse check) {
+  final bgHex = check.backgroundColor.trim();
+  final bg = bgHex.isEmpty
+      ? null
+      : parseHexColor(bgHex, fallback: YakkuPalette.pinkTint);
   return cardShareRoute(
     shareCode: check.shareCode,
     title: check.title,
     question: check.question.trim().isNotEmpty ? check.question : check.title,
     options: [for (final option in check.options) option.text],
     minVotes: check.minVotes,
+    backgroundColor: bg,
   );
 }
 
@@ -63,6 +76,7 @@ Future<void> openCardShare(
   required String question,
   required List<String> options,
   int minVotes = 0,
+  Color? backgroundColor,
 }) {
   return Navigator.of(context).push<void>(
     cardShareRoute(
@@ -71,6 +85,7 @@ Future<void> openCardShare(
       question: question,
       options: options,
       minVotes: minVotes,
+      backgroundColor: backgroundColor,
     ),
   );
 }

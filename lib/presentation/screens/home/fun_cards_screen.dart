@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/home/mirror_check.dart';
+import 'package:yakku/data/models/checks/check_response.dart';
 import 'package:yakku/data/repositories/check_api_repository.dart';
+import 'package:yakku/data/repositories/home_repository.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/screens/home/widgets/just_for_fun_section.dart';
-import 'package:yakku/presentation/screens/home/widgets/sub_mirror_check_card.dart';
+import 'package:yakku/presentation/screens/home/widgets/sub_cards.dart';
 import 'package:yakku/presentation/screens/home/widgets/write_own_question_cta.dart';
 
 /// Opens the full list of active just-for-fun cards of one type ([title] is the type name).
@@ -45,12 +47,15 @@ class FunCardsScreen extends StatefulWidget {
 class _FunCardsScreenState extends State<FunCardsScreen> {
   late List<MirrorCheck> _cards = widget.initial;
   CheckApiRepository? _api;
+  HomeRepository? _home;
   bool _failed = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final api = AppScope.of(context).checkApi;
+    final scope = AppScope.of(context);
+    _home = scope.home;
+    final api = scope.checkApi;
     if (!identical(_api, api)) {
       _api?.removeListener(_reload);
       _api = api..addListener(_reload);
@@ -64,17 +69,30 @@ class _FunCardsScreenState extends State<FunCardsScreen> {
     super.dispose();
   }
 
+  bool _paintedCache = false;
+
+  List<MirrorCheck> _unmade(List<CheckResponse> cards) => [
+    for (final card in cards)
+      if (!card.used) MirrorCheck.fromCheck(card, isFun: true),
+  ];
+
   Future<void> _reload() async {
-    final api = _api;
-    if (api == null) return;
+    final home = _home;
+    if (home == null) return;
+
+    // The first time, show the full list stored on the device before asking the API.
+    if (!_paintedCache) {
+      _paintedCache = true;
+      final cached = await home.cachedFunList(widget.typeId);
+      if (!mounted) return;
+      if (cached.isNotEmpty) setState(() => _cards = _unmade(cached));
+    }
+
     try {
-      final cards = await api.getFunCardsOfType(widget.typeId);
+      final cards = await home.refreshFunList(widget.typeId);
       if (!mounted) return;
       setState(() {
-        _cards = [
-          for (final card in cards)
-            if (!card.used) MirrorCheck.fromCheck(card, isFun: true),
-        ];
+        _cards = _unmade(cards);
         _failed = false;
       });
     } catch (_) {
@@ -149,14 +167,15 @@ class _FunCardsScreenState extends State<FunCardsScreen> {
                           crossAxisCount: 2,
                           mainAxisSpacing: 12,
                           crossAxisSpacing: 12,
-                          childAspectRatio: 1.02,
+                          // Height:width = 1:1.4 → width/height = 1.4
+                          childAspectRatio: SubMirrorCheckCard.aspectRatio,
                         ),
                     itemCount: _cards.length,
                     itemBuilder: (context, index) => SubMirrorCheckCard(
                       check: _cards[index],
                       showTitle: false,
                       compact: true,
-                      
+                      headingFontSize: 16,
                     ),
                   ),
                 ),

@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:yakku/core/theme/yakku_palette.dart';
+import 'package:yakku/core/constants/app_spacing.dart';
+import 'package:yakku/presentation/ui/components/app_toast_banner.dart';
 
-/// Short-lived message shown at the top of the screen, replacing snackbars.
+/// Short-lived mint toast at the top of the screen (replaces snackbars).
 ///
-/// Context-free: it draws into the root navigator's overlay, so it is safe to
-/// call after an `await` or after the calling screen has been popped.
+/// Context-free: draws into the root navigator overlay, safe after `await`
+/// or after the calling screen has been popped. Also used for offline /
+/// connection-restored status (replaces the old top offline banner).
 abstract final class AppToast {
   static GlobalKey<NavigatorState>? _navigatorKey;
   static OverlayEntry? _entry;
@@ -19,6 +21,7 @@ abstract final class AppToast {
 
   static void show(
     String message, {
+    String? detail,
     Duration duration = const Duration(seconds: 3),
   }) {
     final overlay = _navigatorKey?.currentState?.overlay;
@@ -26,7 +29,11 @@ abstract final class AppToast {
 
     dismiss();
     final entry = OverlayEntry(
-      builder: (context) => _ToastView(message: message, onDismiss: dismiss),
+      builder: (context) => _ToastView(
+        message: message,
+        detail: detail,
+        onDismiss: dismiss,
+      ),
     );
     _entry = entry;
     overlay.insert(entry);
@@ -42,9 +49,14 @@ abstract final class AppToast {
 }
 
 class _ToastView extends StatefulWidget {
-  const _ToastView({required this.message, required this.onDismiss});
+  const _ToastView({
+    required this.message,
+    this.detail,
+    required this.onDismiss,
+  });
 
   final String message;
+  final String? detail;
   final VoidCallback onDismiss;
 
   @override
@@ -70,8 +82,8 @@ class _ToastViewState extends State<_ToastView>
 
     return Positioned(
       top: MediaQuery.paddingOf(context).top + 12,
-      left: 20,
-      right: 20,
+      left: AppSpacing.screenDense,
+      right: AppSpacing.screenDense,
       child: FadeTransition(
         opacity: curved,
         child: SlideTransition(
@@ -82,28 +94,11 @@ class _ToastViewState extends State<_ToastView>
           child: Align(
             alignment: Alignment.topCenter,
             child: Material(
-              color: YakkuPalette.primary,
-              elevation: 6,
-              borderRadius: BorderRadius.circular(16),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
+              color: Colors.transparent,
+              child: AppToastBanner(
+                message: widget.message,
+                detail: widget.detail,
                 onTap: widget.onDismiss,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  child: Text(
-                    widget.message,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: YakkuPalette.white,
-                      fontSize: 14,
-                      height: 1.3,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
               ),
             ),
           ),

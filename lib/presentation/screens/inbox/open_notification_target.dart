@@ -54,11 +54,11 @@ Future<void> openNotificationTarget(
 
     final Widget screen;
     if (target.isCheck) {
-      final checks = await AppScope.of(context).checkApi.getMyChecks();
-      final check = checks
-          .where((candidate) => candidate.id == contentId)
-          .firstOrNull;
-      if (check == null) throw StateError('Check not found');
+      // Never use byPollId for checks — GET /polls/:id 404s on check ids.
+      // Mine list is summary-only; detail has options + tallies.
+      final check = await AppScope.of(
+        context,
+      ).checkApi.getMyCheckById(contentId);
       screen = CardResultsScreen.check(
         check: check,
         celebrateReady: celebrateReady,

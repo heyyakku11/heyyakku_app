@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:yakku/core/constants/app_radii.dart';
+import 'package:yakku/core/theme/app_fonts.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
+import 'package:yakku/presentation/ui/buttons/app_buttons.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 
 ThemeData buildDarkTheme() {
   final colorScheme = ColorScheme.dark(
@@ -17,6 +20,7 @@ ThemeData buildDarkTheme() {
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
+    fontFamily: AppFonts.sans,
     colorScheme: colorScheme,
     scaffoldBackgroundColor: YakkuPalette.night,
     // Every AppBar back button (and any BackButton) uses this one icon.
@@ -24,16 +28,15 @@ ThemeData buildDarkTheme() {
       backButtonIconBuilder: (context) =>
           const Icon(Icons.arrow_back_ios_new_rounded),
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: YakkuPalette.night,
       foregroundColor: YakkuPalette.nightText,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(
-        color: YakkuPalette.nightText,
+      titleTextStyle: AppTextStyles.h2(
         fontSize: 22,
-        fontWeight: FontWeight.w700,
+        color: YakkuPalette.nightText,
       ),
     ),
     cardTheme: CardThemeData(
@@ -49,7 +52,9 @@ ThemeData buildDarkTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: YakkuPalette.nightElevated,
-      hintStyle: const TextStyle(color: YakkuPalette.nightMuted),
+      hintStyle: AppTextStyles.bodyMedium.copyWith(
+        color: YakkuPalette.nightMuted,
+      ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadii.md),
         borderSide: const BorderSide(color: YakkuPalette.nightMist),
@@ -68,35 +73,39 @@ ThemeData buildDarkTheme() {
         backgroundColor: YakkuPalette.tealSoft,
         foregroundColor: YakkuPalette.night,
         elevation: 0,
-        minimumSize: const Size.fromHeight(52),
+        minimumSize: const Size.fromHeight(AppButtonMetrics.height),
+        textStyle: AppTextStyles.button.copyWith(color: YakkuPalette.night),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderRadius: BorderRadius.circular(AppButtonMetrics.radius),
         ),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
       ),
     ),
-    textTheme: const TextTheme(
-      titleLarge: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.w700,
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: YakkuPalette.tealSoft,
+        foregroundColor: YakkuPalette.night,
+        elevation: 0,
+        minimumSize: const Size.fromHeight(AppButtonMetrics.height),
+        textStyle: AppTextStyles.button.copyWith(color: YakkuPalette.night),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppButtonMetrics.radius),
+        ),
+      ),
+    ),
+    textTheme: AppTextStyles.darkTextTheme,
+    dialogTheme: DialogThemeData(
+      backgroundColor: YakkuPalette.nightCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      titleTextStyle: AppTextStyles.brand(
+        fontSize: 22,
         color: YakkuPalette.nightText,
       ),
-      titleMedium: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        color: YakkuPalette.nightText,
-      ),
-      bodyLarge: TextStyle(
-        fontSize: 16,
-        color: YakkuPalette.nightText,
+      contentTextStyle: AppTextStyles.body.copyWith(
+        color: YakkuPalette.nightMuted,
         height: 1.4,
       ),
-      bodyMedium: TextStyle(
-        fontSize: 14,
-        color: YakkuPalette.nightText,
-        height: 1.4,
-      ),
-      bodySmall: TextStyle(fontSize: 12, color: YakkuPalette.nightMuted),
     ),
   );
 }

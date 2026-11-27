@@ -27,7 +27,29 @@ class CheckResponse {
     required this.theme,
     this.checkType,
     this.isSaved = false,
+    this.raw,
   });
+
+  /// The JSON this card was parsed from, kept so the card can be stored on the device exactly as the API sent
+  /// it (backend theme included) and rebuilt with [CheckResponse.fromJson]. Null for a card built in code.
+  final Map<String, dynamic>? raw;
+
+  /// The same card with the caller-specific flags replaced.
+  CheckResponse copyWith({bool? used, bool? isSaved}) {
+    return CheckResponse(
+      id: id,
+      weekStart: weekStart,
+      title: title,
+      question: question,
+      backgroundColor: backgroundColor,
+      options: options,
+      used: used ?? this.used,
+      theme: theme,
+      checkType: checkType,
+      isSaved: isSaved ?? this.isSaved,
+      raw: raw,
+    );
+  }
 
   final String id;
   final String weekStart;
@@ -66,6 +88,7 @@ class CheckResponse {
       ],
       used: json['used'] as bool? ?? false,
       isSaved: json['isSaved'] as bool? ?? false,
+      raw: json,
     );
   }
 }

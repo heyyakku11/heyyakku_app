@@ -103,7 +103,10 @@ class UserPollDetailResponse {
   });
 
   factory UserPollDetailResponse.fromJson(Map<String, dynamic> json) {
-    final rawOptions = json['pollOptions'] as List<dynamic>? ?? const [];
+    final rawOptions =
+        json['pollOptions'] as List<dynamic>? ??
+        json['options'] as List<dynamic>? ??
+        const [];
     final rawYouVsCrowd = json['youVsCrowd'];
     return UserPollDetailResponse(
       pollId: json['pollId']?.toString() ?? '',

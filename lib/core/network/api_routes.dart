@@ -5,6 +5,9 @@ abstract final class ApiRoutes {
   static const String refresh = '/api/v1/auth/refresh';
   static const String logout = '/api/v1/auth/logout';
 
+  /// Public launch gate: `?platform=android|ios&version=1.2.3`.
+  static const String appVersion = '/api/v1/app/version';
+
   // Devices
   static const String currentDevice = '/api/v1/devices/me';
 
@@ -21,6 +24,9 @@ abstract final class ApiRoutes {
   static const String checks = '/api/v1/checks';
   static const String makeCheck = '/api/v1/checks/make';
   static const String myChecks = '/api/v1/checks/mine';
+
+  /// Full made-check detail (options + tallies). The mine list is summary-only.
+  static String myCheck(String id) => '/api/v1/checks/mine/$id';
 
   // Just-for-fun cards (no live or expiry date; made the same way as checks)
   static const String funCardTypes = '/api/v1/fun-cards/types';

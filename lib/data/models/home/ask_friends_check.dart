@@ -29,6 +29,11 @@ class AskFriendsCheck {
     this.eyebrow,
     this.meta,
     this.sticker,
+    this.stickerColor,
+    this.questionColor,
+    this.chipColor,
+    this.optionTextColor,
+    this.backgroundGradient,
     this.checkId,
     this.isFun = false,
     this.isSaved = false,
@@ -50,6 +55,11 @@ class AskFriendsCheck {
   final String? eyebrow;
   final String? meta;
   final String? sticker;
+  final Color? stickerColor;
+  final Color? questionColor;
+  final Color? chipColor;
+  final Color? optionTextColor;
+  final List<Color>? backgroundGradient;
   final List<AskFriendsOption> options;
 
   factory AskFriendsCheck.fromMirrorCheck(MirrorCheck check) {
@@ -60,8 +70,13 @@ class AskFriendsCheck {
       title: check.title,
       question: check.question,
       backgroundColor: check.backgroundColor,
+      backgroundGradient: check.backgroundGradient,
       foregroundColor: check.foregroundColor,
+      questionColor: check.questionColor,
       accentColor: check.accentColor,
+      chipColor: check.chipColor,
+      optionTextColor: check.optionTextColor,
+      stickerColor: check.stickerColor,
       eyebrow: check.eyebrow,
       meta: check.meta,
       sticker: check.sticker,
@@ -95,8 +110,8 @@ class AskFriendsCheck {
   }
 
   List<String> get answerableLabels => [
-    for (final option in options)
-      if (!option.outlined && option.label.trim().isNotEmpty)
-        option.label.trim(),
-  ];
+        for (final option in options)
+          if (!option.outlined && option.label.trim().isNotEmpty)
+            option.label.trim(),
+      ];
 }

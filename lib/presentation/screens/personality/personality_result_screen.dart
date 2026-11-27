@@ -2,10 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:yakku/core/network/dio_error_mapper.dart';
+import 'package:yakku/core/theme/app_fonts.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/personality/personality_card.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/screens/personality/personality_share_screen.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/presentation/widgets/skeleton.dart';
 
@@ -119,15 +121,9 @@ class _PersonalityResultScreenState extends State<PersonalityResultScreen> {
           child: _WhoYouArePill(),
         ),
         const SizedBox(height: 10),
-        const Text(
+        Text(
           'Describe me in 3 words',
-          style: TextStyle(
-            color: YakkuPalette.Ink,
-            fontSize: 30,
-            height: 1.05,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -1.0,
-          ),
+          style: AppTextStyles.brand(fontSize: 30),
         ),
         const SizedBox(height: 18),
         _VersusCard(
@@ -497,12 +493,12 @@ class _PlotSticker extends StatelessWidget {
       child: Text(
         text,
         style: TextStyle(
+          fontFamily: AppFonts.sans,
           color: foreground,
           fontSize: 22,
           height: 1.1,
           fontStyle: FontStyle.italic,
           fontWeight: FontWeight.w700,
-          fontFamilyFallback: const ['cursive'],
         ),
       ),
     );

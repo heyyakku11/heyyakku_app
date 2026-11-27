@@ -2,7 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:yakku/core/constants/app_radii.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
+import 'package:yakku/presentation/ui/borders/app_border_styles.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 
 /// Shared pieces of the two-step "you guess first, then ask" screens: the
 /// personality claim screen and the create-poll claim screen.
@@ -123,11 +126,16 @@ class GuessTag extends StatelessWidget {
 
 /// The tilted yellow "You guess first!" sticker. [shake] (0..1) drives a
 /// damped rotation in place; run it to point at what is missing.
+///
+/// Caveat type + Yakku offset border (2px ink, hard drop shadow).
 class GuessSticker extends StatelessWidget {
   const GuessSticker({super.key, required this.text, required this.shake});
 
   final String text;
   final Animation<double> shake;
+
+  static const double _radius = AppRadii.lg; // 16
+  static const Offset _shadowOffset = Offset(0, 4);
 
   @override
   Widget build(BuildContext context) {
@@ -145,21 +153,19 @@ class GuessSticker extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: YakkuPalette.Gold,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: YakkuPalette.Ink, width: 1.5),
+            borderRadius: BorderRadius.circular(_radius),
+            border: AppBorderStyles.border(),
             boxShadow: const [
-              BoxShadow(color: YakkuPalette.Ink, offset: Offset(0, 3)),
+              BoxShadow(color: YakkuPalette.Ink, offset: _shadowOffset),
             ],
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             child: Text(
               text,
-              style: const TextStyle(
-                fontFamily: 'Pacifico',
+              style: AppTextStyles.sticker.copyWith(
                 color: YakkuPalette.Ink,
-                fontSize: 26,
-                height: 1.2,
+                fontSize: 28,
               ),
             ),
           ),
@@ -244,7 +250,7 @@ class GuessPrivacyNote extends StatelessWidget {
             style: TextStyle(
               color: YakkuPalette.Ink,
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ],
@@ -324,7 +330,9 @@ class GuessAskButton extends StatelessWidget {
 }
 
 /// A pickable personality trait: white pill with an ink border and a hard
-/// shadow; ink fill with a check when [selected].
+/// shadow; ink fill + raspberry shadow with a check when [selected].
+///
+/// Label uses brand type (Bricolage); chrome matches Yakku offset border.
 class GuessTraitChip extends StatelessWidget {
   const GuessTraitChip({
     super.key,
@@ -336,6 +344,8 @@ class GuessTraitChip extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
+
+  static const Offset _shadowOffset = Offset(0, 4);
 
   @override
   Widget build(BuildContext context) {
@@ -350,12 +360,12 @@ class GuessTraitChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           decoration: BoxDecoration(
             color: selected ? YakkuPalette.Ink : YakkuPalette.white,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: YakkuPalette.Ink, width: 1.5),
+            borderRadius: BorderRadius.circular(AppRadii.full),
+            border: AppBorderStyles.border(),
             boxShadow: [
               BoxShadow(
                 color: selected ? YakkuPalette.Raspberry : YakkuPalette.Ink,
-                offset: const Offset(0, 3),
+                offset: _shadowOffset,
               ),
             ],
           ),
@@ -372,11 +382,10 @@ class GuessTraitChip extends StatelessWidget {
               ],
               Text(
                 label,
-                style: TextStyle(
+                style: AppTextStyles.brand(
+                  fontSize: 16,
                   color: selected ? YakkuPalette.white : YakkuPalette.Ink,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                ),
+                ).copyWith(fontWeight: FontWeight.w600),
               ),
             ],
           ),
@@ -385,7 +394,6 @@ class GuessTraitChip extends StatelessWidget {
     );
   }
 }
-
 /// Paints a dashed rounded-rectangle outline (for locked or empty slots).
 class DashedBorderPainter extends CustomPainter {
   const DashedBorderPainter({required this.color, required this.radius});

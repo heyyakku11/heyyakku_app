@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/home/mirror_check.dart';
 import 'package:yakku/presentation/screens/home/fun_cards_screen.dart';
-import 'package:yakku/presentation/screens/home/widgets/sub_mirror_check_card.dart';
+import 'package:yakku/presentation/screens/home/widgets/sub_cards.dart';
 
 /// One row of fun cards on the home feed: the cards of a single type under that type's name, and a
 /// "See all" tile that opens that type's full list. Hidden when there are no cards left to make.
@@ -43,9 +43,10 @@ class JustForFunSection extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             final cardWidth = constraints.maxWidth * 0.72;
+            final cardHeight = cardWidth / SubMirrorCheckCard.aspectRatio;
 
             return SizedBox(
-              height: 170,
+              height: cardHeight,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 clipBehavior: Clip.none,
@@ -55,6 +56,7 @@ class JustForFunSection extends StatelessWidget {
                   if (index == visible.length) {
                     return SizedBox(
                       width: 110,
+                      height: cardHeight,
                       child: _SeeAllTile(
                         onTap: () => openFunCards(
                           context,

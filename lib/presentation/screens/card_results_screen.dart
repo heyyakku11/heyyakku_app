@@ -20,6 +20,7 @@ import 'package:yakku/presentation/widgets/app_alert.dart';
 import 'package:yakku/presentation/widgets/ask_back_unlock_sheet.dart';
 import 'package:yakku/presentation/widgets/card_actions_sheet.dart';
 import 'package:yakku/presentation/widgets/report_reason_sheet.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 import 'package:yakku/presentation/widgets/results_locked_view.dart';
 import 'package:yakku/presentation/widgets/skeleton.dart';
 /// Results screen: a pick versus the crowd, then every option ranked by votes.
@@ -100,6 +101,12 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
     if (widget.pollId != null) {
       _loading = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _loadPoll());
+    }
+    // GET /checks/mine is summary-only (empty options). Load full detail so
+    // unlocked results have tallies instead of an empty screen.
+    if (widget.check != null && widget.check!.options.isEmpty) {
+      _loading = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadCheck());
     }
     if (_canSeeReasons) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -252,6 +259,29 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
     }
   }
 
+  Future<void> _loadCheck() async {
+    final id = widget.check?.id;
+    if (id == null || !mounted) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final check = await AppScope.of(context).checkApi.getMyCheckById(id);
+      if (!mounted) return;
+      setState(() {
+        _latestCheck = check;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = "Couldn't load the results.";
+        _loading = false;
+      });
+    }
+  }
+
   void _onBack() {
     if (widget._justVoted || !Navigator.of(context).canPop()) {
       context.go(AppRoutes.main);
@@ -318,11 +348,10 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
           confirmLabel: 'Delete',
           failure: 'Could not delete the card',
           run: (users) async {
-            if (check != null) {
-              await AppScope.of(context).checkApi.deleteMyCheck(check.id);
-            } else {
-              await users.deletePoll(poll!.id);
-            }
+            // Hidden on the device at once; the server delete is retried in the background.
+            await AppScope.of(
+              context,
+            ).myCards.delete(id: check?.id ?? poll!.id, isCheck: check != null);
             if (!mounted) return;
             _changed = true;
             Navigator.of(context).pop(true);
@@ -432,8 +461,18 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
       expiresAt: poll.expiresAt,
       closedAt: poll.closedAt,
       closed: _pollClosed(poll),
+      tag: _cardTypeTag(themeHeading: poll.checkTheme?.heading),
       showStatus: true,
     );
+  }
+
+  /// Pill label above the question: Mirror Check, Vibe Check, Emotional, etc.
+  static String? _cardTypeTag({String? checkTitle, String? themeHeading}) {
+    for (final raw in [checkTitle, themeHeading]) {
+      final value = raw?.trim() ?? '';
+      if (value.isNotEmpty) return value;
+    }
+    return null;
   }
 
   /// Closed by the owner (`closedAt` or a closed status) or because [PollResponse.expiresAt] has passed.
@@ -476,7 +515,7 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
           check.closedAt != null ||
           (check.expiresAt != null &&
               !check.expiresAt!.isAfter(DateTime.now().toUtc())),
-      tag: check.title.trim().isEmpty ? null : check.title,
+      tag: _cardTypeTag(checkTitle: check.title),
       showStatus: true,
     );
   }
@@ -562,11 +601,18 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
     final celebrating = _celebrateReady && poll.resultsUnlocked;
     if (poll.resultsUnlocked && !celebrating) return null;
     final live = _data()?.isLive ?? false;
+    final theme = poll.checkTheme;
+    final heading = theme?.heading.trim() ?? '';
     return ResultsLockedView(
       question: poll.question,
       options: poll.options.map((o) => o.text ?? '').toList(growable: false),
       progress: poll.voteProgress,
       minVotes: poll.minVotes,
+      tag: heading.isNotEmpty ? heading : 'Your question',
+      cardColor: theme?.backgroundColor,
+      tagColor: theme?.headingColor,
+      questionColor: theme?.questionColor,
+      accentColor: theme?.accentColor,
       closesAt: live ? poll.expiresAt : null,
       closedAt: live ? null : _closedStamp(poll.closedAt, poll.expiresAt),
       closed: !live,
@@ -652,6 +698,8 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
             ),
             if (_error != null && widget.pollId != null)
               TextButton(onPressed: _loadPoll, child: const Text('Try again')),
+            if (_error != null && widget.check != null)
+              TextButton(onPressed: _loadCheck, child: const Text('Try again')),
           ],
         ),
       );
@@ -697,7 +745,7 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
             DecoratedBox(
               decoration: BoxDecoration(
                 color: YakkuPalette.pinkWash,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(999),
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -705,11 +753,12 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
                   vertical: 6,
                 ),
                 child: Text(
-                  data.tag!,
+                  data.tag!.toUpperCase(),
                   style: const TextStyle(
                     color: YakkuPalette.Raspberry,
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
                   ),
                 ),
               ),
@@ -718,13 +767,9 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
           ],
           Text(
             data.question,
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 28,
-              height: 1.1,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.6,
-            ),
+            style: AppTextStyles.brand(
+              fontSize: 30,
+            ).copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 18),
           _VersusCard(
@@ -1012,8 +1057,8 @@ class _VersusCard extends StatelessWidget {
   final VoidCallback onShareMore;
   final VoidCallback onShareResult;
 
-  static const _yellow = Color(0xFFFFC72C);
-  static const _yellowEdge = Color(0xFFD99A00);
+  static const _yellow = YakkuPalette.Gold;
+  static const _yellowEdge = YakkuPalette.Gold;
   static const _night = Color(0xFF1F191C);
 
   @override

@@ -47,15 +47,25 @@ class AvatarPreferences {
   static final ValueNotifier<AvatarColor?> changes =
       ValueNotifier<AvatarColor?>(null);
 
+  /// The colour last read or saved in this session. A screen that is built
+  /// again (the You tab) starts from it, so the avatar does not flash the
+  /// default colour while the saved one is read.
+  static AvatarColor? lastKnown;
+
   Future<AvatarColor> load() async {
     try {
-      return AvatarColors.byId(await _storage.read(StorageKeys.avatarColor));
+      final color = AvatarColors.byId(
+        await _storage.read(StorageKeys.avatarColor),
+      );
+      lastKnown = color;
+      return color;
     } catch (_) {
       return AvatarColors.defaultColor;
     }
   }
 
   Future<void> save(AvatarColor color) async {
+    lastKnown = color;
     changes.value = color;
     try {
       await _storage.update(StorageKeys.avatarColor, color.id);

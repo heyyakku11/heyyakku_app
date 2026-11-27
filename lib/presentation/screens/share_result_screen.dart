@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/screens/share/card_share_screen.dart';
+import 'package:yakku/presentation/ui/ui.dart';
 
 /// "Share your result": the poster of an ended card (the check, the question
 /// and You vs Your circle, no names, counts or reasons) with the usual share
@@ -120,22 +121,10 @@ class ResultPoster extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text.rich(
-                TextSpan(
-                  text: 'Yakku',
-                  children: [
-                    TextSpan(
-                      text: '.',
-                      style: TextStyle(color: YakkuPalette.Raspberry),
-                    ),
-                  ],
-                ),
-                style: TextStyle(
-                  color: _night,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.6,
-                ),
+              YakkuWordmark(
+                fontSize: 22,
+                color: _night,
+                dotColor: YakkuPalette.Raspberry,
               ),
               const SizedBox(height: 8),
               Text(

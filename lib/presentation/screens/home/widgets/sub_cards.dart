@@ -4,8 +4,9 @@ import 'package:yakku/data/models/home/ask_friends_check.dart';
 import 'package:yakku/data/models/home/mirror_check.dart';
 import 'package:yakku/presentation/screens/home/widgets/check_preview_dialog.dart';
 import 'package:yakku/presentation/screens/home/widgets/feed_shared.dart';
+import 'package:yakku/presentation/ui/ui.dart';
 
-/// The tilted raspberry label that heads a home feed section ("More checks", "Just for fun").
+/// Home feed section heading ("More checks", "Just for fun") — [AppSectionTag].
 class SectionTag extends StatelessWidget {
   const SectionTag(this.label, {super.key});
 
@@ -15,28 +16,7 @@ class SectionTag extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.centerLeft,
-      child: Transform.rotate(
-        angle: -0.05,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: BoxDecoration(
-            color: YakkuPalette.Raspberry,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: const [
-              BoxShadow(color: YakkuPalette.Ink, offset: Offset(3, 3)),
-            ],
-          ),
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontStyle: FontStyle.italic,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ),
+      child: AppSectionTag(label),
     );
   }
 }
@@ -61,9 +41,11 @@ class MoreChecksSection extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             final cardWidth = constraints.maxWidth * 0.72;
+            // Height:width = 1:1.4 → height = width / 1.4
+            final cardHeight = cardWidth / SubMirrorCheckCard.aspectRatio;
 
             return SizedBox(
-              height: 170,
+              height: cardHeight,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 clipBehavior: Clip.none,
@@ -90,7 +72,13 @@ class SubMirrorCheckCard extends StatelessWidget {
     required this.check,
     this.showTitle = true,
     this.compact = false,
+    this.headingFontSize = 24,
   });
+
+  /// Height:width = 1:1.4 → Flutter aspectRatio = width/height = 1.4.
+  static const double aspectRatio = 1.4;
+
+  static const double borderWidth = 2;
 
   final MirrorCheck check;
 
@@ -100,73 +88,87 @@ class SubMirrorCheckCard extends StatelessWidget {
   /// Smaller type and padding, for the grid of all cards.
   final bool compact;
 
+  /// Font size for the question/headline text.
+  final double headingFontSize;
+
   @override
   Widget build(BuildContext context) {
     final draft = AskFriendsCheck.fromMirrorCheck(check);
     final headline = check.question.isNotEmpty ? check.question : check.title;
+    final gradient = check.backgroundGradient;
+    final hasGradient = gradient != null && gradient.length >= 2;
+    // API theme.labelColor → foregroundColor (not accentColor / primary red).
+    final typeLabelColor = check.foregroundColor;
 
-    return GestureDetector(
-      onTap: () => openAskFriendsCheck(context, draft),
-      child: DecoratedBox(
-        decoration:
-            feedCardDecoration(
-              check.backgroundColor,
-              gradient: check.backgroundGradient,
-            ).copyWith(
-              border: Border.all(
-                color: check.foregroundColor.withValues(alpha: 0.25),
-              ),
-            ),
-        child: Padding(
-          padding: EdgeInsets.all(compact ? 12 : 18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (showTitle) ...[
-                Text(
-                  check.title.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: check.foregroundColor,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
+    return AspectRatio(
+      aspectRatio: aspectRatio,
+      child: GestureDetector(
+        onTap: () => openAskFriendsCheck(context, draft),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: hasGradient ? null : check.backgroundColor,
+            gradient: hasGradient
+                ? LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: gradient,
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(AppRadii.question),
+            border: Border.all(color: YakkuPalette.Ink, width: borderWidth),
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(compact ? 12 : 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (showTitle) ...[
+                  Text(
+                    check.title.toUpperCase(),
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.eyebrow.copyWith(
+                      color: typeLabelColor,
+                      fontSize: 12,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-              ],
-              Text(
-                headline,
-                maxLines: compact ? 4 : (showTitle ? 2 : 3),
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: YakkuPalette.Ink,
-                  fontSize: compact ? 18 : 22,
-                  height: 1.15,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: compact ? -0.2 : -0.4,
-                ),
-              ),
-              const Spacer(),
-              Row(
-                children: [
-                  _CardPill(
-                    label: 'Ask now',
-                    filled: true,
-                    compact: compact,
-                    onTap: () => openAskFriendsCheck(context, draft),
-                  ),
-                  SizedBox(width: compact ? 6 : 10),
-                  _CardPill(
-                    label: compact ? null : 'View',
-                    icon: Icons.visibility_outlined,
-                    compact: compact,
-                    onTap: () => showCheckPreviewDialog(context, draft),
-                  ),
+                  const SizedBox(height: 12),
                 ],
-              ),
-            ],
+                Expanded(
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Text(
+                      headline,
+                      maxLines: 2,
+                      softWrap: true,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.brand(
+                        fontSize: headingFontSize,
+                        color: YakkuPalette.Ink,
+                      ),
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    _CardPill(
+                      label: 'Ask now',
+                      filled: true,
+                      compact: compact,
+                      onTap: () => openAskFriendsCheck(context, draft),
+                    ),
+                    SizedBox(width: compact ? 6 : 10),
+                    _CardPill(
+                      label: compact ? null : 'View',
+                      icon: Icons.visibility_outlined,
+                      compact: compact,
+                      onTap: () => showCheckPreviewDialog(context, draft),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

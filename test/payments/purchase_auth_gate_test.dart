@@ -266,9 +266,7 @@ void main() {
                     onPressed: () {
                       showModalBottomSheet<CreatePaymentOrderResponse>(
                         context: context,
-                        builder: (_) => const YakkuPlansSheet(
-                          initialCatalog: [_lite, _love],
-                        ),
+                        builder: (_) => const YakkuPlansSheet(),
                       );
                     },
                     child: const Text('Open plans'),
@@ -291,6 +289,7 @@ void main() {
         realtime: realtime,
         inbox: inbox,
         userRemote: _PlansUserRemote(),
+        plans: FakePlansStore(catalog: const [_lite, _love]),
         authController: _AuthStub(loggedIn: false),
         pendingPurchase: purchaseStore,
         payments: payments,
@@ -336,6 +335,7 @@ void main() {
         realtime: realtime,
         inbox: inbox,
         userRemote: _PlansUserRemote(),
+        plans: FakePlansStore(catalog: const [_lite, _love]),
         authController: _AuthStub(loggedIn: true, phone: '9999999999'),
         pendingPurchase: purchaseStore,
         payments: payments,
@@ -352,9 +352,7 @@ void main() {
                       created =
                           await showModalBottomSheet<CreatePaymentOrderResponse>(
                         context: context,
-                        builder: (_) => const YakkuPlansSheet(
-                          initialCatalog: [_lite],
-                        ),
+                        builder: (_) => const YakkuPlansSheet(),
                       );
                     },
                     child: const Text('Open'),
@@ -403,6 +401,7 @@ void main() {
         realtime: realtime,
         inbox: inbox,
         userRemote: _PlansUserRemote(),
+        plans: FakePlansStore(catalog: const [_lite, _love]),
         authController: _AuthStub(loggedIn: true),
         pendingPurchase: purchaseStore,
         payments: payments,
@@ -419,9 +418,7 @@ void main() {
                     onPressed: () {
                       showModalBottomSheet<CreatePaymentOrderResponse>(
                         context: context,
-                        builder: (_) => const YakkuPlansSheet(
-                          initialCatalog: [_lite],
-                        ),
+                        builder: (_) => const YakkuPlansSheet(),
                       );
                     },
                     child: const Text('Open'),
@@ -465,6 +462,7 @@ void main() {
         realtime: realtime,
         inbox: inbox,
         userRemote: _PlansUserRemote(),
+        plans: FakePlansStore(catalog: const [_lite, _love]),
         authController: _AuthStub(loggedIn: true, phone: '+91 99999 99999'),
         pendingPurchase: purchaseStore,
         payments: payments,
@@ -479,10 +477,7 @@ void main() {
                 body: Center(
                   child: TextButton(
                     onPressed: () async {
-                      bought = await showYakkuPlans(
-                        context,
-                        catalog: const [_lite],
-                      );
+                      bought = await showYakkuPlans(context);
                     },
                     child: const Text('Open'),
                   ),
@@ -539,6 +534,7 @@ void main() {
         realtime: realtime,
         inbox: inbox,
         userRemote: _PlansUserRemote(),
+        plans: FakePlansStore(catalog: const [_lite, _love]),
         authController: _AuthStub(loggedIn: true, phone: '9999999999'),
         pendingPurchase: purchaseStore,
         payments: payments,
@@ -553,7 +549,7 @@ void main() {
                 body: Center(
                   child: TextButton(
                     onPressed: () {
-                      showYakkuPlans(context, catalog: const [_lite]);
+                      showYakkuPlans(context);
                     },
                     child: const Text('Open'),
                   ),
@@ -615,6 +611,7 @@ void main() {
         realtime: realtime,
         inbox: inbox,
         userRemote: _PlansUserRemote(),
+        plans: FakePlansStore(catalog: const [_lite, _love]),
         authController: _AuthStub(loggedIn: true, phone: '9999999999'),
         pendingPurchase: purchaseStore,
         payments: payments,
@@ -629,10 +626,7 @@ void main() {
                 body: Center(
                   child: TextButton(
                     onPressed: () async {
-                      bought = await showYakkuPlans(
-                        context,
-                        catalog: const [_lite],
-                      );
+                      bought = await showYakkuPlans(context);
                     },
                     child: const Text('Open'),
                   ),

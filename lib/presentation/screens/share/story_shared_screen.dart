@@ -5,6 +5,8 @@ import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/share/share_platform_adapter.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/screens/share/share_destinations.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
+import 'package:yakku/presentation/widgets/confetti_burst.dart';
 
 /// Shown after the user opens Instagram to post the card to their Story:
 /// confirms it was sent, says when it closes and when results show, and offers
@@ -67,81 +69,87 @@ class _StorySharedScreenState extends State<StorySharedScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: YakkuPalette.cream,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 36, 22, 18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 66,
-                height: 66,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: _greenTint,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const FaIcon(
-                  FontAwesomeIcons.check,
-                  size: 22,
-                  color: _green,
-                ),
-              ),
-              const SizedBox(height: 22),
-              const Text(
-                'Sent. Votes are on the way.',
-                style: TextStyle(
-                  color: YakkuPalette.Ink,
-                  fontSize: 38,
-                  height: 1.05,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -1.4,
-                ),
-              ),
-              const SizedBox(height: 20),
-              _ClosesCard(
-                label: _closesLabel,
-                title: _closesText,
-                body: 'Keep sharing. Results show only after $_votes votes.',
-              ),
-              const SizedBox(height: 14),
-              const _SharedRow(label: 'Instagram Story'),
-              const SizedBox(height: 28),
-              const Center(
-                child: Text(
-                  'Share with more friends',
-                  style: TextStyle(
-                    color: YakkuPalette.Ink,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 36, 22, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 66,
+                    height: 66,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _greenTint,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const FaIcon(
+                      FontAwesomeIcons.check,
+                      size: 22,
+                      color: _green,
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              ShareDestinationRow(
-                busy: _busy,
-                onTap: _busy == null ? _share : null,
-              ),
-              const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                height: 58,
-                child: FilledButton(
-                  onPressed: _done,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: YakkuPalette.Raspberry,
-                    foregroundColor: YakkuPalette.white,
-                    shape: const StadiumBorder(),
+                  const SizedBox(height: 22),
+                  Text(
+                    'Sent. Votes are on the way.',
+                    style: AppTextStyles.brand(
+                      fontSize: 38,
+                      color: YakkuPalette.Ink,
+                    ),
                   ),
-                  child: const Text(
-                    'Done',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                  const SizedBox(height: 20),
+                  _ClosesCard(
+                    label: _closesLabel,
+                    title: _closesText,
+                    body: 'Keep sharing. Results show only after $_votes votes.',
                   ),
-                ),
+                  const SizedBox(height: 14),
+                  const _SharedRow(label: 'Instagram Story'),
+                  const SizedBox(height: 28),
+                  const Center(
+                    child: Text(
+                      'Share with more friends',
+                      style: TextStyle(
+                        color: YakkuPalette.Ink,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ShareDestinationRow(
+                    busy: _busy,
+                    onTap: _busy == null ? _share : null,
+                  ),
+                  const Spacer(),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 58,
+                    child: FilledButton(
+                      onPressed: _done,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: YakkuPalette.Raspberry,
+                        foregroundColor: YakkuPalette.white,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text(
+                        'Done',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+          // One-shot celebration when the "sent" screen appears.
+          const Positioned.fill(child: ConfettiBurst()),
+        ],
       ),
     );
   }

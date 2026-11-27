@@ -5,6 +5,7 @@ import 'package:yakku/core/auth/auth_controller.dart';
 import 'package:yakku/core/constants/app_spacing.dart';
 import 'package:yakku/core/deep_link/poll_deep_link.dart';
 import 'package:yakku/core/router/app_routes.dart';
+import 'package:yakku/core/theme/app_fonts.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/checks/check_theme.dart';
 import 'package:yakku/data/models/poll/poll_response.dart';
@@ -327,7 +328,7 @@ class _StickerBanner extends StatelessWidget {
             text,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: 'Pacifico',
+              fontFamily: AppFonts.sans,
               color: color,
               fontSize: 15,
               height: 1.15,

@@ -36,6 +36,34 @@ class UserPlanResponse {
     );
   }
 
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'code': code,
+        'name': name,
+        'activatedAt': activatedAt?.toUtc().toIso8601String(),
+        'expiresAt': expiresAt?.toUtc().toIso8601String(),
+        'isExpired': isExpired,
+        'unlockTickets': unlockTickets,
+        'cardsUnlocked': cardsUnlocked,
+      };
+
+  /// This plan with [isExpired] set once [expiresAt] has passed. A saved copy
+  /// can outlive the moment the plan ended, so it is checked when read.
+  UserPlanResponse withLocalExpiry() {
+    final end = expiresAt;
+    if (isExpired || end == null || end.isAfter(DateTime.now())) return this;
+    return UserPlanResponse(
+      id: id,
+      code: code,
+      name: name,
+      activatedAt: activatedAt,
+      expiresAt: expiresAt,
+      isExpired: true,
+      unlockTickets: unlockTickets,
+      cardsUnlocked: cardsUnlocked,
+    );
+  }
+
   /// Whole days remaining until [expiresAt]; null when there is no expiry.
   int? get daysLeft {
     final end = expiresAt?.toUtc();

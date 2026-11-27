@@ -5,6 +5,7 @@ import 'package:signalr_netcore/signalr_client.dart';
 import 'package:yakku/core/auth/jwt_access_token.dart';
 import 'package:yakku/core/constants/api_constants.dart';
 import 'package:yakku/core/network/api_routes.dart';
+import 'package:yakku/core/realtime/ask_back_ack_queue.dart';
 import 'package:yakku/data/models/ask_back/ask_back_models.dart';
 
 /// Returns an access token that is valid now, refreshing it first when needed.
@@ -49,6 +50,7 @@ class AskBackRealtimeService implements AskBackRealtime {
   Timer? _retryTimer;
   bool _wanted = false;
   final Set<String> _joined = <String>{};
+  final AskBackAckQueue _acks = AskBackAckQueue();
 
   final _messages = StreamController<AskBackMessage>.broadcast();
   final _reads = StreamController<AskBackReadEvent>.broadcast();
@@ -102,6 +104,7 @@ class AskBackRealtimeService implements AskBackRealtime {
       }
       isConnected.value = true;
       await _rejoinAll();
+      unawaited(_flushAcks());
     } catch (_) {
       isConnected.value = false;
       _scheduleRetry();
@@ -112,7 +115,8 @@ class AskBackRealtimeService implements AskBackRealtime {
   HubConnection _build() {
     final connection = HubConnectionBuilder()
         .withUrl(
-          '${ApiConstants.backendBaseUrl}${ApiRoutes.askBackHub}',
+          // deliveryAck=1 tells the server this app acknowledges messages.
+          '${ApiConstants.backendBaseUrl}${ApiRoutes.askBackHub}?deliveryAck=1',
           options: HttpConnectionOptions(
             // The token goes in the query string (access_token): a mobile
             // WebSocket cannot send an Authorization header.
@@ -126,7 +130,11 @@ class AskBackRealtimeService implements AskBackRealtime {
 
     connection.on('ReceiveMessage', (args) {
       final map = _first(args);
-      if (map != null) _messages.add(AskBackMessage.fromJson(map));
+      if (map == null) return;
+      final message = AskBackMessage.fromJson(map);
+      _messages.add(message);
+      // Only the recipient's delivery is tracked; my other devices' echoes are not.
+      if (!message.isMine && _acks.add(message.id)) unawaited(_flushAcks());
     });
     connection.on('MessageRead', (args) {
       final map = _first(args);
@@ -149,6 +157,7 @@ class AskBackRealtimeService implements AskBackRealtime {
     connection.onreconnected(({connectionId}) async {
       isConnected.value = true;
       await _rejoinAll();
+      unawaited(_flushAcks());
       _reconnected.add(null);
     });
     connection.onclose(({error}) {
@@ -239,6 +248,32 @@ class AskBackRealtimeService implements AskBackRealtime {
     await _connection?.invoke(method, args: <Object>[conversationId]);
   }
 
+  /// Sends the acknowledgments still queued. Without a connection they wait
+  /// for the next (re)connect.
+  Future<void> _flushAcks() async {
+    final connection = _connection;
+    if (connection == null ||
+        connection.state != HubConnectionState.Connected) {
+      return;
+    }
+    await _acks.flush((messageId) async {
+      try {
+        await connection.invoke(
+          'AcknowledgeMessage',
+          args: <Object>[messageId],
+        );
+        return AskBackAckResult.acknowledged;
+      } catch (error) {
+        // Not this user's message: retrying cannot help. Anything else
+        // (dropped connection, server error) keeps it queued.
+        if (error.toString().contains('Message not found')) {
+          return AskBackAckResult.rejected;
+        }
+        rethrow;
+      }
+    });
+  }
+
   Future<void> _rejoinAll() async {
     for (final id in _joined.toList()) {
       try {
@@ -257,6 +292,7 @@ class AskBackRealtimeService implements AskBackRealtime {
     _wanted = false;
     _retryTimer?.cancel();
     _joined.clear();
+    _acks.clear();
     final connection = _connection;
     _connection = null;
     isConnected.value = false;

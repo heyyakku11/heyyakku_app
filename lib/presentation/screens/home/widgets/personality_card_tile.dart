@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/personality/personality_card.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 
-/// "Describe me in 3 words": the user's own personality card at the top of the
-/// Friends feed. Draft/collecting keep the promo layout; completed shows the
-/// friends-say stickers card from the product design.
+/// "Describe me in 3 words": the user's own personality card. Draft/collecting
+/// keep the promo layout; completed shows the friends-say stickers card from
+/// the product design.
 class PersonalityCardTile extends StatelessWidget {
   const PersonalityCardTile({
     super.key,
@@ -67,12 +68,9 @@ class PersonalityCardTile extends StatelessWidget {
                   ? '$remaining more ${remaining == 1 ? 'friend' : 'friends'} '
                         'and this is who you are'
                   : 'Describe me in 3 words',
-              style: const TextStyle(
-                color: YakkuPalette.white,
+              style: AppTextStyles.brand(
                 fontSize: 24,
-                height: 1.05,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -1.4,
+                color: YakkuPalette.white,
               ),
             ),
             if (collecting) ...[

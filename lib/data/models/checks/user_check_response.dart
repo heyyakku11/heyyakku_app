@@ -27,7 +27,8 @@ class UserCheckOptionResponse {
     return UserCheckOptionResponse(
       id: json['id']?.toString() ?? '',
       text: json['text']?.toString() ?? '',
-      votes: _asInt(json['votes']),
+      // List/detail payloads use either `votes` or poll-style `voteCount`.
+      votes: _asInt(json['votes']) ?? _asInt(json['voteCount']),
       whyCount: _asInt(json['whyCount']),
     );
   }
@@ -92,7 +93,10 @@ class UserCheckResponse {
   bool get resultsVisible => resultsUnlocked && totalVotes != null;
 
   factory UserCheckResponse.fromJson(Map<String, dynamic> json) {
-    final rawOptions = json['options'] as List<dynamic>? ?? const [];
+    final rawOptions =
+        json['options'] as List<dynamic>? ??
+        json['pollOptions'] as List<dynamic>? ??
+        const [];
     return UserCheckResponse(
       id: json['id']?.toString() ?? '',
       checkId: json['checkId']?.toString() ?? '',

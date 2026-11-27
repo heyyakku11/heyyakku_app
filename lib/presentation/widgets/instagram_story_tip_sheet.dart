@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:yakku/core/storage/preference_storage_service.dart';
+import 'package:yakku/core/storage/storage_keys.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 
 /// "Add the link sticker so friends can answer": shown before the Instagram
 /// Story opens, because Instagram cannot attach the link by itself. The link is
 /// already on the clipboard when this appears.
 ///
-/// Shown every time the user taps "Share to Instagram Story". Returns true when
-/// they tap "Open Instagram"; "Not now" closes it without opening Instagram.
+/// Skipped when the user has tapped "Don't show again". Returns true when they
+/// should proceed to open Instagram (sheet "Open Instagram", or tip hidden).
 Future<bool> showInstagramStoryTipSheet(BuildContext context) async {
+  final prefs = PreferenceStorageService();
+  final hide = await prefs.readBool(StorageKeys.hideInstagramStoryTip) ?? false;
+  if (hide) return true;
+  if (!context.mounted) return false;
+
   final open = await showModalBottomSheet<bool>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -18,6 +26,13 @@ Future<bool> showInstagramStoryTipSheet(BuildContext context) async {
   return open ?? false;
 }
 
+Future<void> _persistHideInstagramStoryTip() async {
+  await PreferenceStorageService().updateBool(
+    StorageKeys.hideInstagramStoryTip,
+    true,
+  );
+}
+
 class _InstagramStoryTipSheet extends StatelessWidget {
   const _InstagramStoryTipSheet();
 
@@ -25,13 +40,13 @@ class _InstagramStoryTipSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: YakkuPalette.cream,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        color: YakkuPalette.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 10, 22, 12),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,7 +56,7 @@ class _InstagramStoryTipSheet extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: YakkuPalette.Raspberry.withValues(alpha: 0.35),
+                    color: YakkuPalette.Line,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
@@ -49,14 +64,14 @@ class _InstagramStoryTipSheet extends StatelessWidget {
               const SizedBox(height: 18),
               const _LinkCopiedTag(),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'Add the link sticker so friends can answer',
-                style: TextStyle(
-                  color: YakkuPalette.Ink,
+                style: AppTextStyles.brand(
                   fontSize: 26,
-                  height: 1.1,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.9,
+                  color: YakkuPalette.Ink,
+                ).copyWith(
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
                 ),
               ),
               const SizedBox(height: 20),
@@ -87,7 +102,7 @@ class _InstagramStoryTipSheet extends StatelessWidget {
               const SizedBox(height: 22),
               SizedBox(
                 width: double.infinity,
-                height: 58,
+                height: 56,
                 child: FilledButton(
                   onPressed: () => Navigator.of(context).pop(true),
                   style: FilledButton.styleFrom(
@@ -114,13 +129,18 @@ class _InstagramStoryTipSheet extends StatelessWidget {
               const SizedBox(height: 4),
               Center(
                 child: TextButton(
-                  onPressed: () => Navigator.of(context).pop(false),
+                  onPressed: () async {
+                    await _persistHideInstagramStoryTip();
+                    if (!context.mounted) return;
+                    // Dismiss only — next Story tap shares without this sheet.
+                    Navigator.of(context).pop(false);
+                  },
                   child: const Text(
-                    'Not now',
+                    "Don't show again",
                     style: TextStyle(
-                      color: YakkuPalette.textSecondary,
+                      color: YakkuPalette.Muted,
                       fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -140,25 +160,30 @@ const _stepStyle = TextStyle(
   fontWeight: FontWeight.w500,
 );
 
+/// Full-width mint pill — matches the design “LINK COPIED” tag width.
 class _LinkCopiedTag extends StatelessWidget {
   const _LinkCopiedTag();
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: YakkuPalette.whatsappGreen.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Text(
-          'LINK COPIED',
-          style: TextStyle(
-            color: Color(0xFF14663A),
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.3,
+    return SizedBox(
+      width: double.infinity,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: YakkuPalette.mint,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Text(
+            'LINK COPIED',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: YakkuPalette.Success,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.4,
+            ),
           ),
         ),
       ),

@@ -5,6 +5,9 @@ import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/home/ask_friends_check.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/screens/home/widgets/feed_shared.dart';
+import 'package:yakku/presentation/ui/borders/app_border_styles.dart';
+import 'package:yakku/presentation/ui/buttons/app_buttons.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 import 'package:yakku/presentation/widgets/guess_flow_widgets.dart';
 
 /// Opens a preview of [check] over a blurred feed: the card with its options
@@ -86,29 +89,21 @@ class _CheckPreview extends StatelessWidget {
                 color: Colors.transparent,
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                  padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
                   decoration: BoxDecoration(
                     color: check.backgroundColor,
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(color: YakkuPalette.Ink, width: 1.5),
-                    boxShadow: const [
-                      BoxShadow(color: YakkuPalette.Ink, offset: Offset(0, 6)),
-                    ],
+                    borderRadius: AppBorderStyles.borderRadius,
+                    border: AppBorderStyles.border(),
+                    boxShadow: AppBorderStyles.shadow(),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: Text(
-                          headline,
-                          style: const TextStyle(
-                            color: YakkuPalette.Ink,
-                            fontSize: 24,
-                            height: 1.12,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.8,
-                          ),
+                      Text(
+                        headline,
+                        style: AppTextStyles.cardQuestion(
+                          fontSize: 26,
+                          color: YakkuPalette.Ink,
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -121,6 +116,7 @@ class _CheckPreview extends StatelessWidget {
                       ],
                       _FriendsSlot(
                         letter: String.fromCharCode(65 + options.length),
+                        cardColor: check.backgroundColor,
                       ),
                       const SizedBox(height: 14),
                       if (check.isFun && check.checkId != null) ...[
@@ -156,23 +152,25 @@ class _OptionPill extends StatelessWidget {
   final String letter;
   final String text;
 
+  static const Offset _shadowOffset = Offset(0, 4);
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 11, 14, 11),
+      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
       decoration: BoxDecoration(
         color: YakkuPalette.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: YakkuPalette.Ink, width: 1.5),
+        borderRadius: BorderRadius.circular(16),
+        border: AppBorderStyles.border(),
         boxShadow: const [
-          BoxShadow(color: YakkuPalette.Ink, offset: Offset(0, 3)),
+          BoxShadow(color: YakkuPalette.Ink, offset: _shadowOffset),
         ],
       ),
       child: Row(
         children: [
           Container(
-            width: 24,
-            height: 24,
+            width: 28,
+            height: 28,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
@@ -182,8 +180,9 @@ class _OptionPill extends StatelessWidget {
               letter,
               style: const TextStyle(
                 color: YakkuPalette.Raspberry,
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: FontWeight.w800,
+                decoration: TextDecoration.none,
               ),
             ),
           ),
@@ -191,9 +190,8 @@ class _OptionPill extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
-                color: YakkuPalette.Ink,
-                fontSize: 14,
+              style: AppTextStyles.body.copyWith(
+                fontSize: 15,
                 fontWeight: FontWeight.w600,
                 decoration: TextDecoration.none,
               ),
@@ -206,29 +204,39 @@ class _OptionPill extends StatelessWidget {
 }
 
 /// The locked slot where friends add their own answer.
+/// Fill is a darker shade of the parent card background.
 class _FriendsSlot extends StatelessWidget {
-  const _FriendsSlot({required this.letter});
+  const _FriendsSlot({required this.letter, required this.cardColor});
 
   final String letter;
+  final Color cardColor;
+
+  /// Darken [cardColor] toward ink for a nested-slot wash.
+  static Color _darkerShade(Color base) {
+    return Color.lerp(base, YakkuPalette.Ink, 0.14) ?? base;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final fill = _darkerShade(cardColor);
+    final accent = Color.lerp(cardColor, YakkuPalette.Ink, 0.45) ?? YakkuPalette.Ink;
+
     return CustomPaint(
       foregroundPainter: DashedBorderPainter(
-        color: YakkuPalette.Ink.withValues(alpha: 0.25),
-        radius: 12,
+        color: accent.withValues(alpha: 0.7),
+        radius: 16,
       ),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
         decoration: BoxDecoration(
-          color: YakkuPalette.white.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(12),
+          color: fill,
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           children: [
             Container(
-              width: 22,
-              height: 22,
+              width: 28,
+              height: 28,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
@@ -236,21 +244,21 @@ class _FriendsSlot extends StatelessWidget {
               ),
               child: Text(
                 letter,
-                style: const TextStyle(
-                  color: YakkuPalette.Ink,
-                  fontSize: 10,
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 13,
                   fontWeight: FontWeight.w800,
                   decoration: TextDecoration.none,
                 ),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'Friends add their own',
                 style: TextStyle(
-                  color: YakkuPalette.Ink.withValues(alpha: 0.7),
-                  fontSize: 12.5,
+                  color: accent,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
                   decoration: TextDecoration.none,
                 ),
@@ -258,8 +266,8 @@ class _FriendsSlot extends StatelessWidget {
             ),
             Icon(
               Icons.lock_outline_rounded,
-              size: 15,
-              color: YakkuPalette.Ink.withValues(alpha: 0.6),
+              size: 16,
+              color: accent,
             ),
           ],
         ),
@@ -268,49 +276,46 @@ class _FriendsSlot extends StatelessWidget {
   }
 }
 
-/// The main action: raspberry with an ink edge. Opens the card, like the featured "Ask now".
+/// Primary CTA: raspberry fill + bold 1px ink border (no offset shadow).
 class _AskNowAction extends StatelessWidget {
   const _AskNowAction({required this.onTap});
 
   final VoidCallback onTap;
 
+  static const BorderSide _border = BorderSide(
+    color: YakkuPalette.Ink,
+    width: 2,
+  );
+
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Container(
-          height: 54,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: YakkuPalette.Raspberry,
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: const [
-              BoxShadow(color: YakkuPalette.Ink, offset: Offset(0, 4)),
-            ],
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.ios_share_rounded,
-                size: 17,
-                color: YakkuPalette.white,
+    return SizedBox(
+      width: double.infinity,
+      height: AppButtonMetrics.height,
+      child: FilledButton(
+        onPressed: onTap,
+        style: FilledButton.styleFrom(
+          backgroundColor: YakkuPalette.Raspberry,
+          foregroundColor: YakkuPalette.white,
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          side: _border,
+          shape: const StadiumBorder(),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.ios_share_rounded, size: 18),
+            SizedBox(width: 8),
+            Text(
+              'Ask now',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                decoration: TextDecoration.none,
               ),
-              SizedBox(width: 8),
-              Text(
-                'Ask now',
-                style: TextStyle(
-                  color: YakkuPalette.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -353,7 +358,8 @@ class _FunCardActionsState extends State<_FunCardActions> {
       _failed = false;
     });
     try {
-      await AppScope.of(context).checkApi.setFunCardSaved(_id, saved: !before);
+      // Saved on the device at once and sent to the server when the connection allows.
+      await AppScope.of(context).home.setFunCardSaved(_id, saved: !before);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -411,8 +417,7 @@ class _FunCardActionsState extends State<_FunCardActions> {
   }
 }
 
-/// Save / Edit: a white pill with an ink outline and a short ink shadow underneath, like the option pills.
-/// When [highlighted] (saved) it fills with ink.
+/// Save / Edit: white pill with bold 1px ink border (no offset shadow).
 class _OutlinedAction extends StatelessWidget {
   const _OutlinedAction({
     required this.icon,
@@ -440,10 +445,7 @@ class _OutlinedAction extends StatelessWidget {
           decoration: BoxDecoration(
             color: highlighted ? YakkuPalette.Ink : YakkuPalette.white,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: YakkuPalette.Ink, width: 1.5),
-            boxShadow: const [
-              BoxShadow(color: YakkuPalette.Ink, offset: Offset(0, 3)),
-            ],
+            border: Border.all(color: YakkuPalette.Ink, width: 2),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

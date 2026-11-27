@@ -1,11 +1,14 @@
+import 'package:yakku/data/models/auth/token_response.dart';
+
 /// `data` of `POST /api/v1/auth/verify`:
 ///
 /// ```json
 /// {
 ///   "purpose": "Registration",
 ///   "accountRestored": false,
-///   "user": { "anonymousName": "..." },
-///   "auth": { "accessToken": "...", "refreshToken": "...", ... }
+///   "anonymousName": "QuietFox",
+///   "currentPlanCode": "free",
+///   "auth": { "accessToken": "...", "refreshToken": "..." }
 /// }
 /// ```
 class VerifyOtpData {
@@ -13,13 +16,20 @@ class VerifyOtpData {
 
   /// True when this login cancelled a pending account deletion.
   final bool accountRestored;
-  final VerifyOtpUser user;
-  final VerifyOtpAuth auth;
+
+  /// The user's display name on the platform.
+  final String anonymousName;
+
+  /// Plan code currently on the account (free, yakku_lite, yakku_love).
+  final String currentPlanCode;
+
+  final TokenResponse auth;
 
   const VerifyOtpData({
     required this.purpose,
     required this.accountRestored,
-    required this.user,
+    required this.anonymousName,
+    required this.currentPlanCode,
     required this.auth,
   });
 
@@ -27,53 +37,9 @@ class VerifyOtpData {
     return VerifyOtpData(
       purpose: json['purpose'] as String? ?? '',
       accountRestored: json['accountRestored'] as bool? ?? false,
-      user: VerifyOtpUser.fromJson(_asMap(json['user'])),
-      auth: VerifyOtpAuth.fromJson(_asMap(json['auth'])),
-    );
-  }
-}
-
-class VerifyOtpUser {
-  final String anonymousName;
-
-  /// True when the user already asked to be notified when the community opens.
-  final bool communityNotifyRequested;
-
-  const VerifyOtpUser({
-    required this.anonymousName,
-    this.communityNotifyRequested = false,
-  });
-
-  factory VerifyOtpUser.fromJson(Map<String, dynamic> json) {
-    return VerifyOtpUser(
       anonymousName: json['anonymousName'] as String? ?? '',
-      communityNotifyRequested:
-          json['communityNotifyRequested'] as bool? ?? false,
-    );
-  }
-}
-
-class VerifyOtpAuth {
-  final String accessToken;
-  final String refreshToken;
-  final int accessTokenExpiresInSeconds;
-  final int refreshTokenExpiresInSeconds;
-
-  const VerifyOtpAuth({
-    required this.accessToken,
-    required this.refreshToken,
-    required this.accessTokenExpiresInSeconds,
-    required this.refreshTokenExpiresInSeconds,
-  });
-
-  factory VerifyOtpAuth.fromJson(Map<String, dynamic> json) {
-    return VerifyOtpAuth(
-      accessToken: json['accessToken'] as String? ?? '',
-      refreshToken: json['refreshToken'] as String? ?? '',
-      accessTokenExpiresInSeconds:
-          json['accessTokenExpiresInSeconds'] as int? ?? 0,
-      refreshTokenExpiresInSeconds:
-          json['refreshTokenExpiresInSeconds'] as int? ?? 0,
+      currentPlanCode: json['currentPlanCode'] as String? ?? '',
+      auth: TokenResponse.fromJson(_asMap(json['auth'])),
     );
   }
 }

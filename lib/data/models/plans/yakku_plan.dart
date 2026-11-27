@@ -92,6 +92,17 @@ class YakkuPlan {
       askBackMessageLimit: json['askBackMessageLimit'] as int?,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'code': code,
+        'name': name,
+        'priceMinor': priceMinor,
+        'currency': currency,
+        'durationDays': durationDays,
+        'unlockTickets': unlockTickets,
+        'askBackMessageLimit': askBackMessageLimit,
+      };
 }
 
 /// Resolves the user's effective plan code for hierarchy (expired → free).

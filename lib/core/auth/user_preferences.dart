@@ -27,28 +27,20 @@ class UserPreferences {
     await _storage.updateBool(StorageKeys.hasCompletedOnboarding, value);
   }
 
-  Future<String?> getPhoneNumber() async {
-    final phone = await _storage.read(StorageKeys.phoneNumber);
-    if (phone != null && phone.isNotEmpty) return phone;
-
-    // Migrate values previously stored under the email key.
-    final legacy = await _storage.read(StorageKeys.legacyEmail);
-    if (legacy == null || legacy.isEmpty) return null;
-    await setPhoneNumber(legacy);
-    await _storage.delete(StorageKeys.legacyEmail);
-    return legacy;
-  }
-
-  Future<void> setPhoneNumber(String phoneNumber) async {
-    await _storage.update(StorageKeys.phoneNumber, phoneNumber);
-  }
-
   Future<String?> getDisplayName() async {
     return _storage.read(StorageKeys.displayName);
   }
 
   Future<void> setDisplayName(String displayName) async {
     await _storage.update(StorageKeys.displayName, displayName);
+  }
+
+  Future<String?> getCurrentPlanCode() async {
+    return _storage.read(StorageKeys.currentPlanCode);
+  }
+
+  Future<void> setCurrentPlanCode(String planCode) async {
+    await _storage.update(StorageKeys.currentPlanCode, planCode);
   }
 
   /// Whether the signed-in user asked to be notified when the community opens. Set from the login
@@ -62,10 +54,17 @@ class UserPreferences {
   }
 
   Future<void> clearAuth() async {
-    await _storage.delete(StorageKeys.phoneNumber);
-    await _storage.delete(StorageKeys.legacyEmail);
     await _storage.delete(StorageKeys.displayName);
+    await _storage.delete(StorageKeys.currentPlanCode);
+    // The saved plan belongs to this account; the public catalog stays.
+    await _storage.delete(StorageKeys.currentPlanDetails);
+    await _storage.delete(StorageKeys.profileName);
+    await _storage.delete(StorageKeys.profileCardsMade);
     await _storage.delete(StorageKeys.communityNotifyMe);
+    await _storage.delete(StorageKeys.seenCardResultsCelebrations);
+    await _storage.delete(StorageKeys.hideInstagramStoryTip);
+    await _storage.delete(StorageKeys.settingsAllowAskBack);
+    await _storage.delete(StorageKeys.settingsPushAllowed);
     await _storage.updateBool(StorageKeys.isUserLogged, false);
     // hasCompletedOnboarding is intentionally left set. Onboarding is once
     // per install, not once per account.

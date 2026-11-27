@@ -4,6 +4,7 @@ import 'package:yakku/core/network/dio_error_mapper.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/ask_back/ask_back_models.dart';
 import 'package:yakku/presentation/app_scope.dart';
+import 'package:yakku/presentation/widgets/app_alert.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/presentation/widgets/skeleton.dart';
 
@@ -91,20 +92,20 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: const Text('Unblock?'),
-          content: Text(
-            'Unblock $name? They will be able to vote on your cards and '
-            'ask you back again.',
-          ),
+        return YakkuAlertDialog(
+          title: 'Unblock?',
+          message:
+              'Unblock $name? They will be able to vote on your cards and '
+              'ask you back again.',
           actions: [
-            TextButton(
+            YakkuAlertAction(
+              label: 'Cancel',
+              color: YakkuPalette.textSecondary,
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
             ),
-            TextButton(
+            YakkuAlertAction(
+              label: 'Unblock',
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Unblock'),
             ),
           ],
         );

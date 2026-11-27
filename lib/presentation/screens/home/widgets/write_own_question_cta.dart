@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/screens/create/create_screen.dart';
+import 'package:yakku/presentation/ui/ui.dart';
 
 /// Dashed "Write your own question" button shown under the suggested questions.
 class WriteOwnQuestionCta extends StatelessWidget {
@@ -44,20 +45,19 @@ class WriteOwnQuestionCta extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Write your own',
-                          style: TextStyle(
+                          style: AppTextStyles.brand(
+                            fontSize: 22,
                             color: YakkuPalette.Ink,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        Text(
+                        const Text(
                           'Your Question, Your Opinions',
                           style: TextStyle(
                             color: YakkuPalette.Ink,

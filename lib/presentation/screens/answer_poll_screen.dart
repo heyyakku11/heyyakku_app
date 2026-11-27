@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:yakku/core/constants/app_limits.dart';
 import 'package:yakku/core/router/app_routes.dart';
 import 'package:yakku/core/network/dio_error_mapper.dart';
+import 'package:yakku/core/theme/app_fonts.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
+import 'package:yakku/presentation/ui/ui.dart';
 import 'package:yakku/data/models/checks/check_theme.dart';
 import 'package:yakku/data/models/poll/poll_option_response.dart';
 import 'package:yakku/data/models/poll/poll_response.dart';
@@ -228,11 +230,9 @@ class _AnswerPollScreenState extends State<AnswerPollScreen> {
     try {
       final Widget screen;
       if (_isCheck) {
-        final checks = await AppScope.of(context).checkApi.getMyChecks();
-        final check = checks
-            .where((candidate) => candidate.id == widget.poll.id)
-            .firstOrNull;
-        if (check == null) throw StateError('Check not found');
+        final check = await AppScope.of(
+          context,
+        ).checkApi.getMyCheckById(widget.poll.id);
         screen = CardResultsScreen.check(check: check);
       } else {
         screen = CardResultsScreen.byPollId(pollId: widget.poll.id);
@@ -294,16 +294,13 @@ class _AnswerPollScreenState extends State<AnswerPollScreen> {
                     ],
                     progress: poll.voteProgress,
                     minVotes: poll.minVotes,
-                    tag: heading.isEmpty ? null : heading,
+                    tag: heading.isEmpty ? 'Your question' : heading,
                     // The card keeps the colours its own theme defines.
                     cardColor: _theme.backgroundColor,
                     tagColor: _theme.headingColor,
                     questionColor: _theme.questionColor,
-                    optionColor: _theme.optionBackgroundColor,
                     accentColor: _theme.accentColor,
                     ownerLabel: 'This is your card',
-                    sticker: _theme.stickerLabel,
-                    stickerColor: _theme.stickerColor,
                     closesAt: poll.expiresAt,
                     closed: status == 'closed' || status == 'expired',
                     onShareAgain: _shareOwnCard,
@@ -876,21 +873,18 @@ class _Wordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text(
           'Yakku',
-          style: TextStyle(
-            color: YakkuPalette.textPrimary,
+          style: AppTextStyles.brand(
             fontSize: 24,
-            height: 1,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.9,
+            color: YakkuPalette.textPrimary,
           ),
         ),
-        Padding(
+        const Padding(
           padding: EdgeInsets.only(left: 2, bottom: 3),
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -930,7 +924,7 @@ class _StickerBanner extends StatelessWidget {
               text,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Pacifico',
+                fontFamily: AppFonts.sans,
                 color: color,
                 fontSize: 18,
                 height: 1.15,

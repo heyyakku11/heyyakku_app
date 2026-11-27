@@ -1,9 +1,14 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:yakku/core/auth/auth_token_store.dart';
 import 'package:yakku/core/auth/token_refresh_service.dart';
+import 'package:yakku/core/network/api_exception.dart';
 import 'package:yakku/core/network/api_performance_interceptor.dart';
 import 'package:yakku/core/network/api_routes.dart';
+import 'package:yakku/core/network/dio_error_mapper.dart';
 
 typedef SessionExpiredCallback = Future<void> Function();
 
@@ -14,6 +19,9 @@ typedef SessionExpiredCallback = Future<void> Function();
 /// Concurrent refreshes share one flight via [TokenRefreshService].
 /// Uses [Interceptor] (not [QueuedInterceptor]) so a post-refresh retry that
 /// still returns 401 cannot deadlock the interceptor error queue.
+///
+/// Network / timeout failures never clear the session — the user stays logged
+/// in and the app stays active while offline.
 class AuthInterceptor extends Interceptor {
   AuthInterceptor({
     required Dio dio,
@@ -43,6 +51,21 @@ class AuthInterceptor extends Interceptor {
     return _skipAuthPaths.any((route) => path.contains(route));
   }
 
+  /// True for offline / timeout — keep the session; do not force logout.
+  static bool _isTransientConnectivityFailure(Object error) {
+    final kind = DioErrorMapper.map(error).kind;
+    if (kind == ApiErrorKind.connection || kind == ApiErrorKind.timeout) {
+      return true;
+    }
+    if (error is DioException) {
+      final cause = error.error;
+      if (cause is SocketException || cause is TimeoutException) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @override
   Future<void> onRequest(
     RequestOptions options,
@@ -61,6 +84,15 @@ class AuthInterceptor extends Interceptor {
       } catch (error) {
         if (kDebugMode) {
           debugPrint('[AUTH] Proactive refresh failed: $error');
+        }
+        if (_isTransientConnectivityFailure(error)) {
+          // Stay logged in offline: send the cached access token if we have one.
+          final cached = _tokenStore.accessToken;
+          if (cached != null && cached.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $cached';
+          }
+          handler.next(options);
+          return;
         }
         await _onSessionExpired();
         handler.reject(
@@ -149,9 +181,13 @@ class AuthInterceptor extends Interceptor {
         // Refresh succeeded but retry failed — do not refresh again.
         handler.next(retryError);
       }
-    } catch (_) {
-      // Refresh itself failed — invalidate session.
-      await _onSessionExpired();
+    } catch (error) {
+      // Only end the session on real auth failure — never on offline / timeout.
+      if (!_isTransientConnectivityFailure(error)) {
+        await _onSessionExpired();
+      } else if (kDebugMode) {
+        debugPrint('[AUTH] Refresh failed offline — keeping session: $error');
+      }
       handler.next(err);
     }
   }

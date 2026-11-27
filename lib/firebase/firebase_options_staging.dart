@@ -24,9 +24,9 @@ abstract final class DefaultFirebaseOptionsStaging {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'REPLACE_ME',
-    appId: '1:REPLACE_ME:android:REPLACE_ME',
-    messagingSenderId: 'REPLACE_ME',
+    apiKey: 'AIzaSyBM32d5iIaaY9zIjRm7YBLq7LZUXU-a6AI',
+    appId: '1:166258458722:android:d52aeb4501448b3ed1913b',
+    messagingSenderId: '166258458722',
     projectId: 'yakku-staging',
     storageBucket: 'yakku-staging.firebasestorage.app',
   );
@@ -34,7 +34,7 @@ abstract final class DefaultFirebaseOptionsStaging {
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'REPLACE_ME',
     appId: '1:REPLACE_ME:ios:REPLACE_ME',
-    messagingSenderId: 'REPLACE_ME',
+    messagingSenderId: '166258458722',
     projectId: 'yakku-staging',
     storageBucket: 'yakku-staging.firebasestorage.app',
     iosBundleId: 'com.yakku.app.staging',

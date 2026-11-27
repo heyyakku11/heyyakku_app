@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:yakku/core/network/dio_error_mapper.dart';
 import 'package:yakku/core/payments/checkout_user_messages.dart';
 import 'package:yakku/core/payments/payment_confirm_result.dart';
 import 'package:yakku/core/payments/payment_flow_controller.dart';
@@ -35,8 +34,6 @@ Future<bool> showYakkuPlans(
   String? contentType,
   String? contentId,
   bool? includeThisCard,
-  UserPlanResponse? currentPlan,
-  List<YakkuPlan>? catalog,
   String? initialPlanCode,
 }) async {
   final order = await showModalBottomSheet<CreatePaymentOrderResponse>(
@@ -58,8 +55,6 @@ Future<bool> showYakkuPlans(
       contentType: contentType,
       contentId: contentId,
       includeThisCardOverride: includeThisCard,
-      initialCurrentPlan: currentPlan,
-      initialCatalog: catalog,
       initialPlanCode: initialPlanCode,
     ),
   );
@@ -259,6 +254,7 @@ Future<void> _refreshEntitlementsAfterFulfillment(
 }) {
   return EntitlementRefresh.afterFulfillment(
     userRemote: scope.userRemote,
+    plans: scope.plans,
     personalityCards: scope.personalityCards,
     askBack: scope.askBack,
     askBackInbox: scope.askBackInbox,
@@ -274,8 +270,6 @@ class YakkuPlansSheet extends StatefulWidget {
     this.contentType,
     this.contentId,
     this.includeThisCardOverride,
-    this.initialCurrentPlan,
-    this.initialCatalog,
     this.initialPlanCode,
   });
 
@@ -285,8 +279,6 @@ class YakkuPlansSheet extends StatefulWidget {
   /// When set, skips the card-access lookup for whether to offer `this_card`.
   final bool? includeThisCardOverride;
 
-  final UserPlanResponse? initialCurrentPlan;
-  final List<YakkuPlan>? initialCatalog;
   final String? initialPlanCode;
 
   bool get hasCardContext =>
@@ -323,49 +315,46 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
     });
   }
 
+  /// Shows the plans saved on the device straight away, and refreshes them
+  /// from the API in the background. The API result goes into the saved copy
+  /// first; this sheet only ever reads the saved copy.
   Future<void> _load() async {
+    final plans = AppScope.of(context).plans;
+    final hadSaved = plans.catalog.isNotEmpty;
     setState(() {
-      _loading = true;
+      _loading = !hadSaved;
       _error = null;
     });
 
-    final seedCatalog = widget.initialCatalog;
-    var current = widget.initialCurrentPlan;
-    List<YakkuPlan> catalog = seedCatalog ?? const [];
-
-    try {
-      final scope = AppScope.of(context);
-      if (seedCatalog == null || seedCatalog.isEmpty) {
-        catalog = await scope.userRemote.listPlans();
-      }
-      if (current == null) {
-        try {
-          if (scope.authController.isLoggedIn) {
-            final me = await scope.userRemote.getMe();
-            current = me.account.currentPlan;
-          }
-        } catch (_) {
-          // Sheet still works from catalog; purchase rules fall back to Free.
-        }
-      }
-    } catch (error) {
+    final refresh = plans.refresh();
+    if (!hadSaved) {
+      await refresh;
       if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = DioErrorMapper.map(
-          error,
-          fallback: 'Could not load plans. Try again.',
-        ).message;
-        _plans = const [];
-        _picked = null;
-      });
-      return;
+      if (plans.catalog.isEmpty) {
+        setState(() {
+          _loading = false;
+          _error = 'Could not load plans. Try again.';
+          _plans = const [];
+          _picked = null;
+        });
+        return;
+      }
     }
 
+    final includeThisCard = await _resolveIncludeThisCard();
     if (!mounted) return;
+    _showSavedPlans(includeThisCard);
 
-    // Offer this_card only for locked (or paused) cards. An active unlock must
-    // not re-sell permanent access for the same card.
+    if (hadSaved) {
+      await refresh;
+      if (!mounted) return;
+      _showSavedPlans(includeThisCard);
+    }
+  }
+
+  /// Offer this_card only for locked (or paused) cards. An active unlock must
+  /// not re-sell permanent access for the same card.
+  Future<bool> _resolveIncludeThisCard() async {
     var includeThisCard = widget.includeThisCardOverride ?? widget.hasCardContext;
     if (includeThisCard && widget.includeThisCardOverride == null) {
       try {
@@ -380,22 +369,37 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
         // Keep this_card candidate; buy still fails server-side if unlocked.
       }
     }
-    if (!mounted) return;
+    return includeThisCard;
+  }
 
+  /// Builds the offers from the plans saved on the device.
+  void _showSavedPlans(bool includeThisCard) {
+    final store = AppScope.of(context).plans;
+    final current = store.currentPlan;
     final offers = purchasablePlansForSheet(
-      catalog: catalog,
+      catalog: store.catalog,
       includeThisCard: includeThisCard,
     );
     final effective = effectivePlanCode(
       code: current?.code,
       isExpired: current?.isExpired ?? false,
     );
+
+    // A refresh keeps the plan the user already picked, if it is still offered.
+    YakkuPlan? picked;
+    final previous = _picked;
+    if (previous != null) {
+      for (final plan in offers) {
+        if (plan.code == previous.code) picked = plan;
+      }
+    }
+
     setState(() {
       _loading = false;
       _error = null;
       _plans = offers;
       _currentPlan = current;
-      _picked = _defaultPick(offers, effective);
+      _picked = picked ?? _defaultPick(offers, effective);
     });
   }
 

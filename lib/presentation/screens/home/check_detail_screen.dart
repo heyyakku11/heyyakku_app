@@ -123,6 +123,8 @@ class _CheckDetailScreenState extends State<CheckDetailScreen>
       );
       shareCode = made.shareCode;
       minVotes = made.minVotes;
+      // The card leaves the Home feed at once, even before the next refresh.
+      await scope.home.markConsumed(checkId);
     } else {
       final poll = await scope.pollApi.createTextPoll(
         question: question,
@@ -140,17 +142,8 @@ class _CheckDetailScreenState extends State<CheckDetailScreen>
         question: question,
         options: options,
       ),
-      preview: CheckShareCard(
-        title: check.title,
-        question: question,
-        options: options,
-        width: 310,
-      ),
-      story: CheckStoryCard(
-        title: check.title,
-        question: question,
-        options: options,
-      ),
+      preview: CheckShareCard.fromAskFriendsCheck(check),
+      story: CheckStoryCard.fromAskFriendsCheck(check),
     );
   }
 

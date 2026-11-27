@@ -1,29 +1,40 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
+import 'package:yakku/presentation/ui/borders/app_border_styles.dart';
+import 'package:yakku/presentation/ui/buttons/app_buttons.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
+import 'package:yakku/presentation/ui/text/yakku_wordmark.dart';
 
 /// The shareable personality card: what a friend sees before answering. The
 /// traits are blurred so nothing about the owner's guess leaks.
+///
+/// Portrait 3:4 card, −4° tilt, Yakku offset border, dark CTA chrome.
 class PersonalityShareCard extends StatelessWidget {
   const PersonalityShareCard({
     super.key,
     required this.traits,
-    this.width = 300,
-    this.tilt = -0.06,
+    this.width,
+    this.tiltDegrees = -4,
   });
 
   /// Trait names shown (blurred) as chips.
   final List<String> traits;
-  final double width;
 
-  /// Rotation in radians; the card sits slightly tilted.
-  final double tilt;
+  /// Card width. Null sizes to the parent while staying portrait (3:4).
+  final double? width;
+
+  /// Rotation in degrees. Design default: −4° (other way from framed +4°).
+  final double tiltDegrees;
+
+  /// Portrait proportion (width : height).
+  static const double aspectRatio = 3 / 4;
 
   static const _placeholders = [
     'good listener',
-    'doesn’t judge',
+    "doesn't judge",
     'keeps secrets',
     'honest',
     'encouraging',
@@ -37,109 +48,98 @@ class PersonalityShareCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final names = traits.isEmpty ? _placeholders : traits;
-    return Transform.rotate(
-      angle: tilt,
-      child: Container(
-        width: width,
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-        decoration: BoxDecoration(
-          color: YakkuPalette.Raspberry,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: YakkuPalette.Ink, width: 1.5),
-          boxShadow: const [
-            BoxShadow(color: YakkuPalette.Ink, offset: Offset(0, 6)),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const Text(
-                  'Yakku.',
-                  style: TextStyle(
-                    color: YakkuPalette.white,
-                    fontSize: 22,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.8,
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxW = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        // Side margin 0 — full available width, portrait height via aspect.
+        final cardW = width ?? maxW;
+
+        return Align(
+          alignment: Alignment.topCenter,
+          child: Transform.rotate(
+            angle: tiltDegrees * math.pi / 180,
+            filterQuality: FilterQuality.medium,
+            child: SizedBox(
+              width: cardW,
+              child: AspectRatio(
+                aspectRatio: aspectRatio,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+                  decoration: BoxDecoration(
+                    color: YakkuPalette.Raspberry,
+                    borderRadius: AppBorderStyles.borderRadius,
+                    border: AppBorderStyles.border(),
+                    boxShadow: AppBorderStyles.shadow(),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          const YakkuWordmark(
+                            fontSize: 22,
+                            color: YakkuPalette.white,
+                            dotColor: YakkuPalette.white,
+                          ),
+                          const Spacer(),
+                          Text(
+                            'WHO YOU ARE',
+                            style: AppTextStyles.eyebrow.copyWith(
+                              color: YakkuPalette.white.withValues(alpha: 0.85),
+                              fontSize: 10.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Describe me in 3 words',
+                        style: AppTextStyles.brand(
+                          fontSize: 30,
+                          color: YakkuPalette.white,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Expanded(
+                        child: ImageFiltered(
+                          imageFilter: ui.ImageFilter.blur(
+                            sigmaX: 3.5,
+                            sigmaY: 3.5,
+                            tileMode: TileMode.decal,
+                          ),
+                          child: Align(
+                            alignment: Alignment.topLeft,
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final name in names) _BlurChip(label: name),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      // Preview-only: dark button chrome, not tappable.
+                      IgnorePointer(
+                        child: AppFilledButton.dark(
+                          label: 'Answer anonymously',
+                          icon: Icons.link,
+                          onPressed: () {},
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const Spacer(),
-                Text(
-                  'WHO YOU ARE',
-                  style: TextStyle(
-                    color: YakkuPalette.white.withValues(alpha: 0.8),
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Describe me in 3 words',
-              style: TextStyle(
-                color: YakkuPalette.white,
-                fontSize: 30,
-                height: 1.05,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -1.2,
               ),
             ),
-            const SizedBox(height: 16),
-            ImageFiltered(
-              imageFilter: ui.ImageFilter.blur(
-                sigmaX: 3.5,
-                sigmaY: 3.5,
-                tileMode: TileMode.decal,
-              ),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [for (final name in names) _BlurChip(label: name)],
-              ),
-            ),
-            const SizedBox(height: 20),
-            Container(
-              height: 52,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: YakkuPalette.Ink,
-                borderRadius: BorderRadius.circular(999),
-                boxShadow: [
-                  BoxShadow(
-                    color: YakkuPalette.white.withValues(alpha: 0.75),
-                    offset: const Offset(0, 2.5),
-                  ),
-                ],
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FaIcon(
-                    FontAwesomeIcons.link,
-                    size: 14,
-                    color: YakkuPalette.white,
-                  ),
-                  SizedBox(width: 8),
-                  Text(
-                    'Answer anonymously',
-                    style: TextStyle(
-                      color: YakkuPalette.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -161,11 +161,10 @@ class _BlurChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         child: Text(
           label,
-          style: const TextStyle(
+          style: AppTextStyles.brand(
+            fontSize: 22,
             color: YakkuPalette.Ink,
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-          ),
+          ).copyWith(fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -189,7 +188,11 @@ class PersonalityStoryCard extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            PersonalityShareCard(traits: traits, width: 300),
+            // Fixed width for the story canvas; same chrome as the preview.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: PersonalityShareCard(traits: traits),
+            ),
             const SizedBox(height: 36),
             const Text(
               'Tap the link to answer anonymously',

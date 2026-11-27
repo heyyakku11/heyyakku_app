@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:yakku/core/constants/app_layout.dart';
+import 'package:yakku/core/storage/account_settings_store.dart';
+import 'package:yakku/core/theme/app_fonts.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/core/network/dio_error_mapper.dart';
@@ -13,7 +16,7 @@ import 'package:yakku/data/models/notification/app_notification.dart';
 import 'package:yakku/presentation/screens/inbox/inbox_screen.dart';
 import 'package:yakku/presentation/screens/inbox/open_notification_target.dart';
 import 'package:yakku/presentation/screens/profile/profile_screen.dart';
-import 'package:yakku/presentation/widgets/notification_permission_dialog.dart';
+import 'package:yakku/presentation/ui/ui.dart';
 
 /// Lets screens pushed above the dashboard ask it to switch tab.
 abstract final class DashboardTabs {
@@ -87,20 +90,16 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
         return;
       }
 
-      final allow = await showNotificationPermissionDialog(context);
-      if (!mounted || allow == null) return;
+      // Ask the OS directly — no in-app permission dialog.
+      final granted = await registration.applyAllowChoice();
+      if (!mounted) return;
 
-      // The first answer covers both permissions: allowed (and granted by the
-      // system) turns push and ask backs on, anything else turns both off.
-      // They can be changed one by one later in Settings.
-      var granted = false;
-      if (allow) {
-        granted = await registration.applyAllowChoice();
-      } else {
-        await registration.applySkipChoice();
-      }
+      // First answer also drives ask-back; Settings can change them later.
       try {
-        await scope.userRemote.updateSettings(allowAskBack: granted);
+        final settings = await scope.userRemote.updateSettings(
+          allowAskBack: granted,
+        );
+        await AccountSettingsStore().saveAllowAskBack(settings.allowAskBack);
       } catch (_) {
         // Settings can still be changed later; don't block the user.
       }
@@ -154,7 +153,7 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
 
     final notificationId = data['notificationId']?.toString();
     if (notificationId != null && notificationId.isNotEmpty) {
-      scope.notifications
+      scope.activity
           .markRead(notificationId)
           .then((_) {
             _refreshUnread();
@@ -188,7 +187,7 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
     // personality card current on every screen that shows it.
     unawaited(scope.personalityCards.refresh());
     try {
-      final count = await scope.notifications.getUnreadCount();
+      final count = await scope.activity.unreadCount();
       if (!mounted) return;
       // Nothing is unread while the user is reading the Activity tab's list.
       if (count != _unreadCount) setState(() => _unreadCount = count);
@@ -225,7 +224,7 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
     final scope = AppScope.of(context);
     if (!scope.authController.isLoggedIn) return;
     if (_unreadCount != 0) setState(() => _unreadCount = 0);
-    scope.notifications.markAllRead().catchError((_) {
+    scope.activity.markAllRead().catchError((_) {
       // Best effort: they stay unread and are read on the next exit.
     });
   }
@@ -261,7 +260,7 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
           ? ValueListenableBuilder<bool>(
               valueListenable: DashboardTabs.friendsTabActive,
               builder: (context, friends, _) => friends
-                  ? _CreateFab(onPressed: _openCreateSheet)
+                  ? AppFloatingButton(onPressed: _openCreateSheet)
                   : const SizedBox.shrink(),
             )
           : null,
@@ -269,80 +268,6 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
         currentIndex: _navIndex,
         showActivityDot: _unreadCount > 0,
         onTap: _onNavTap,
-      ),
-    );
-  }
-}
-
-/// The Create button, drawn like the onboarding preview cards: a 2px ink
-/// border and a hard ink shadow straight down. Pressing pushes it onto its
-/// shadow.
-class _CreateFab extends StatefulWidget {
-  const _CreateFab({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  State<_CreateFab> createState() => _CreateFabState();
-}
-
-class _CreateFabState extends State<_CreateFab> {
-  static const _diameter = 60.0;
-  static const _shadow = 4.0;
-
-  bool _pressed = false;
-
-  void _setPressed(bool value) {
-    if (_pressed != value) setState(() => _pressed = value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Create',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _setPressed(true),
-        onTapUp: (_) => _setPressed(false),
-        onTapCancel: () => _setPressed(false),
-        onTap: widget.onPressed,
-        // Reserve the shadow's height so the button doesn't shift on press.
-        child: SizedBox(
-          width: _diameter,
-          height: _diameter + _shadow,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 80),
-              curve: Curves.easeOut,
-              width: _diameter,
-              height: _diameter,
-              alignment: Alignment.center,
-              transform: Matrix4.translationValues(
-                0,
-                _pressed ? _shadow : 0,
-                0,
-              ),
-              decoration: BoxDecoration(
-                color: YakkuPalette.Raspberry,
-                shape: BoxShape.circle,
-                border: Border.all(color: YakkuPalette.Ink, width: 2),
-                boxShadow: [
-                  BoxShadow(
-                    color: YakkuPalette.Ink,
-                    offset: Offset(0, _pressed ? 0 : _shadow),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.add_rounded,
-                color: Colors.white,
-                size: 36,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -369,35 +294,32 @@ class _BottomBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 64,
+          height: AppLayout.bottomNavHeight,
           child: Row(
             children: [
+              // Outline icons only — selected state is color, not a filled glyph.
               _NavItem(
                 label: 'Home',
                 icon: Icons.home_outlined,
-                activeIcon: Icons.home_rounded,
                 selected: currentIndex == 0,
                 onTap: () => onTap(0),
               ),
               _NavItem(
                 label: 'Activity',
-                icon: Icons.notifications_none_rounded,
-                activeIcon: Icons.notifications_rounded,
+                icon: Icons.notifications_none_outlined,
                 selected: currentIndex == 1,
                 showDot: showActivityDot,
                 onTap: () => onTap(1),
               ),
               _NavItem(
                 label: 'Community',
-                icon: Icons.people_outline_rounded,
-                activeIcon: Icons.people_rounded,
+                icon: Icons.people_outline,
                 selected: currentIndex == 2,
                 onTap: () => onTap(2),
               ),
               _NavItem(
                 label: 'You',
-                icon: Icons.person_outline_rounded,
-                activeIcon: Icons.person_rounded,
+                icon: Icons.person_outline,
                 selected: currentIndex == 3,
                 onTap: () => onTap(3),
               ),
@@ -413,7 +335,6 @@ class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.label,
     required this.icon,
-    required this.activeIcon,
     required this.selected,
     required this.onTap,
     this.showDot = false,
@@ -421,10 +342,12 @@ class _NavItem extends StatelessWidget {
 
   final String label;
   final IconData icon;
-  final IconData activeIcon;
   final bool selected;
   final bool showDot;
   final VoidCallback onTap;
+
+  static const double _iconSize = 26;
+  static const double _labelSize = 13; // was 12
 
   @override
   Widget build(BuildContext context) {
@@ -440,15 +363,18 @@ class _NavItem extends StatelessWidget {
               isLabelVisible: showDot,
               smallSize: 9,
               backgroundColor: YakkuPalette.Dot,
-              child: Icon(selected ? activeIcon : icon, color: color, size: 26),
+              child: Icon(icon, color: color, size: _iconSize),
             ),
             const SizedBox(height: 3),
             Text(
               label,
               style: TextStyle(
-                fontSize: 12,
+                fontFamily: AppFonts.sans,
+                fontSize: _labelSize,
                 color: color,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: selected
+                    ? AppFontWeights.bold
+                    : AppFontWeights.medium,
               ),
             ),
           ],

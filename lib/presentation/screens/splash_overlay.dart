@@ -1,26 +1,50 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:yakku/core/device/device_metadata_provider.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
+import 'package:yakku/data/datasources/app_remote_data_source.dart';
+import 'package:yakku/data/models/app/app_version_check_data.dart';
+import 'package:yakku/presentation/screens/force_update_screen.dart';
+import 'package:yakku/presentation/ui/ui.dart';
 
 /// Branded splash shown over the app right after the native splash screen.
-/// The letters of "Yakku" pop in one by one, the gold dot drops and bounces,
-/// then the splash fades to reveal [child]. Plays once.
+///
+/// Sequence:
+/// 1. Play the Yakku splash animation (version check runs in parallel).
+/// 2. When both finish: if `forceUpdate` → [ForceUpdateScreen]; else reveal
+///    the app. The app never peeks through before that decision.
 class SplashOverlay extends StatefulWidget {
-  const SplashOverlay({super.key, required this.child});
+  const SplashOverlay({
+    super.key,
+    required this.child,
+    this.appRemote,
+    this.metadataProvider,
+  });
 
   final Widget? child;
+
+  /// Public app version client. When null, the version gate is skipped.
+  final AppRemoteDataSource? appRemote;
+
+  /// Supplies platform + installed semver for the version check.
+  final DeviceMetadataProvider? metadataProvider;
 
   @override
   State<SplashOverlay> createState() => _SplashOverlayState();
 }
+
+enum _AfterSplash { pending, app, forceUpdate }
 
 class _SplashOverlayState extends State<SplashOverlay>
     with SingleTickerProviderStateMixin {
   static const _total = Duration(milliseconds: 3300);
 
   late final AnimationController _controller;
-  late final Animation<double> _exit;
 
-  bool _done = false;
+  bool _animationDone = false;
+  bool _versionChecked = false;
+  AppVersionCheckData? _version;
+  _AfterSplash _afterSplash = _AfterSplash.pending;
 
   @override
   void initState() {
@@ -28,14 +52,83 @@ class _SplashOverlayState extends State<SplashOverlay>
     _controller = AnimationController(vsync: this, duration: _total)
       ..addStatusListener((status) {
         if (status == AnimationStatus.completed && mounted) {
-          setState(() => _done = true);
+          _animationDone = true;
+          _finishSplashIfReady();
         }
       })
       ..forward();
-    _exit = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(3070 / 3300, 1.0, curve: Curves.easeInOut),
-    );
+    _checkVersion();
+  }
+
+  Future<void> _checkVersion() async {
+    final remote = widget.appRemote;
+    if (remote == null) {
+      if (kDebugMode) {
+        debugPrint('[APP] Version check skipped: no AppRemoteDataSource');
+      }
+      _markVersionChecked();
+      return;
+    }
+
+    try {
+      final metadata = await (widget.metadataProvider ?? DeviceMetadataProvider())
+          .collect();
+      final platform = metadata.platform.trim().toLowerCase();
+      final version = metadata.appVersion?.trim() ?? '';
+      if (kDebugMode) {
+        debugPrint(
+          '[APP] Version check request platform=$platform version=$version',
+        );
+      }
+      if (version.isEmpty || (platform != 'android' && platform != 'ios')) {
+        if (kDebugMode) {
+          debugPrint(
+            '[APP] Version check skipped: unsupported platform "$platform"',
+          );
+        }
+        _markVersionChecked();
+        return;
+      }
+
+      final result = await remote.checkVersion(
+        platform: platform,
+        version: version,
+      );
+      if (!mounted) return;
+      _version = result;
+      if (kDebugMode) {
+        debugPrint(
+          '[APP] Version check result forceUpdate=${result.forceUpdate} '
+          'updateRequired=${result.updateRequired} '
+          'min=${result.minSupportedVersion} latest=${result.latestVersion}',
+        );
+      }
+    } catch (error) {
+      // Offline / API failure must not trap the user on splash.
+      if (kDebugMode) {
+        debugPrint('[APP] Version check skipped after error: $error');
+      }
+    } finally {
+      _markVersionChecked();
+    }
+  }
+
+  void _markVersionChecked() {
+    if (!mounted) return;
+    _versionChecked = true;
+    _finishSplashIfReady();
+  }
+
+  /// Splash plays fully first; only then leave for force-update or the app.
+  void _finishSplashIfReady() {
+    if (!_animationDone || !_versionChecked || !mounted) return;
+    if (_afterSplash != _AfterSplash.pending) return;
+
+    final needsForceUpdate = _version?.forceUpdate == true;
+    setState(() {
+      _afterSplash =
+          needsForceUpdate ? _AfterSplash.forceUpdate : _AfterSplash.app;
+    });
   }
 
   @override
@@ -47,28 +140,39 @@ class _SplashOverlayState extends State<SplashOverlay>
   @override
   Widget build(BuildContext context) {
     final child = widget.child ?? const SizedBox.shrink();
-    if (_done) return child;
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        child,
-        AnimatedBuilder(
-          animation: _controller,
-          builder: (context, _) {
-            return IgnorePointer(
-              ignoring: _exit.value > 0.5,
-              child: Opacity(
-                opacity: 1 - _exit.value,
-                child: ColoredBox(
-                  color: YakkuPalette.primary,
-                  child: Center(child: _Wordmark(progress: _controller)),
-                ),
-              ),
-            );
-          },
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 280),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: switch (_afterSplash) {
+        _AfterSplash.forceUpdate => KeyedSubtree(
+          key: const ValueKey('force-update'),
+          child: ForceUpdateScreen(
+            message: _version?.message ?? '',
+            storeUrl: _version?.storeUrl ?? '',
+          ),
         ),
-      ],
+        _AfterSplash.app => KeyedSubtree(
+          key: const ValueKey('app'),
+          child: child,
+        ),
+        _AfterSplash.pending => KeyedSubtree(
+          key: const ValueKey('splash'),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Keep the app mounted underneath so the first frame after
+              // splash is warm, but fully covered until the gate resolves.
+              child,
+              ColoredBox(
+                color: YakkuPalette.primary,
+                child: Center(child: _Wordmark(progress: _controller)),
+              ),
+            ],
+          ),
+        ),
+      },
     );
   }
 }
@@ -79,13 +183,9 @@ class _Wordmark extends StatelessWidget {
   final Animation<double> progress;
 
   static const _letters = ['Y', 'a', 'k', 'k', 'u'];
-  static const _style = TextStyle(
-    color: YakkuPalette.white,
+  static final _style = AppTextStyles.brand(
     fontSize: 80.64,
-    height: 1,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -2.88,
-    decoration: TextDecoration.none,
+    color: YakkuPalette.white,
   );
 
   // Phase fractions are of the 2.3s intro; _k rescales them to the full timeline

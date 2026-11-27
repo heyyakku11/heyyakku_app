@@ -15,6 +15,7 @@ import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/auth/open_sign_up.dart';
 import 'package:yakku/presentation/screens/personality/personality_navigation.dart';
 import 'package:yakku/presentation/screens/personality/personality_share_screen.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 import 'package:yakku/presentation/widgets/already_voted_view.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/presentation/widgets/guess_flow_widgets.dart';
@@ -617,12 +618,12 @@ class _ClosedPersonalityPreview extends StatelessWidget {
                     BoxShadow(color: YakkuPalette.Ink, offset: Offset(0, 6)),
                   ],
                 ),
-                child: const Padding(
-                  padding: EdgeInsets.fromLTRB(18, 18, 18, 20),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      const Row(
                         children: [
                           Text(
                             'Yakku.',
@@ -646,19 +647,16 @@ class _ClosedPersonalityPreview extends StatelessWidget {
                           ),
                         ],
                       ),
-                      SizedBox(height: 16),
+                      const SizedBox(height: 16),
                       Text(
                         'Describe me in 3 words',
-                        style: TextStyle(
-                          color: YakkuPalette.white,
+                        style: AppTextStyles.brand(
                           fontSize: 28,
-                          height: 1.05,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -1.0,
+                          color: YakkuPalette.white,
                         ),
                       ),
-                      SizedBox(height: 18),
-                      DecoratedBox(
+                      const SizedBox(height: 18),
+                      const DecoratedBox(
                         decoration: BoxDecoration(
                           color: Color(0x33FFFFFF),
                           borderRadius: BorderRadius.all(Radius.circular(16)),

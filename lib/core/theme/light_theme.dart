@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:yakku/core/constants/app_radii.dart';
+import 'package:yakku/core/theme/app_fonts.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
+import 'package:yakku/presentation/ui/buttons/app_buttons.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 
 ThemeData buildLightTheme() {
   final colorScheme = ColorScheme.light(
@@ -17,24 +20,23 @@ ThemeData buildLightTheme() {
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
+    fontFamily: AppFonts.sans,
     colorScheme: colorScheme,
+    // Default screen background: cream #FFF9F6.
     scaffoldBackgroundColor: YakkuPalette.cream,
+    canvasColor: YakkuPalette.cream,
     // Every AppBar back button (and any BackButton) uses this one icon.
     actionIconTheme: ActionIconThemeData(
       backButtonIconBuilder: (context) =>
           const Icon(Icons.arrow_back_ios_new_rounded),
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: YakkuPalette.cream,
       foregroundColor: YakkuPalette.slate,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(
-        color: YakkuPalette.inkDeep,
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-      ),
+      titleTextStyle: AppTextStyles.h2(fontSize: 22),
     ),
     cardTheme: CardThemeData(
       color: YakkuPalette.white,
@@ -45,7 +47,7 @@ ThemeData buildLightTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: YakkuPalette.white,
-      hintStyle: const TextStyle(color: YakkuPalette.muted),
+      hintStyle: AppTextStyles.bodyMedium.copyWith(color: YakkuPalette.muted),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadii.md),
         borderSide: const BorderSide(color: YakkuPalette.border),
@@ -64,35 +66,37 @@ ThemeData buildLightTheme() {
         backgroundColor: YakkuPalette.primary,
         foregroundColor: YakkuPalette.white,
         elevation: 0,
-        minimumSize: const Size.fromHeight(52),
+        minimumSize: const Size.fromHeight(AppButtonMetrics.height),
+        textStyle: AppTextStyles.button,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderRadius: BorderRadius.circular(AppButtonMetrics.radius),
         ),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
       ),
     ),
-    textTheme: const TextTheme(
-      titleLarge: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.w700,
-        color: YakkuPalette.inkDeep,
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: YakkuPalette.primary,
+        foregroundColor: YakkuPalette.white,
+        elevation: 0,
+        minimumSize: const Size.fromHeight(AppButtonMetrics.height),
+        textStyle: AppTextStyles.button,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppButtonMetrics.radius),
+        ),
       ),
-      titleMedium: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        color: YakkuPalette.slate,
+    ),
+    textTheme: AppTextStyles.lightTextTheme,
+    // Popup dialogs: brand title, DM Sans body (actions set per dialog).
+    dialogTheme: DialogThemeData(
+      backgroundColor: YakkuPalette.cream,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.card),
       ),
-      bodyLarge: TextStyle(
-        fontSize: 16,
-        color: YakkuPalette.slate,
+      titleTextStyle: AppTextStyles.brand(fontSize: 22),
+      contentTextStyle: AppTextStyles.body.copyWith(
+        color: YakkuPalette.textSecondary,
         height: 1.4,
       ),
-      bodyMedium: TextStyle(
-        fontSize: 14,
-        color: YakkuPalette.slate,
-        height: 1.4,
-      ),
-      bodySmall: TextStyle(fontSize: 12, color: YakkuPalette.muted),
     ),
   );
 }

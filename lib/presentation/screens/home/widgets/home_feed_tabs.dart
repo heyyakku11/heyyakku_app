@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:yakku/core/profile/avatar_preferences.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/screens/profile/widgets/profile_avatar.dart';
+import 'package:yakku/presentation/ui/ui.dart';
 
 enum HomeFeedTab { friends, community }
 
@@ -55,24 +56,7 @@ class _HomeBrandHeaderState extends State<HomeBrandHeader> {
       child: Row(
         children: [
           const Expanded(
-            child: Text.rich(
-              TextSpan(
-                text: 'Yakku',
-                style: TextStyle(
-                  fontSize: 28,
-                  height: 1,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1,
-                  color: YakkuPalette.Ink,
-                ),
-                children: [
-                  TextSpan(
-                    text: '.',
-                    style: TextStyle(color: YakkuPalette.Raspberry),
-                  ),
-                ],
-              ),
-            ),
+            child: YakkuWordmark(dotColor: YakkuPalette.Raspberry),
           ),
           Semantics(
             button: true,

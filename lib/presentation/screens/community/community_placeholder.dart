@@ -8,6 +8,8 @@ import 'package:yakku/data/models/community/community_queued_question.dart';
 import 'package:yakku/data/models/personality/personality_card.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/screens/personality/personality_navigation.dart';
+import 'package:yakku/presentation/ui/ui.dart';
+import 'package:yakku/presentation/widgets/app_alert.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 
 /// What the Community tab shows while Community is not open yet: a "notify me"
@@ -297,22 +299,12 @@ class _CommunityPlaceholderState extends State<CommunityPlaceholder> {
   }
 
   Future<void> _removeQueued(CommunityQueuedQuestion item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Remove queued question?'),
-        content: Text(item.question),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Remove queued question?',
+      message: item.question,
+      cancelLabel: 'Cancel',
+      confirmLabel: 'Remove',
     );
     if (confirmed != true || !mounted) return;
 
@@ -420,16 +412,14 @@ class _CommunityPlaceholderState extends State<CommunityPlaceholder> {
                   _earlyAccess(card, store.traits),
                 ],
                 const SizedBox(height: 22),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(
                     'What people will ask here',
-                    style: TextStyle(
+                    style: AppTextStyles.brand(
+                      fontSize: 18,
                       color: YakkuPalette.Ink,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.2,
-                    ),
+                    ).copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -466,10 +456,10 @@ class _NotifyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
       decoration: BoxDecoration(
         color: YakkuPalette.Ink,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadii.question),
         boxShadow: const [
           BoxShadow(color: YakkuPalette.Raspberry, offset: Offset(0, 3)),
         ],
@@ -478,141 +468,66 @@ class _NotifyCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: YakkuPalette.Gold,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  child: Text(
-                    'COMING SOON',
-                    style: TextStyle(
-                      color: YakkuPalette.Ink,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.4,
-                    ),
-                  ),
-                ),
-              ),
+              const AppChip.comingSoon('Coming Soon'),
               const Spacer(),
-              Transform.rotate(
-                angle: -0.07,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: YakkuPalette.white,
-                    borderRadius: BorderRadius.circular(6),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: YakkuPalette.Raspberry,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                    child: Text(
-                      'No judgement.',
-                      style: TextStyle(
-                        fontFamily: 'Pacifico',
-                        color: YakkuPalette.Raspberry,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ),
+              const AppFramedSticker(
+                'No judgement.',
+                color: YakkuPalette.Raspberry,
+                fontSize: 16,
+                borderColor: YakkuPalette.Ink,
+                shadowOffset: Offset(0, 3),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          const Text(
+          const SizedBox(height: 16),
+          Text(
             'Ask the community what you can’t ask your friends',
-            style: TextStyle(
+            style: AppTextStyles.brand(
+              fontSize: 26,
               color: YakkuPalette.white,
-              fontSize: 24,
-              height: 1.1,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.8,
             ),
           ),
-          const SizedBox(height: 14),
-          // A preview of the question box: locked until Community opens.
+          const SizedBox(height: 16),
+          // Locked question field preview until Community opens.
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             decoration: BoxDecoration(
               color: YakkuPalette.white.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadii.field),
             ),
             child: Row(
               children: [
                 Icon(
                   Icons.lock_outline_rounded,
-                  size: 15,
+                  size: 16,
                   color: YakkuPalette.white.withValues(alpha: 0.55),
                 ),
                 const SizedBox(width: 10),
                 Text(
                   'Ask the community…',
-                  style: TextStyle(
+                  style: AppTextStyles.body.copyWith(
                     color: YakkuPalette.white.withValues(alpha: 0.55),
-                    fontSize: 13.5,
+                    fontSize: 14,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: FilledButton(
-              onPressed: (notifying || busy) ? null : onNotify,
-              style: FilledButton.styleFrom(
-                backgroundColor: YakkuPalette.Gold,
-                disabledBackgroundColor: YakkuPalette.Gold.withValues(
-                  alpha: 0.85,
-                ),
-                foregroundColor: YakkuPalette.Ink,
-                disabledForegroundColor: YakkuPalette.Ink,
-                shape: const StadiumBorder(),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (busy)
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: YakkuPalette.Ink,
-                      ),
-                    )
-                  else
-                    Icon(
-                      notifying
-                          ? Icons.notifications_active_rounded
-                          : Icons.notifications_none_rounded,
-                      size: 18,
-                    ),
-                  const SizedBox(width: 8),
-                  Text(
-                    busy
-                        ? 'Saving…'
-                        : notifying
-                        ? 'We’ll notify you'
-                        : 'Notify me when it opens',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          const SizedBox(height: 14),
+          AppGoldButton(
+            label: busy
+                ? 'Saving…'
+                : notifying
+                    ? 'We’ll notify you'
+                    : 'Notify me when it opens',
+            icon: notifying
+                ? Icons.notifications_active_rounded
+                : Icons.notifications_none_rounded,
+            onPressed: (notifying || busy) ? null : onNotify,
+            isLoading: busy,
           ),
         ],
       ),
@@ -1377,8 +1292,8 @@ class _SlimCard extends StatelessWidget {
                 'Get early access',
                 style: TextStyle(
                   color: YakkuPalette.Ink,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
                 ),
               ),
               const Spacer(),
@@ -1493,13 +1408,10 @@ class _SampleCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             sample.question,
-            style: const TextStyle(
+            style: AppTextStyles.brand(
+              fontSize: 18,
               color: YakkuPalette.Ink,
-              fontSize: 16.5,
-              height: 1.2,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.4,
-            ),
+            ).copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Text(

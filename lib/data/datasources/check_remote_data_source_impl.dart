@@ -136,6 +136,12 @@ class CheckRemoteDataSourceImpl implements CheckRemoteDataSource {
   }
 
   @override
+  Future<UserCheckResponse> getMyCheckById(String id) async {
+    final response = await dio.get<Map<String, dynamic>>(ApiRoutes.myCheck(id));
+    return _unwrapCheck(response.data, 'Could not load this check');
+  }
+
+  @override
   Future<UserCheckResponse> reshareMyCheck(String id) async {
     final response = await dio.post<Map<String, dynamic>>(
       ApiRoutes.reshareMyCheck(id),

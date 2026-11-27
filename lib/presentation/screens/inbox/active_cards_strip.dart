@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/core/utils/hex_color.dart';
 import 'package:yakku/data/models/Poll.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 
 /// "Active cards · 3": the user's live cards and the ones that just ended with
 /// a result, side by side. Each card is in one of three states:
@@ -35,7 +36,7 @@ class ActiveCardsStrip extends StatelessWidget {
           'Active cards · ${cards.length}',
           style: const TextStyle(
             color: YakkuPalette.Ink,
-            fontSize: 15,
+            fontSize: 16,
             fontWeight: FontWeight.w900,
             letterSpacing: -0.2,
           ),
@@ -147,7 +148,7 @@ class _ActiveCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: accent,
-                  fontSize: 10.5,
+                  fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.6,
                 ),
@@ -157,13 +158,7 @@ class _ActiveCard extends StatelessWidget {
                 poll.question,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: YakkuPalette.Ink,
-                  fontSize: 21,
-                  height: 1.12,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.7,
-                ),
+                style: AppTextStyles.brand(fontSize: 24).copyWith(fontWeight: FontWeight.w700),
               ),
               const Spacer(),
               const SizedBox(height: 12),

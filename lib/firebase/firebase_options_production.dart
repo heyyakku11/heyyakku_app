@@ -24,9 +24,9 @@ abstract final class DefaultFirebaseOptionsProduction {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'REPLACE_ME',
-    appId: '1:REPLACE_ME:android:REPLACE_ME',
-    messagingSenderId: 'REPLACE_ME',
+    apiKey: 'AIzaSyAiFI2z9C4uuW1_q0ikoHJrnnN2UtbECtg',
+    appId: '1:792841260501:android:d034159277cb04784b415c',
+    messagingSenderId: '792841260501',
     projectId: 'yakku-production',
     storageBucket: 'yakku-production.firebasestorage.app',
   );
@@ -34,9 +34,9 @@ abstract final class DefaultFirebaseOptionsProduction {
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'REPLACE_ME',
     appId: '1:REPLACE_ME:ios:REPLACE_ME',
-    messagingSenderId: 'REPLACE_ME',
-    projectId: 'yakku-production',
-    storageBucket: 'yakku-production.firebasestorage.app',
+    messagingSenderId: '792841260501',
+    projectId: 'yakku-badc2',
+    storageBucket: 'yakku-badc2.firebasestorage.app',
     iosBundleId: 'com.yakku.app',
   );
 }

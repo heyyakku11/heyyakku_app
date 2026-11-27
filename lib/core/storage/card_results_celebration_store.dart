@@ -39,4 +39,9 @@ class CardResultsCelebrationStore {
     await markSeen(contentId);
     return true;
   }
+
+  /// Drops every celebrated id (e.g. on logout so the next account can celebrate).
+  Future<void> clear() async {
+    await _prefs.delete(StorageKeys.seenCardResultsCelebrations);
+  }
 }

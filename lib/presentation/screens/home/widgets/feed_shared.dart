@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/home/ask_friends_check.dart';
@@ -5,6 +7,7 @@ import 'package:yakku/data/models/poll/draft_poll.dart';
 import 'package:yakku/data/models/poll/original_question.dart';
 import 'package:yakku/presentation/screens/create/create_screen.dart';
 import 'package:yakku/presentation/screens/home/check_detail_screen.dart';
+import 'package:yakku/presentation/ui/ui.dart';
 
 class FeedSticker extends StatelessWidget {
   const FeedSticker({super.key, required this.text, required this.color});
@@ -14,25 +17,24 @@ class FeedSticker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Caveat sticker · 2px ink border · 12px radius · ~−4° tilt.
     return Transform.rotate(
-      angle: -0.08,
+      angle: -4 * math.pi / 180,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: YakkuPalette.white.withValues(alpha: 0.8),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: YakkuPalette.black.withValues(alpha: 1)),
+          color: YakkuPalette.white.withValues(alpha: 0.9),
+          borderRadius: BorderRadius.circular(AppVerdictSticker.radius),
+          border: Border.all(
+            color: YakkuPalette.Ink,
+            width: AppVerdictSticker.borderWidth,
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           child: Text(
             text,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Pacifico',
-              color: color,
-              fontSize: 14,
-              height: 1.15,
-            ),
+            style: AppTextStyles.stickerSmall.copyWith(color: color),
           ),
         ),
       ),
