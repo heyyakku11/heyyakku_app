@@ -12,6 +12,7 @@ import 'package:yakku/presentation/screens/profile/delete_account_screen.dart';
 import 'package:yakku/presentation/screens/profile/payment_history_screen.dart';
 import 'package:yakku/presentation/widgets/app_alert.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
+import 'package:yakku/presentation/widgets/yakku_screen_header.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -258,27 +259,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IconButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-              tooltip: 'Back',
-              icon: const FaIcon(
-                FontAwesomeIcons.chevronLeft,
-                size: 16,
-                color: YakkuPalette.Ink,
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 14),
-              child: Text(
-                'Settings',
-                style: TextStyle(
-                  color: YakkuPalette.Ink,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -1,
-                ),
-              ),
-            ),
+            const YakkuScreenHeader(title: 'Settings'),
             Expanded(
               child: Theme(
                 data: Theme.of(context).copyWith(switchTheme: _switchTheme),

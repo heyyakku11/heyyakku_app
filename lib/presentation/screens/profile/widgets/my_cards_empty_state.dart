@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 
 /// Which "My cards" tab is empty.
-enum MyCardsEmptyKind { all, live, closed }
+enum MyCardsEmptyKind { all, live, closed, drafts }
 
 /// The empty state of the My cards screen: a little stack of tilted blank cards, a short headline and
 /// line of help, and (when there is something to do about it) one button.
@@ -34,6 +34,13 @@ class MyCardsEmptyState extends StatelessWidget {
       message:
           'When you close a card so it stops taking answers, you will find it here.',
       icon: Icons.lock_outline_rounded,
+      action: null,
+    ),
+    MyCardsEmptyKind.drafts => (
+      title: 'No drafts',
+      message:
+          'Start a question and leave before sharing it, and it is saved here so you can finish it later.',
+      icon: Icons.edit_outlined,
       action: null,
     ),
   };

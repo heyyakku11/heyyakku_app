@@ -12,6 +12,7 @@ import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/screens/share/share_destinations.dart';
 import 'package:yakku/presentation/screens/share/story_shared_screen.dart';
 import 'package:yakku/presentation/ui/borders/app_border_styles.dart';
+import 'package:yakku/presentation/widgets/confetti_burst.dart';
 import 'package:yakku/presentation/widgets/instagram_story_tip_sheet.dart';
 
 /// The share step shared by every card type: a preview of what friends see
@@ -25,7 +26,13 @@ class CardShareScreen extends StatefulWidget {
     required this.story,
     this.minVotes = AppLimits.minVotesToReveal,
     this.title,
+    this.celebrate = false,
   });
+
+  /// Plays a one-shot confetti burst when the screen opens. Only set for a
+  /// card that was just created; reopening the share screen later never
+  /// celebrates.
+  final bool celebrate;
 
   /// Optional heading shown above the preview (for example "Share your result").
   final String? title;
@@ -104,65 +111,75 @@ class _CardShareScreenState extends State<CardShareScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: YakkuPalette.cream,
-      body: SafeArea(
-        child: Padding(
-          padding: _screenPadding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              IconButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                tooltip: 'Back',
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                alignment: Alignment.centerLeft,
-                icon: const FaIcon(
-                  FontAwesomeIcons.chevronLeft,
-                  size: 18,
-                  color: YakkuPalette.Ink,
-                ),
-              ),
-              if (widget.title != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    widget.title!,
-                    textAlign: TextAlign.left,
-                    style: const TextStyle(
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Padding(
+              padding: _screenPadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    tooltip: 'Back',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 44,
+                    ),
+                    alignment: Alignment.centerLeft,
+                    icon: const FaIcon(
+                      FontAwesomeIcons.chevronLeft,
+                      size: 18,
                       color: YakkuPalette.Ink,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.8,
                     ),
                   ),
-                ),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Center check / fun / custom previews (personality already centers).
-                      Align(
-                        alignment: Alignment.topCenter,
-                        child: widget.preview,
+                  if (widget.title != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        widget.title!,
+                        textAlign: TextAlign.left,
+                        style: const TextStyle(
+                          color: YakkuPalette.Ink,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.8,
+                        ),
                       ),
-                      const SizedBox(height: AppSpacing.xxl),
-                      _StoryButton(
-                        busy: _busy == _instagramStory,
-                        onPressed: _busy == null ? _onStoryTap : null,
+                    ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Center check / fun / custom previews (personality already centers).
+                          Align(
+                            alignment: Alignment.topCenter,
+                            child: widget.preview,
+                          ),
+                          const SizedBox(height: AppSpacing.xxl),
+                          _StoryButton(
+                            busy: _busy == _instagramStory,
+                            onPressed: _busy == null ? _onStoryTap : null,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: AppSpacing.xxl),
-                      ShareDestinationRow(
-                        busy: _busy,
-                        onTap: _busy == null ? _share : null,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                  // Footer: destinations stay pinned to the bottom of the screen.
+                  const SizedBox(height: AppSpacing.xxl),
+                  ShareDestinationRow(
+                    busy: _busy,
+                    onTap: _busy == null ? _share : null,
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+          // One-shot celebration, only for a freshly created card.
+          if (widget.celebrate) const Positioned.fill(child: ConfettiBurst()),
+        ],
       ),
     );
   }
@@ -179,9 +196,7 @@ class _StoryButton extends StatelessWidget {
     return DecoratedBox(
       decoration: const BoxDecoration(
         borderRadius: BorderRadius.all(Radius.circular(999)),
-        boxShadow: [
-          BoxShadow(color: YakkuPalette.Ink, offset: Offset(0, 4)),
-        ],
+        boxShadow: [BoxShadow(color: YakkuPalette.Ink, offset: Offset(0, 4))],
       ),
       child: SizedBox(
         width: double.infinity,

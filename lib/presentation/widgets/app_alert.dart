@@ -1,21 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:yakku/core/constants/app_radii.dart';
+import 'package:yakku/core/theme/app_fonts.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 
-/// Shared popup typography:
-/// - Title → Bricolage brand
-/// - Message → DM Sans body
-/// - Actions → Bricolage brand
+/// Shared popup typography. Every popup uses the DM Sans family:
+/// - Title → DM Sans 22, medium (500)
+/// - Message → DM Sans body, regular (400)
+/// - Actions → DM Sans 16, medium (500)
 abstract final class AppDialogStyles {
   static TextStyle title({Color color = YakkuPalette.Ink}) =>
-      AppTextStyles.brand(fontSize: 22, color: color);
+      AppTextStyles.body.copyWith(
+        fontFamily: AppFonts.sans,
+        fontSize: 22,
+        height: 1.25,
+        fontWeight: AppFontWeights.medium,
+        color: color,
+      );
 
   static TextStyle message({Color color = YakkuPalette.textSecondary}) =>
-      AppTextStyles.body.copyWith(color: color, height: 1.4);
+      AppTextStyles.body.copyWith(
+        fontFamily: AppFonts.sans,
+        fontWeight: AppFontWeights.regular,
+        color: color,
+        height: 1.4,
+      );
 
   static TextStyle action({Color color = YakkuPalette.primary}) =>
-      AppTextStyles.brand(fontSize: 16, color: color);
+      AppTextStyles.body.copyWith(
+        fontFamily: AppFonts.sans,
+        fontSize: 16,
+        fontWeight: AppFontWeights.medium,
+        color: color,
+      );
 }
 
 /// Yakku-styled [AlertDialog] used by every app popup.

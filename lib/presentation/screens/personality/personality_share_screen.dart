@@ -12,7 +12,11 @@ class PersonalityShareScreen extends StatelessWidget {
     required this.shareCode,
     required this.traits,
     this.minVotes = 0,
+    this.celebrate = false,
   });
+
+  /// True only right after the card was claimed; plays the confetti once.
+  final bool celebrate;
 
   /// Answers needed before the result shows; 0 uses the app default.
   final int minVotes;
@@ -25,6 +29,7 @@ class PersonalityShareScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CardShareScreen(
+      celebrate: celebrate,
       minVotes: minVotes > 0 ? minVotes : AppLimits.minVotesToReveal,
       buildPayload: () => SharePayload.personality(shareCode: shareCode),
       preview: PersonalityShareCard(traits: traits),

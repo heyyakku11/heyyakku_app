@@ -86,16 +86,21 @@ ThemeData buildLightTheme() {
       ),
     ),
     textTheme: AppTextStyles.lightTextTheme,
-    // Popup dialogs: brand title, DM Sans body (actions set per dialog).
+    // Popup dialogs: DM Sans regular title and body (actions set per dialog).
     dialogTheme: DialogThemeData(
       backgroundColor: YakkuPalette.cream,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
-      titleTextStyle: AppTextStyles.brand(fontSize: 22),
+      titleTextStyle: AppTextStyles.body.copyWith(
+        fontSize: 22,
+        height: 1.25,
+        fontWeight: AppFontWeights.regular,
+      ),
       contentTextStyle: AppTextStyles.body.copyWith(
         color: YakkuPalette.textSecondary,
         height: 1.4,
+        fontWeight: AppFontWeights.regular,
       ),
     ),
   );

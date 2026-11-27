@@ -497,7 +497,8 @@ class _CreatePollSheetState extends State<CreatePollSheet>
   /// Closes this sheet and opens the share screen for the new poll.
   void _finishWithPoll(PollResponse poll) {
     setState(() => _allowPop = true);
-    final route = pollShareRoute(poll);
+    // A card was just created: the share screen opens with the confetti.
+    final route = pollShareRoute(poll, celebrate: true);
     final sheetNavigator = Navigator.of(context);
     final rootNavigator = Navigator.of(context, rootNavigator: true);
     if (identical(sheetNavigator, rootNavigator)) {
@@ -1229,27 +1230,38 @@ class _AddOptionButton extends StatelessWidget {
       child: InkWell(
         onTap: onPressed,
         borderRadius: BorderRadius.circular(14),
-        child: CustomPaint(
-          painter: _DashedRoundedRectPainter(
-            color: YakkuPalette.mutedMauve,
-            radius: 14,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.add, size: 18, color: YakkuPalette.grey600),
-                const SizedBox(width: 6),
-                Text(
-                  'Add another option',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: YakkuPalette.grey600,
-                    fontWeight: FontWeight.w600,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          child: Row(
+            children: [
+              // Dashed circle with a plus, same footprint as the option letter
+              // badge so it lines up with the rows above.
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: CustomPaint(
+                  foregroundPainter: _DashedRoundedRectPainter(
+                    color: YakkuPalette.primary.withValues(alpha: 0.7),
+                    radius: 14,
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.add,
+                      size: 16,
+                      color: YakkuPalette.primary,
+                    ),
                   ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'Add another option',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: YakkuPalette.primary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1302,16 +1314,16 @@ class _FriendsSlot extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Friends add their own',
+                  'They add their own',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: YakkuPalette.textPrimary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
               const Icon(
                 Icons.lock_outline,
-                size: 18,
+                size: 16,
                 color: YakkuPalette.primary,
               ),
             ],
@@ -1322,7 +1334,7 @@ class _FriendsSlot extends StatelessWidget {
   }
 }
 
-/// The Save button: raspberry when the mandatory fields are filled, faded
+/// The Next button: raspberry when the mandatory fields are filled, faded
 /// otherwise. A faded button still takes taps so the screen can highlight
 /// what is missing.
 class _SaveFooter extends StatelessWidget {
@@ -1375,7 +1387,7 @@ class _SaveFooter extends StatelessWidget {
                         ),
                       )
                     : Text(
-                        'Save',
+                        'Next',
                         style: textTheme.titleMedium?.copyWith(
                           color: YakkuPalette.white,
                           fontWeight: FontWeight.w800,

@@ -255,7 +255,7 @@ class _FriendsSlot extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Friends add their own',
+                'They add their own',
                 style: TextStyle(
                   color: accent,
                   fontSize: 15,

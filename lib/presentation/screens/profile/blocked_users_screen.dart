@@ -7,6 +7,7 @@ import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/widgets/app_alert.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/presentation/widgets/skeleton.dart';
+import 'package:yakku/presentation/widgets/yakku_screen_header.dart';
 
 /// People the signed-in user blocked from Ask Back; unblock from here.
 class BlockedUsersScreen extends StatefulWidget {
@@ -139,32 +140,19 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: YakkuPalette.cream,
-      appBar: AppBar(
-        backgroundColor: YakkuPalette.cream,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
-          tooltip: 'Back',
-          icon: const FaIcon(
-            FontAwesomeIcons.chevronLeft,
-            size: 16,
-            color: YakkuPalette.Ink,
-          ),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const YakkuScreenHeader(title: 'Blocked'),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _loadFirstPage,
+                child: _buildBody(),
+              ),
+            ),
+          ],
         ),
-        title: const Text(
-          'Blocked',
-          style: TextStyle(
-            color: YakkuPalette.Ink,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _loadFirstPage,
-        child: _buildBody(),
       ),
     );
   }

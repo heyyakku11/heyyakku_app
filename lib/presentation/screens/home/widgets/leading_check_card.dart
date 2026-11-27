@@ -14,7 +14,7 @@ class LeadingCheckCard extends StatelessWidget {
   final MirrorCheck check;
 
   static const _defaultEyebrow = "THIS WEEK'S DROP";
-  static const _friendsAddOneLabel = 'Friends add their own';
+  static const _friendsAddOneLabel = 'They add their own';
   static const _privacyNote = 'Anonymous answers, real opinions';
 
   @override

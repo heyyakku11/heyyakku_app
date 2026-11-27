@@ -10,6 +10,7 @@ import 'package:yakku/presentation/payments/entitlement_refresh.dart';
 import 'package:yakku/presentation/payments/payment_flow_surfaces.dart';
 import 'package:yakku/presentation/payments/payment_status_labels.dart';
 import 'package:yakku/presentation/widgets/skeleton.dart';
+import 'package:yakku/presentation/widgets/yakku_screen_header.dart';
 
 /// Paginated payment history + recovery for interrupted / processing orders.
 class PaymentHistoryScreen extends StatefulWidget {
@@ -213,35 +214,22 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: YakkuPalette.cream,
-      appBar: AppBar(
-        backgroundColor: YakkuPalette.cream,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
-          tooltip: 'Back',
-          icon: const FaIcon(
-            FontAwesomeIcons.chevronLeft,
-            size: 16,
-            color: YakkuPalette.Ink,
-          ),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const YakkuScreenHeader(title: 'Payments'),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  await _loadPendingLocal();
+                  await _loadFirstPage();
+                },
+                child: _buildBody(),
+              ),
+            ),
+          ],
         ),
-        title: const Text(
-          'Payments',
-          style: TextStyle(
-            color: YakkuPalette.Ink,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          await _loadPendingLocal();
-          await _loadFirstPage();
-        },
-        child: _buildBody(),
       ),
     );
   }

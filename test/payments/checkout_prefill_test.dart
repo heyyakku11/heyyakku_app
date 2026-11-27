@@ -59,7 +59,11 @@ void main() {
         'plan_code': 'yakku_lite',
       });
       expect((sdk['method'] as Map)['upi'], isTrue);
-      expect((sdk['method'] as Map)['card'], isTrue);
+      expect((sdk['method'] as Map)['card'], isFalse);
+      expect((sdk['method'] as Map)['netbanking'], isFalse);
+      expect((sdk['method'] as Map)['wallet'], isFalse);
+      expect((sdk['method'] as Map)['emi'], isFalse);
+      expect((sdk['method'] as Map)['paylater'], isFalse);
       expect(sdk.containsKey('key_secret'), isFalse);
     });
   });

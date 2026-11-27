@@ -38,7 +38,7 @@ class _CheckDetailScreenState extends State<CheckDetailScreen>
 
   AskFriendsCheck get check => widget.check;
 
-  /// Real poll answers only: "Friends add their own" is UI chrome, not an option.
+  /// Real poll answers only: "They add their own" is UI chrome, not an option.
   List<AskFriendsOption> get _answerOptions => [
     for (final option in check.options)
       if (!option.outlined && option.label.trim().isNotEmpty) option,
@@ -136,6 +136,8 @@ class _CheckDetailScreenState extends State<CheckDetailScreen>
     }
 
     return CardShareScreen(
+      // The check was just made: celebrate once on the share screen.
+      celebrate: true,
       minVotes: minVotes,
       buildPayload: () => SharePayload.create(
         shareCode: shareCode,

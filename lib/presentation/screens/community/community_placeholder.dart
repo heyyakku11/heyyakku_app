@@ -417,7 +417,7 @@ class _CommunityPlaceholderState extends State<CommunityPlaceholder> {
                   child: Text(
                     'What people will ask here',
                     style: AppTextStyles.brand(
-                      fontSize: 18,
+                      fontSize: 20,
                       color: YakkuPalette.Ink,
                     ).copyWith(fontWeight: FontWeight.w700),
                   ),
@@ -1411,7 +1411,7 @@ class _SampleCard extends StatelessWidget {
             style: AppTextStyles.brand(
               fontSize: 18,
               color: YakkuPalette.Ink,
-            ).copyWith(fontWeight: FontWeight.w700),
+            ).copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           Text(

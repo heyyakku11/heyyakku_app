@@ -4,6 +4,7 @@ import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/poll/draft_poll.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/screens/profile/draft_detail_screen.dart';
+import 'package:yakku/presentation/screens/profile/widgets/my_cards_empty_state.dart';
 import 'package:yakku/presentation/screens/profile/draft_progress.dart';
 import 'package:yakku/presentation/widgets/guess_flow_widgets.dart';
 
@@ -66,9 +67,8 @@ class DraftScreen extends StatelessWidget {
                       ? const Center(child: CircularProgressIndicator())
                       : drafts.isEmpty
                       ? const Center(
-                          child: Text(
-                            'No drafts',
-                            style: TextStyle(color: YakkuPalette.textSecondary),
+                          child: MyCardsEmptyState(
+                            kind: MyCardsEmptyKind.drafts,
                           ),
                         )
                       : ListView(

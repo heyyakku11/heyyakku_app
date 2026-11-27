@@ -16,9 +16,11 @@ Route<void> cardShareRoute({
   required List<String> options,
   int minVotes = 0,
   Color? backgroundColor,
+  bool celebrate = false,
 }) {
   return MaterialPageRoute<void>(
     builder: (_) => CardShareScreen(
+      celebrate: celebrate,
       minVotes: minVotes > 0 ? minVotes : 3,
       buildPayload: () => SharePayload.create(
         shareCode: shareCode,
@@ -41,14 +43,16 @@ Route<void> cardShareRoute({
   );
 }
 
-/// The share screen route for a poll the user made.
-Route<void> pollShareRoute(PollResponse poll) {
+/// The share screen route for a poll the user made. Pass [celebrate] only
+/// right after the poll was created, to play the confetti once.
+Route<void> pollShareRoute(PollResponse poll, {bool celebrate = false}) {
   return cardShareRoute(
     shareCode: poll.shareCode,
     title: '',
     question: poll.question,
     options: [for (final option in poll.options) option.text ?? ''],
     minVotes: poll.minVotes,
+    celebrate: celebrate,
   );
 }
 

@@ -10,6 +10,7 @@ import 'package:yakku/presentation/screens/ask_back/ask_back_chat_widgets.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_format.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_inbox_controller.dart';
 import 'package:yakku/presentation/screens/profile/my_cards_screen.dart';
+import 'package:yakku/presentation/widgets/yakku_screen_header.dart';
 
 /// Which slice of the inbox the segmented control shows.
 enum _AskBackTab { all, yourTurn, waiting, ended }
@@ -74,37 +75,9 @@ class _AskBackListScreenState extends State<AskBackListScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IconButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-              tooltip: 'Back',
-              icon: const FaIcon(
-                FontAwesomeIcons.chevronLeft,
-                size: 16,
-                color: YakkuPalette.Ink,
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 6),
-              child: Text(
-                'My ask backs',
-                style: TextStyle(
-                  color: YakkuPalette.Ink,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -1,
-                ),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 14),
-              child: Text(
-                'Chats about a reason. 1 question \u2192 1 reply.',
-                style: TextStyle(
-                  color: YakkuPalette.textSecondary,
-                  fontSize: 13,
-                  height: 1.35,
-                ),
-              ),
+            const YakkuScreenHeader(
+              title: 'My ask backs',
+              subtitle: 'Chats about a reason. 1 question \u2192 1 reply.',
             ),
             Expanded(
               child: ListenableBuilder(

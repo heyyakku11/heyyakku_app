@@ -79,12 +79,14 @@ class RazorpayCheckoutOptions {
       'description': description,
       'order_id': razorpayOrderId.trim(),
       'theme': <String, dynamic>{'color': themeColor},
-      // Let Razorpay show all methods enabled on the Key / account.
+      // UPI only: every other payment method is explicitly disabled.
       'method': <String, dynamic>{
-        'netbanking': true,
-        'card': true,
+        'netbanking': false,
+        'card': false,
         'upi': true,
-        'wallet': true,
+        'wallet': false,
+        'emi': false,
+        'paylater': false,
       },
       'retry': <String, dynamic>{'enabled': true, 'max_count': 1},
       if (notes.isNotEmpty) 'notes': notes,

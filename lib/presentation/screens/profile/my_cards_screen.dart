@@ -12,6 +12,7 @@ import 'package:yakku/presentation/screens/profile/widgets/my_cards_empty_state.
 import 'package:yakku/presentation/widgets/app_alert.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/presentation/widgets/skeleton.dart';
+import 'package:yakku/presentation/widgets/yakku_screen_header.dart';
 
 enum _Tab { all, live, closed }
 
@@ -317,27 +318,7 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IconButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-              tooltip: 'Back',
-              icon: const FaIcon(
-                FontAwesomeIcons.chevronLeft,
-                size: 16,
-                color: YakkuPalette.Ink,
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 14),
-              child: Text(
-                'My cards',
-                style: TextStyle(
-                  color: YakkuPalette.Ink,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -1,
-                ),
-              ),
-            ),
+            const YakkuScreenHeader(title: 'My cards'),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 20),

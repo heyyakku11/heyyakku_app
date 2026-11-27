@@ -341,7 +341,7 @@ class _FriendsAddOption extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Friends add their own',
+              'They add their own',
               style: TextStyle(
                 color: muted,
                 fontSize: 12,

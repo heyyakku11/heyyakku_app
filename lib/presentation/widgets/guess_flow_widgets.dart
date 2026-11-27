@@ -560,7 +560,7 @@ class GuessLockedSlot extends StatelessWidget {
             const SizedBox(width: 12),
             const Expanded(
               child: Text(
-                'Friends add their own',
+                'They add their own',
                 style: TextStyle(
                   color: YakkuPalette.Raspberry,
                   fontSize: 15,

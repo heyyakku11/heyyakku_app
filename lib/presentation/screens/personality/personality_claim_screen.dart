@@ -117,6 +117,8 @@ class _PersonalityClaimScreenState extends State<PersonalityClaimScreen>
   Future<void> _askNow() async {
     if (_submitting || !_complete) return;
 
+    // True only when this tap created the card; reopening share stays quiet.
+    var justClaimed = false;
     if (!_claimed) {
       setState(() => _submitting = true);
       try {
@@ -137,18 +139,20 @@ class _PersonalityClaimScreenState extends State<PersonalityClaimScreen>
         AppToast.show(_errorMessage(error));
         return;
       }
+      justClaimed = true;
       if (!mounted) return;
       setState(() => _submitting = false);
     }
 
-    await _share();
+    await _share(celebrate: justClaimed);
   }
 
   /// Step 2: the share screen with the card preview and destinations.
-  Future<void> _share() async {
+  Future<void> _share({bool celebrate = false}) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => PersonalityShareScreen(
+          celebrate: celebrate,
           shareCode: _shareCode,
           minVotes: widget.card.requiredVotes,
           traits: [for (final trait in _traits) trait.name],
