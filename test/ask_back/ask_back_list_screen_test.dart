@@ -120,32 +120,33 @@ void main() {
     expect(find.textContaining('ACTIVE'), findsNothing);
   });
 
-  testWidgets('blocked chats tag Block when I blocked and Blocked when they did', (
-    tester,
-  ) async {
-    await open(tester, [
-      item(
-        id: '1',
-        status: AskBackStatus.blocked,
-        turn: AskBackTurn.done,
-        canUnblock: true,
-        title: 'Question',
-        preview: 'I blocked them',
-      ),
-      item(
-        id: '2',
-        status: AskBackStatus.blocked,
-        turn: AskBackTurn.done,
-        canUnblock: false,
-        title: 'Trust Check',
-        preview: 'They blocked me',
-      ),
-    ]);
+  testWidgets(
+    'blocked chats tag Block when I blocked and Blocked when they did',
+    (tester) async {
+      await open(tester, [
+        item(
+          id: '1',
+          status: AskBackStatus.blocked,
+          turn: AskBackTurn.done,
+          canUnblock: true,
+          title: 'Question',
+          preview: 'I blocked them',
+        ),
+        item(
+          id: '2',
+          status: AskBackStatus.blocked,
+          turn: AskBackTurn.done,
+          canUnblock: false,
+          title: 'Trust Check',
+          preview: 'They blocked me',
+        ),
+      ]);
 
-    await tester.tap(find.textContaining('Ended'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Ended'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Block'), findsOneWidget);
-    expect(find.text('Blocked'), findsOneWidget);
-  });
+      expect(find.text('Block'), findsOneWidget);
+      expect(find.text('Blocked'), findsOneWidget);
+    },
+  );
 }

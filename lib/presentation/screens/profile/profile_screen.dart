@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yakku/core/router/app_routes.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
@@ -11,13 +10,18 @@ import 'package:yakku/data/models/plans/yakku_plan.dart';
 import 'package:yakku/data/models/user/user_profile_response.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/auth/open_sign_up.dart';
+import 'package:yakku/presentation/screens/create/create_screen.dart';
+import 'package:yakku/presentation/screens/personality/personality_navigation.dart';
 import 'package:yakku/presentation/screens/profile/draft_screen.dart';
 import 'package:yakku/presentation/screens/profile/my_cards_screen.dart';
 import 'package:yakku/presentation/screens/profile/saved_polls_screen.dart';
 import 'package:yakku/presentation/screens/profile/edit_profile_screen.dart';
 import 'package:yakku/presentation/screens/profile/settings_screen.dart';
 import 'package:yakku/presentation/screens/profile/widgets/profile_avatar.dart';
+import 'package:yakku/presentation/screens/profile/widgets/profile_personality_card.dart';
 import 'package:yakku/presentation/screens/profile/widgets/profile_plan_card.dart';
+import 'package:yakku/presentation/screens/profile/widgets/profile_stats_row.dart';
+import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/presentation/widgets/profile_option_tile.dart';
 import 'package:yakku/presentation/widgets/yakku_plans_sheet.dart';
 
@@ -122,9 +126,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return plansAboveCurrent(catalog: _plans, effectiveCode: effective);
   }
 
-  YakkuPlan? get _lovePlan {
+  /// Ask back messages each person gets on the current plan, from the catalog.
+  int? get _askBackLimit {
+    final code = _currentPlan?.code;
     for (final plan in _plans) {
-      if (plan.isLove) return plan;
+      if (plan.code == code) return plan.askBackMessageLimit;
     }
     return null;
   }
@@ -141,8 +147,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _onSeePlans({String? initialPlanCode}) async {
-    await showYakkuPlans(context, initialPlanCode: initialPlanCode);
+    await showYakkuPlans(
+      context,
+      initialPlanCode: initialPlanCode,
+      scenario: YakkuPlansScenario.general,
+    );
     if (mounted) await _loadProfile();
+  }
+
+  Future<void> _setCommunitySharing(bool value) async {
+    final saved = await AppScope.of(
+      context,
+    ).personalityCards.setCommunitySharing(value);
+    if (!saved && mounted) {
+      AppToast.show('Could not update community sharing. Try again.');
+    }
   }
 
   Future<void> _openWhenLoggedIn(Widget screen) async {
@@ -166,12 +185,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final askBackInbox = AppScope.of(context).askBackInbox;
     final plans = AppScope.of(context).plans;
     final profile = AppScope.of(context).profile;
+    final personality = AppScope.of(context).personalityCards;
     final theme = Theme.of(context);
 
     return Scaffold(
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: Listenable.merge([auth, drafts, askBackInbox, plans, profile]),
+          listenable: Listenable.merge([
+            auth,
+            drafts,
+            askBackInbox,
+            plans,
+            profile,
+            personality,
+          ]),
           builder: (context, _) {
             final loggedIn = auth.isLoggedIn;
             final displayName = profile.name ?? _nonEmpty(auth.displayName);
@@ -229,40 +256,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                     ),
-                    // if (phoneNumber != null) ...[
-                    //   const SizedBox(height: 4),
-                    //   Text(
-                    //     phoneNumber,
-                    //     textAlign: TextAlign.center,
-                    //     style: TextStyle(
-                    //       fontSize: 14,
-                    //       color: theme.colorScheme.onSurfaceVariant,
-                    //     ),
-                    //   ),
-                    // ],
+                    if (personality.card?.isCompleted ?? false) ...[
+                      const SizedBox(height: 14),
+                      ProfilePersonalityCard(
+                        card: personality.card!,
+                        traitCount: personality.traits.length,
+                        topTraits: personality.topTraits,
+                        showInCommunity: personality.card!.shareToCommunity,
+                        onAskNow: () {},
+                        onFullResult: () =>
+                            openPersonalityResult(context, personality.card!),
+                        onShowInCommunityChanged: _setCommunitySharing,
+                      ),
+                    ],
                     if (_showPlanCard) ...[
                       const SizedBox(height: 14),
                       ProfilePlanCard(
                         currentPlan: _currentPlan,
                         upgradePlans: _upgradePlans,
-                        lovePlan: _lovePlan,
+                        askBackLimit: _askBackLimit,
                         onSeePlans: () => _onSeePlans(),
-                        onKeepLove: () =>
-                            _onSeePlans(initialPlanCode: YakkuPlan.loveCode),
+                        onAskNew: () => showCreatePollSheet(context),
                         onGetLove: () =>
                             _onSeePlans(initialPlanCode: YakkuPlan.loveCode),
                       ),
                     ],
+                    const SizedBox(height: 16),
+                    ProfileStatsRow(
+                      cardsAsked: profile.cardsMade,
+                      votesCast: profile.votesCast,
+                    ),
                   ],
                   const SizedBox(height: 16),
                   Material(
                     color: theme.cardTheme.color ?? YakkuPalette.white,
-                    borderRadius: BorderRadius.circular(22),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      side: const BorderSide(color: YakkuPalette.hairline),
+                    ),
                     clipBehavior: Clip.antiAlias,
                     child: Column(
                       children: [
                         ProfileOptionTile(
-                          icon: FontAwesomeIcons.clone,
+                          icon: Icons.content_copy_outlined,
                           label: 'My cards',
                           badgeCount: profile.cardsMade,
                           showDivider: true,
@@ -270,7 +306,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         if (drafts.drafts.isNotEmpty)
                           ProfileOptionTile(
-                            icon: FontAwesomeIcons.fileLines,
+                            icon: Icons.description_outlined,
                             label: 'Drafts',
                             badgeCount: drafts.drafts.length,
                             showDivider: true,
@@ -283,7 +319,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             },
                           ),
                         ProfileOptionTile(
-                          icon: FontAwesomeIcons.arrowRotateLeft,
+                          icon: Icons.undo,
                           label: 'My ask backs',
                           badgeCount: askBackInbox.yourTurnCount,
                           highlightBadge: true,
@@ -298,14 +334,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           },
                         ),
                         ProfileOptionTile(
-                          icon: FontAwesomeIcons.bookmark,
+                          icon: Icons.bookmark_border,
                           label: 'Saved questions',
                           showDivider: true,
                           onTap: () =>
                               _openWhenLoggedIn(const SavedPollsScreen()),
                         ),
                         ProfileOptionTile(
-                          icon:FontAwesomeIcons.gear,
+                          icon: Icons.settings_outlined,
                           label: 'Settings',
                           onTap: () =>
                               _openWhenLoggedIn(const SettingsScreen()),

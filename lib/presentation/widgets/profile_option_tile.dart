@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 
 class ProfileOptionTile extends StatelessWidget {
@@ -16,7 +15,7 @@ class ProfileOptionTile extends StatelessWidget {
     this.highlightBadge = false,
   });
 
-  final FaIconData icon;
+  final IconData icon;
   final String label;
   final VoidCallback? onTap;
   final Color? iconColor;
@@ -35,11 +34,9 @@ class ProfileOptionTile extends StatelessWidget {
     vertical: 16,
   );
 
-  /// Lines up the divider with the label, past the icon and the gap.
-  static const double dividerIndent = 16 + iconSize + _gap;
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
       children: [
         InkWell(
@@ -51,7 +48,11 @@ class ProfileOptionTile extends StatelessWidget {
                 SizedBox(
                   width: iconSize,
                   child: Center(
-                    child: FaIcon(icon, size: 18, color: iconColor),
+                    child: Icon(
+                      icon,
+                      size: 20,
+                      color: iconColor ?? theme.colorScheme.onSurface,
+                    ),
                   ),
                 ),
                 const SizedBox(width: _gap),
@@ -59,7 +60,7 @@ class ProfileOptionTile extends StatelessWidget {
                   child: Text(
                     label,
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -71,17 +72,24 @@ class ProfileOptionTile extends StatelessWidget {
                 if (trailing != null)
                   trailing!
                 else if (showChevron)
-                  FaIcon(
-                    FontAwesomeIcons.chevronRight,
-                    size: 14,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  Icon(
+                    Icons.chevron_right,
+                    size: 20,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
               ],
             ),
           ),
         ),
         if (showDivider)
-          const Divider(height: 1, thickness: 1, indent: dividerIndent),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Divider(
+              height: 1,
+              thickness: 1,
+              color: YakkuPalette.hairline,
+            ),
+          ),
       ],
     );
   }
@@ -100,15 +108,17 @@ class _CountBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: highlighted ? YakkuPalette.primary : YakkuPalette.chipSand,
+        color: highlighted ? YakkuPalette.primary : YakkuPalette.pinkMist,
         borderRadius: const BorderRadius.all(Radius.circular(999)),
       ),
       child: Text(
         '$count',
         style: TextStyle(
-          color: highlighted ? YakkuPalette.white : YakkuPalette.textPrimary,
+          color: highlighted
+              ? YakkuPalette.white
+              : YakkuPalette.textPrimary.withValues(alpha: 0.75),
           fontSize: 12,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

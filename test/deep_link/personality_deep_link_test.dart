@@ -130,6 +130,9 @@ class _FakePrefs extends Fake implements UserPreferences {
   Future<void> setDisplayName(String displayName) async {}
 
   @override
+  Future<void> clearProfileIdentity() async {}
+
+  @override
   Future<void> setIsUserLogged(bool value) async {}
 
   @override
@@ -163,10 +166,7 @@ class _FakeAuthRemote extends Fake implements AuthRemoteDataSource {
   @override
   Future<VerifyOtpData> verifyOtp(VerifyOtpRequestModel request) async {
     return const VerifyOtpData(
-      purpose: 'Login',
-      accountRestored: false,
-      anonymousName: 'QuietFox',
-      currentPlanCode: 'free',
+      isNewUser: false,
       auth: TokenResponse(accessToken: 'a', refreshToken: 'r'),
     );
   }
@@ -286,17 +286,20 @@ class _FakeCheckRemote extends Fake implements CheckRemoteDataSource {
 
 void main() {
   group('personality links in PollDeepLink', () {
-    test('shareCodeFromUrl accepts the canonical query URL and keeps the case', () {
-      expect(
-        PollDeepLink.personalityShareCodeFromUrl(
-          Uri.parse(
-            'https://heyyakku-web.vercel.app/personality?share_code=$_code&x=1#y',
+    test(
+      'shareCodeFromUrl accepts the canonical query URL and keeps the case',
+      () {
+        expect(
+          PollDeepLink.personalityShareCodeFromUrl(
+            Uri.parse(
+              'https://heyyakku-web.vercel.app/personality?share_code=$_code&x=1#y',
+            ),
+            webBaseUrl: _web,
           ),
-          webBaseUrl: _web,
-        ),
-        _code,
-      );
-    });
+          _code,
+        );
+      },
+    );
 
     test('shareCodeFromUrl still accepts the legacy path URL', () {
       expect(

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:yakku/core/constants/api_constants.dart';
@@ -23,10 +22,14 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   /// "Let people I answer ask me back": an account setting kept on the server,
-  /// independent of the device's push switch below.
+  /// independent of the device's push switch.
   bool _allowAskBack = true;
   bool _askBackReady = false;
   bool _askBackUpdating = false;
+
+  /// Account permission "WhatsApp messages" (on by default).
+  bool _whatsApp = true;
+  bool _whatsAppUpdating = false;
 
   /// Whether push is switched on for THIS device (the server's per-installation
   /// `isPushAllowed`; off until this device has been granted the permission).
@@ -53,21 +56,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// time) is the server asked, and its answer is saved for next time.
   Future<void> _loadAskBack() async {
     try {
-      final saved = await _localSettings.readAllowAskBack();
+      final savedAskBack = await _localSettings.readAllowAskBack();
+      final savedWhatsApp = await _localSettings.readWhatsApp();
       if (!mounted) return;
-      if (saved != null) {
+      if (savedAskBack != null && savedWhatsApp != null) {
         setState(() {
-          _allowAskBack = saved;
+          _allowAskBack = savedAskBack;
+          _whatsApp = savedWhatsApp;
           _askBackReady = true;
         });
         return;
       }
 
-      final settings = await AppScope.of(context).userRemote.getSettings();
-      await _localSettings.saveAllowAskBack(settings.allowAskBack);
+      final permissions = await AppScope.of(
+        context,
+      ).userRemote.getPermissions();
+      await _localSettings.savePermissions(permissions);
       if (!mounted) return;
       setState(() {
-        _allowAskBack = settings.allowAskBack;
+        _allowAskBack = permissions.allowAskBack;
+        _whatsApp = permissions.whatsApp;
         _askBackReady = true;
       });
     } catch (error) {
@@ -85,13 +93,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _askBackUpdating = true;
     });
     try {
-      final settings = await AppScope.of(
+      final permissions = await AppScope.of(
         context,
-      ).userRemote.updateSettings(allowAskBack: value);
-      await _localSettings.saveAllowAskBack(settings.allowAskBack);
+      ).userRemote.updatePermissions(allowAskBack: value);
+      await _localSettings.saveAllowAskBack(permissions.allowAskBack);
       if (!mounted) return;
       setState(() {
-        _allowAskBack = settings.allowAskBack;
+        _allowAskBack = permissions.allowAskBack;
         _askBackUpdating = false;
       });
     } catch (error) {
@@ -99,6 +107,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() {
         _allowAskBack = previous;
         _askBackUpdating = false;
+      });
+      _showError(error, fallback: 'Could not update your setting');
+    }
+  }
+
+  Future<void> _setWhatsApp(bool value) async {
+    if (_whatsAppUpdating) return;
+    final previous = _whatsApp;
+    setState(() {
+      _whatsApp = value;
+      _whatsAppUpdating = true;
+    });
+    try {
+      final permissions = await AppScope.of(
+        context,
+      ).userRemote.updatePermissions(whatsApp: value);
+      await _localSettings.saveWhatsApp(permissions.whatsApp);
+      if (!mounted) return;
+      setState(() {
+        _whatsApp = permissions.whatsApp;
+        _whatsAppUpdating = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _whatsApp = previous;
+        _whatsAppUpdating = false;
       });
       _showError(error, fallback: 'Could not update your setting');
     }
@@ -173,6 +208,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         context,
       ).deviceRegistration.setPushAllowed(value);
       await _localSettings.savePushAllowed(updated.isPushAllowed);
+      // Keep the account's pushNotification permission in step with the
+      // device switch. The device change already succeeded, so a failure
+      // here is not shown to the user.
+      try {
+        if (!mounted) return;
+        await AppScope.of(context).userRemote.updatePermissions(
+          pushNotification: updated.isPushAllowed,
+        );
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _pushAllowed = updated.isPushAllowed;
@@ -270,7 +314,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _SettingsCard(
                       children: [
                         _SettingsRow(
-                          icon: FontAwesomeIcons.arrowRotateLeft,
+                          icon: Icons.notifications_none_rounded,
+                          title: 'Push notifications',
+                          trailing: Switch(
+                            value: _pushAllowed,
+                            onChanged: _pushReady && !_pushUpdating
+                                ? _setPushAllowed
+                                : null,
+                          ),
+                        ),
+                        _SettingsRow(
+                          icon: Icons.undo,
                           title: 'Let people I answer ask me back',
                           subtitle: 'You stay anonymous',
                           trailing: Switch(
@@ -281,17 +335,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ),
                         _SettingsRow(
-                          icon: FontAwesomeIcons.bell,
-                          title: 'Notifications',
+                          icon: Icons.chat_outlined,
+                          title: 'WhatsApp messages',
                           trailing: Switch(
-                            value: _pushAllowed,
-                            onChanged: _pushReady && !_pushUpdating
-                                ? _setPushAllowed
+                            value: _whatsApp,
+                            onChanged: _askBackReady && !_whatsAppUpdating
+                                ? _setWhatsApp
                                 : null,
                           ),
                         ),
                         _SettingsRow(
-                          icon: FontAwesomeIcons.ban,
+                          icon: Icons.block_rounded,
                           title: 'Blocked people',
                           subtitle: 'Unblock people you blocked from Ask Back',
                           onTap: _openBlockedPeople,
@@ -304,7 +358,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _SettingsCard(
                       children: [
                         _SettingsRow(
-                          icon: FontAwesomeIcons.receipt,
+                          icon: Icons.receipt_long_outlined,
                           title: 'Payment history',
                           subtitle: 'Past purchases and payment status',
                           onTap: _openPayments,
@@ -317,25 +371,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _SettingsCard(
                       children: [
                         _SettingsRow(
-                          icon: FontAwesomeIcons.shieldHalved,
+                          icon: Icons.shield_outlined,
                           title: 'Privacy policy',
                           onTap: _openPolicy,
                           showChevron: true,
                         ),
                         _SettingsRow(
-                          icon: FontAwesomeIcons.circleInfo,
+                          icon: Icons.info_outline_rounded,
                           title: 'Terms',
                           onTap: _openPolicy,
                           showChevron: true,
                         ),
                         _SettingsRow(
-                          icon: FontAwesomeIcons.comment,
-                          title: 'Email to',
+                          icon: Icons.chat_bubble_outline_rounded,
+                          title: 'Contact us',
                           onTap: () => _emailSupport('Hello Yakku'),
                           showChevron: true,
                         ),
                         _SettingsRow(
-                          icon: FontAwesomeIcons.flag,
+                          icon: Icons.flag_outlined,
                           title: 'Report a problem',
                           onTap: () => _emailSupport('Problem report'),
                           showChevron: true,
@@ -346,15 +400,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _SettingsCard(
                       children: [
                         _SettingsRow(
-                          icon: FontAwesomeIcons.chevronLeft,
+                          icon: Icons.logout_rounded,
                           title: 'Log out',
                           onTap: _logOut,
-                          showChevron: true,
                         ),
                         _SettingsRow(
-                          icon: FontAwesomeIcons.trashCan,
+                          icon: Icons.delete_outline_rounded,
                           title: 'Delete account',
-                          color: YakkuPalette.primary,
+                          color: YakkuPalette.error,
                           onTap: _openDeleteAccount,
                         ),
                       ],
@@ -427,11 +480,13 @@ class _SettingsCard extends StatelessWidget {
       items.add(children[i]);
       if (i < children.length - 1) {
         items.add(
-          const Divider(
-            height: 1,
-            thickness: 1,
-            indent: 52,
-            color: YakkuPalette.roseBorder,
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Divider(
+              height: 1,
+              thickness: 1,
+              color: YakkuPalette.hairline,
+            ),
           ),
         );
       }
@@ -439,8 +494,8 @@ class _SettingsCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: YakkuPalette.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: YakkuPalette.roseBorder),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: YakkuPalette.hairline),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(children: items),
@@ -459,7 +514,7 @@ class _SettingsRow extends StatelessWidget {
     this.color = YakkuPalette.Ink,
   });
 
-  final FaIconData icon;
+  final IconData icon;
   final String title;
   final String? subtitle;
 
@@ -479,7 +534,7 @@ class _SettingsRow extends StatelessWidget {
           children: [
             SizedBox(
               width: 22,
-              child: Center(child: FaIcon(icon, size: 18, color: color)),
+              child: Center(child: Icon(icon, size: 20, color: color)),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -492,7 +547,7 @@ class _SettingsRow extends StatelessWidget {
                       color: color,
                       fontSize: 15,
                       height: 1.25,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   if (subtitle != null) ...[
@@ -510,9 +565,9 @@ class _SettingsRow extends StatelessWidget {
             ),
             if (trailing != null) ...[const SizedBox(width: 10), trailing!],
             if (showChevron)
-              const FaIcon(
-                FontAwesomeIcons.chevronRight,
-                size: 13,
+              const Icon(
+                Icons.chevron_right,
+                size: 20,
                 color: YakkuPalette.textSecondary,
               ),
           ],

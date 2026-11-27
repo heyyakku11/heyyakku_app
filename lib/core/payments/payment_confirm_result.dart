@@ -31,13 +31,12 @@ class PaymentConfirmFulfilled extends PaymentConfirmResult {
     );
   }
 
-  factory PaymentConfirmFulfilled.fromStatus(PaymentOrderStatus status) {
+  factory PaymentConfirmFulfilled.fromHistory(PaymentHistoryItem order) {
     return PaymentConfirmFulfilled(
-      orderId: status.orderId,
-      purchaseType: status.purchaseType,
-      planCode: status.planCode,
-      contentType: status.contentType,
-      contentId: status.contentId,
+      orderId: order.orderId,
+      purchaseType: order.purchaseType,
+      contentType: order.contentType,
+      contentId: order.contentId,
     );
   }
 

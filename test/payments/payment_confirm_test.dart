@@ -14,7 +14,7 @@ class _FakePayments implements PaymentRemoteDataSource {
   VerifyPaymentRequest? lastVerify;
   Object? verifyError;
   VerifyPaymentResponse? verifyResponse;
-  final List<PaymentOrderStatus> statusQueue = [];
+  final List<PaymentHistoryItem> statusQueue = [];
   int getOrderCount = 0;
   int createCount = 0;
 
@@ -41,20 +41,16 @@ class _FakePayments implements PaymentRemoteDataSource {
   }
 
   @override
-  Future<PaymentOrderStatus> getOrder(String orderId) async {
+  Future<PaymentHistoryItem?> findOrderInHistory(String orderId) async {
     getOrderCount += 1;
     if (statusQueue.isEmpty) {
-      return PaymentOrderStatus(
+      return PaymentHistoryItem(
         orderId: orderId,
         status: PaymentOrderStatuses.pending,
-        purchaseType: PaymentPurchaseTypes.userPlan,
-        planCode: 'yakku_lite',
         planName: 'Yakku Lite',
         amountInPaise: 9900,
         currency: 'INR',
         createdAt: DateTime.utc(2026, 11, 19),
-        updatedAt: DateTime.utc(2026, 11, 19),
-        expiresAt: DateTime.utc(2026, 11, 20),
       );
     }
     return statusQueue.removeAt(0);
@@ -77,21 +73,14 @@ class _FakeGateway implements RazorpayGateway {
   void clear() {}
 }
 
-PaymentOrderStatus _status({
-  required String status,
-  String orderId = 'ord-1',
-}) {
-  return PaymentOrderStatus(
+PaymentHistoryItem _status({required String status, String orderId = 'ord-1'}) {
+  return PaymentHistoryItem(
     orderId: orderId,
     status: status,
-    purchaseType: PaymentPurchaseTypes.userPlan,
-    planCode: 'yakku_lite',
     planName: 'Yakku Lite',
     amountInPaise: 9900,
     currency: 'INR',
     createdAt: DateTime.utc(2026, 11, 19),
-    updatedAt: DateTime.utc(2026, 11, 19),
-    expiresAt: DateTime.utc(2026, 11, 20),
   );
 }
 
@@ -216,44 +205,50 @@ void main() {
     expect(payments.getOrderCount, 0);
   });
 
-  test('network timeout after checkout keeps pending and does not grant',
-      () async {
-    payments.verifyError = const ApiException(
-      kind: ApiErrorKind.timeout,
-      message: 'timed out',
-    );
+  test(
+    'network timeout after checkout keeps pending and does not grant',
+    () async {
+      payments.verifyError = const ApiException(
+        kind: ApiErrorKind.timeout,
+        message: 'timed out',
+      );
 
-    final result = await flow.confirmCheckoutSuccess(_success);
-    expect(result, isA<PaymentConfirmPending>());
-    expect(payments.createCount, 0);
-    final saved = await pending.read();
-    expect(saved, isNotNull);
-    expect(saved!.hasVerifyPayload, isTrue);
-  });
+      final result = await flow.confirmCheckoutSuccess(_success);
+      expect(result, isA<PaymentConfirmPending>());
+      expect(payments.createCount, 0);
+      final saved = await pending.read();
+      expect(saved, isNotNull);
+      expect(saved!.hasVerifyPayload, isTrue);
+    },
+  );
 
-  test('app-restart reconcile retries verify without creating a new order',
-      () async {
-    await pending.save(
-      (await pending.read())!.copyWith(
-        razorpayPaymentId: 'pay_1',
-        razorpaySignature: 'sig_1',
-      ),
-    );
+  test(
+    'app-restart reconcile retries verify without creating a new order',
+    () async {
+      await pending.save(
+        (await pending.read())!.copyWith(
+          razorpayPaymentId: 'pay_1',
+          razorpaySignature: 'sig_1',
+        ),
+      );
 
-    final result = await flow.reconcilePendingPayment();
-    expect(result, isA<PaymentConfirmFulfilled>());
-    expect(payments.createCount, 0);
-    expect(payments.lastVerify!.razorpayPaymentId, 'pay_1');
-    expect(await pending.read(), isNull);
-  });
+      final result = await flow.reconcilePendingPayment();
+      expect(result, isA<PaymentConfirmFulfilled>());
+      expect(payments.createCount, 0);
+      expect(payments.lastVerify!.razorpayPaymentId, 'pay_1');
+      expect(await pending.read(), isNull);
+    },
+  );
 
-  test('refreshOrderStatus can settle a pending order without new payment',
-      () async {
-    payments.statusQueue.add(_status(status: PaymentOrderStatuses.paid));
-    final result = await flow.refreshOrderStatus('ord-1');
-    expect(result, isA<PaymentConfirmFulfilled>());
-    expect(await pending.read(), isNull);
-  });
+  test(
+    'refreshOrderStatus can settle a pending order without new payment',
+    () async {
+      payments.statusQueue.add(_status(status: PaymentOrderStatuses.paid));
+      final result = await flow.refreshOrderStatus('ord-1');
+      expect(result, isA<PaymentConfirmFulfilled>());
+      expect(await pending.read(), isNull);
+    },
+  );
 
   test('reconcilePendingPayment retries verify when payload exists', () async {
     await pending.save(

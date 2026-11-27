@@ -137,14 +137,17 @@ class _CardShareScreenState extends State<CardShareScreen> {
                   if (widget.title != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(
-                        widget.title!,
-                        textAlign: TextAlign.left,
-                        style: const TextStyle(
-                          color: YakkuPalette.Ink,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.8,
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Text(
+                          widget.title!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: YakkuPalette.Ink,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.8,
+                          ),
                         ),
                       ),
                     ),

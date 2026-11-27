@@ -12,45 +12,46 @@ import 'package:yakku/presentation/screens/option_results_detail_screen.dart';
 import '../ask_back/ask_back_controllers_test.dart'
     show FakeRealtime, FakeRemote;
 import '../helpers/app_scope_fakes.dart';
+
 PollReason reason(String id, String text, {bool hidden = false}) =>
     PollReason(id: id, text: text, canAskBack: true, isHidden: hidden);
 
 List<YakkuPlan> _sampleCatalog() => const [
-      YakkuPlan(
-        id: 'free',
-        code: YakkuPlan.freeCode,
-        name: 'Free',
-        priceMinor: 0,
-        currency: 'INR',
-      ),
-      YakkuPlan(
-        id: 'card',
-        code: YakkuPlan.thisCardCode,
-        name: 'This card',
-        priceMinor: 4900,
-        currency: 'INR',
-        unlockTickets: 1,
-        askBackMessageLimit: 1,
-      ),
-      YakkuPlan(
-        id: 'lite',
-        code: YakkuPlan.liteCode,
-        name: 'Yakku Lite',
-        priceMinor: 9900,
-        currency: 'INR',
-        durationDays: 7,
-        unlockTickets: 3,
-        askBackMessageLimit: 3,
-      ),
-      YakkuPlan(
-        id: 'love',
-        code: YakkuPlan.loveCode,
-        name: 'Yakku Love',
-        priceMinor: 29900,
-        currency: 'INR',
-        durationDays: 30,
-      ),
-    ];
+  YakkuPlan(
+    id: 'free',
+    code: YakkuPlan.freeCode,
+    name: 'Free',
+    priceMinor: 0,
+    currency: 'INR',
+  ),
+  YakkuPlan(
+    id: 'card',
+    code: YakkuPlan.thisCardCode,
+    name: 'This card',
+    priceMinor: 4900,
+    currency: 'INR',
+    unlockTickets: 1,
+    askBackMessageLimit: 1,
+  ),
+  YakkuPlan(
+    id: 'lite',
+    code: YakkuPlan.liteCode,
+    name: 'Yakku Lite',
+    priceMinor: 9900,
+    currency: 'INR',
+    durationDays: 7,
+    unlockTickets: 3,
+    askBackMessageLimit: 3,
+  ),
+  YakkuPlan(
+    id: 'love',
+    code: YakkuPlan.loveCode,
+    name: 'Yakku Love',
+    priceMinor: 29900,
+    currency: 'INR',
+    durationDays: 30,
+  ),
+];
 
 class _PlansUserRemote extends Fake implements UserRemoteDataSource {
   _PlansUserRemote({required this.plans});
@@ -90,8 +91,7 @@ Future<void> openReasons(
   tester.view.physicalSize = const Size(800, 1800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final remote = FakeRemote([])
-    ..access = cardAccess ?? access(revealed: false);
+  final remote = FakeRemote([])..access = cardAccess ?? access(revealed: false);
   final realtime = FakeRealtime();
   await tester.pumpWidget(
     testAppScope(
@@ -205,15 +205,21 @@ void main() {
       await tester.tap(find.text('2 more reasons \u00B7 Unlock now'));
       await tester.pumpAndSettle();
 
-      expect(find.text('See what they really think'), findsOneWidget);
+      expect(find.text('See every reason'), findsOneWidget);
+      expect(find.text('2 more reasons are waiting.'), findsOneWidget);
       expect(find.text('This card'), findsWidgets);
       expect(find.text('\u20B949'), findsOneWidget);
       expect(find.text('\u20B999'), findsOneWidget);
       expect(find.text('\u20B9299'), findsOneWidget);
-      expect(find.text('Popular'), findsOneWidget);
+      expect(find.text('Save 33%'), findsOneWidget);
       // Yakku Lite is picked first.
       expect(find.text('Get Yakku Lite \u00B7 \u20B999'), findsOneWidget);
-      expect(find.text("One-time payment. Doesn't renew."), findsOneWidget);
+      expect(
+        find.text(
+          "One-time UPI payment \u00B7 Doesn't renew \u00B7 Always anonymous",
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the buy button follows the plan picked', (tester) async {
@@ -242,7 +248,7 @@ void main() {
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
 
-      expect(find.text('See what they really think'), findsNothing);
+      expect(find.text('See every reason'), findsNothing);
       expect(find.text('2 more reasons \u00B7 Unlock now'), findsOneWidget);
     });
   });
@@ -251,15 +257,11 @@ void main() {
     testWidgets('every reason is readable, with Ask back, and no button', (
       tester,
     ) async {
-      await openReasons(
-        tester,
-        [
-          reason('1', 'First reason'),
-          reason('2', 'Second reason'),
-          reason('3', 'Third reason'),
-        ],
-        cardAccess: access(revealed: true, unlocked: true),
-      );
+      await openReasons(tester, [
+        reason('1', 'First reason'),
+        reason('2', 'Second reason'),
+        reason('3', 'Third reason'),
+      ], cardAccess: access(revealed: true, unlocked: true));
 
       expect(find.text('First reason'), findsOneWidget);
       expect(find.text('Second reason'), findsOneWidget);
@@ -278,10 +280,7 @@ void main() {
       (tester) async {
         await openReasons(
           tester,
-          [
-            reason('1', 'Top reason'),
-            reason('2', 'Other reason'),
-          ],
+          [reason('1', 'Top reason'), reason('2', 'Other reason')],
           cardAccess: access(
             revealed: true,
             unlocked: false,
@@ -294,12 +293,15 @@ void main() {
           find.text('2 tickets left \u00B7 Unlock this card'),
           findsOneWidget,
         );
-        expect(find.byKey(const ValueKey('ticket-unlock-reasons')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('ticket-unlock-reasons')),
+          findsOneWidget,
+        );
 
         await tester.tap(find.byKey(const ValueKey('ticket-unlock-pill')));
         await tester.pumpAndSettle();
 
-        expect(find.text('See what they really think'), findsNothing);
+        expect(find.text('See every reason'), findsNothing);
         expect(find.textContaining('Unlock'), findsWidgets);
         expect(find.text('Not now'), findsOneWidget);
       },
@@ -326,7 +328,7 @@ void main() {
         await tester.tap(find.text('Show Yakku plans'));
         await tester.pumpAndSettle();
 
-        expect(find.text('See what they really think'), findsOneWidget);
+        expect(find.text('See every reason'), findsOneWidget);
         expect(find.text('This card'), findsNothing);
         expect(find.textContaining('Get Yakku Lite'), findsOneWidget);
       },

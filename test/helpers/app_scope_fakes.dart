@@ -101,7 +101,12 @@ Widget testAppScope({
 
 /// A [ProfileStore] kept in memory.
 class FakeProfileStore extends ChangeNotifier implements ProfileStore {
-  FakeProfileStore({this.name, this.cardsMade = 0, this.hasSaved = true});
+  FakeProfileStore({
+    this.name,
+    this.cardsMade = 0,
+    this.votesCast = 0,
+    this.hasSaved = true,
+  });
 
   @override
   String? name;
@@ -110,12 +115,16 @@ class FakeProfileStore extends ChangeNotifier implements ProfileStore {
   int cardsMade;
 
   @override
+  int votesCast;
+
+  @override
   bool hasSaved;
 
   @override
   Future<void> apply(UserProfileResponse me) async {
     name = me.profile.anonymousName;
     cardsMade = me.stats.cardsMade;
+    votesCast = me.stats.votesCast;
     hasSaved = true;
     notifyListeners();
   }
@@ -194,10 +203,7 @@ class _UserFake extends Fake implements UserRemoteDataSource {
   Future<UserProfileResponse> getMe() async {
     return UserProfileResponse(
       profile: const UserProfileDetails(anonymousName: 'Anon'),
-      account: const UserAccountDetails(
-        status: 'Active',
-        phoneNumber: '9999999999',
-      ),
+      account: const UserAccountDetails(),
       stats: const UserStatsDetails(
         cardsMade: 0,
         votesCast: 0,

@@ -23,6 +23,7 @@ class ResultsLockedView extends StatelessWidget {
     this.accentColor,
     this.ownerLabel,
     this.resultsReady = false,
+
     /// Confetti only from the ready push (`cardResultsReady`), not share links.
     this.showConfetti = false,
     this.totalVotes = 0,
@@ -30,7 +31,41 @@ class ResultsLockedView extends StatelessWidget {
     this.closesAt,
     this.closedAt,
     this.closed = false,
+    this.preview,
+    this.readySubtitle,
+    this.lockedHint,
+    this.headline,
+    this.showProgress = true,
+    this.busy = false,
+    this.actionLabel,
+    this.actionIcon,
+    this.onAction,
   });
+
+  /// A card type's own preview (for example the personality card). When null
+  /// the default skeleton [LockedCardPreview] is built from [question].
+  final Widget? preview;
+
+  /// Replaces the line under "Your results are ready!".
+  final String? readySubtitle;
+
+  /// Replaces the "Results show at N votes" explanation under the counter.
+  final String? lockedHint;
+
+  /// Replaces the "x of N votes" line, for a state that has no counter yet.
+  final String? headline;
+
+  /// False hides the segmented vote bar (a card that is not collecting yet).
+  final bool showProgress;
+
+  /// Disables the bottom button and shows a spinner on it.
+  final bool busy;
+
+  /// A custom bottom action (label, icon, handler) for a state that is neither
+  /// "View results" nor "Share again". Used while it is not [resultsReady].
+  final String? actionLabel;
+  final IconData? actionIcon;
+  final VoidCallback? onAction;
 
   final String question;
 
@@ -141,19 +176,24 @@ class ResultsLockedView extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                 ],
-                LockedCardPreview(
-                  question: question,
-                  category: tag,
-                  backgroundColor: cardColor,
-                  categoryColor: tagColor,
-                  questionColor: questionColor,
-                  barCount: options.isEmpty
-                      ? 3
-                      : options.length.clamp(1, 4),
-                ),
+                preview ??
+                    LockedCardPreview(
+                      question: question,
+                      category: tag,
+                      backgroundColor: cardColor,
+                      categoryColor: tagColor,
+                      questionColor: questionColor,
+                      barCount: options.isEmpty
+                          ? 3
+                          : options.length.clamp(1, 4),
+                    ),
                 const SizedBox(height: 28),
                 if (resultsReady)
-                  _ReadyPanel(votes: totalVotes, accent: accent)
+                  _ReadyPanel(
+                    votes: totalVotes,
+                    accent: accent,
+                    subtitle: readySubtitle,
+                  )
                 else
                   DecoratedBox(
                     decoration: BoxDecoration(
@@ -170,7 +210,7 @@ class ResultsLockedView extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                '$filled of $minVotes votes',
+                                headline ?? '$filled of $minVotes votes',
                                 style: const TextStyle(
                                   color: _ink,
                                   fontSize: 14,
@@ -205,28 +245,31 @@ class ResultsLockedView extends StatelessWidget {
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              for (var i = 0; i < minVotes; i++) ...[
-                                if (i > 0) const SizedBox(width: 6),
-                                Expanded(
-                                  child: Container(
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: i < filled
-                                          ? YakkuPalette.primary
-                                          : YakkuPalette.blushFill,
-                                      borderRadius: BorderRadius.circular(4),
+                          if (showProgress) ...[
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                for (var i = 0; i < minVotes; i++) ...[
+                                  if (i > 0) const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Container(
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                        color: i < filled
+                                            ? YakkuPalette.primary
+                                            : YakkuPalette.blushFill,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ],
-                            ],
-                          ),
+                            ),
+                          ],
                           const SizedBox(height: 14),
                           Text(
-                            'Results show at $minVotes votes. That keeps every friend anonymous.',
+                            lockedHint ??
+                                'Results show at $minVotes votes. That keeps every friend anonymous.',
                             style: const TextStyle(
                               color: _muted,
                               fontSize: 12.5,
@@ -243,46 +286,28 @@ class ResultsLockedView extends StatelessWidget {
           ),
         ),
         if (resultsReady && onViewResults != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
-            child: SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: FilledButton.icon(
-                onPressed: onViewResults,
-                style: FilledButton.styleFrom(
-                  backgroundColor: accent,
-                  foregroundColor: YakkuPalette.white,
-                  shape: const StadiumBorder(),
-                ),
-                icon: const Icon(Icons.bar_chart_rounded, size: 20),
-                label: const Text(
-                  'View results',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                ),
-              ),
-            ),
+          _BottomButton(
+            label: 'View results',
+            icon: Icons.bar_chart_rounded,
+            color: accent,
+            busy: busy,
+            onPressed: onViewResults,
+          )
+        else if (!resultsReady && actionLabel != null)
+          _BottomButton(
+            label: actionLabel!,
+            icon: actionIcon ?? Icons.arrow_forward_rounded,
+            color: YakkuPalette.primary,
+            busy: busy,
+            onPressed: onAction,
           )
         else if (onShareAgain != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
-            child: SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: FilledButton.icon(
-                onPressed: onShareAgain,
-                style: FilledButton.styleFrom(
-                  backgroundColor: YakkuPalette.primary,
-                  foregroundColor: YakkuPalette.white,
-                  shape: const StadiumBorder(),
-                ),
-                icon: const Icon(Icons.ios_share_rounded, size: 18),
-                label: const Text(
-                  'Share again',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                ),
-              ),
-            ),
+          _BottomButton(
+            label: 'Share again',
+            icon: Icons.ios_share_rounded,
+            color: YakkuPalette.primary,
+            busy: busy,
+            onPressed: onShareAgain,
           )
         else
           const SizedBox(height: 12),
@@ -311,13 +336,65 @@ class ResultsLockedView extends StatelessWidget {
   }
 }
 
+/// The full-width pill button at the bottom of the locked view.
+class _BottomButton extends StatelessWidget {
+  const _BottomButton({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color color;
+  final bool busy;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
+      child: SizedBox(
+        width: double.infinity,
+        height: 56,
+        child: FilledButton.icon(
+          onPressed: busy ? null : onPressed,
+          style: FilledButton.styleFrom(
+            backgroundColor: color,
+            disabledBackgroundColor: color.withValues(alpha: 0.45),
+            foregroundColor: YakkuPalette.white,
+            shape: const StadiumBorder(),
+          ),
+          icon: busy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: YakkuPalette.white,
+                  ),
+                )
+              : Icon(icon, size: 18),
+          label: Text(
+            busy ? 'Opening…' : label,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Replaces the vote progress when the results are ready: a bouncing party popper, the headline and how many
 /// friends answered.
 class _ReadyPanel extends StatelessWidget {
-  const _ReadyPanel({required this.votes, required this.accent});
+  const _ReadyPanel({required this.votes, required this.accent, this.subtitle});
 
   final int votes;
   final Color accent;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -370,9 +447,10 @@ class _ReadyPanel extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    votes > 0
-                        ? '$who. See what your circle really thinks.'
-                        : 'See what your circle really thinks.',
+                    subtitle ??
+                        (votes > 0
+                            ? '$who. See what your circle really thinks.'
+                            : 'See what your circle really thinks.'),
                     style: const TextStyle(
                       color: YakkuPalette.textSecondary,
                       fontSize: 12.5,
@@ -427,4 +505,3 @@ class _OwnerTag extends StatelessWidget {
     );
   }
 }
-

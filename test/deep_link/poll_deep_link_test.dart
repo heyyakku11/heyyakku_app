@@ -111,6 +111,9 @@ class _FakePrefs extends Fake implements UserPreferences {
   Future<void> setDisplayName(String displayName) async {}
 
   @override
+  Future<void> clearProfileIdentity() async {}
+
+  @override
   Future<void> setIsUserLogged(bool value) async {}
 
   @override
@@ -144,10 +147,7 @@ class _FakeAuthRemote extends Fake implements AuthRemoteDataSource {
   @override
   Future<VerifyOtpData> verifyOtp(VerifyOtpRequestModel request) async {
     return const VerifyOtpData(
-      purpose: 'Login',
-      accountRestored: false,
-      anonymousName: 'QuietFox',
-      currentPlanCode: 'free',
+      isNewUser: false,
       auth: TokenResponse(accessToken: 'a', refreshToken: 'r'),
     );
   }

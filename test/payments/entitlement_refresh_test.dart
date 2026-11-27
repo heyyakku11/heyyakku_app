@@ -39,11 +39,7 @@ class _UserRemote implements UserRemoteDataSource {
     if (error != null) throw error!;
     return UserProfileResponse(
       profile: const UserProfileDetails(anonymousName: 'Anon'),
-      account: UserAccountDetails(
-        status: 'Active',
-        phoneNumber: '9999999999',
-        currentPlan: plan,
-      ),
+      account: UserAccountDetails(currentPlan: plan),
       stats: const UserStatsDetails(
         cardsMade: 0,
         votesCast: 0,

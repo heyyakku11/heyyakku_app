@@ -160,7 +160,7 @@ void main() {
     await tester.tap(find.text('Ask back'));
     await tester.pumpAndSettle();
 
-    expect(find.text('See what they really think'), findsOneWidget);
+    expect(find.text('Talk to the person who sent this'), findsOneWidget);
     expect(find.textContaining('Get Yakku Lite'), findsOneWidget);
   });
 
@@ -199,7 +199,7 @@ void main() {
     await tester.tap(find.text('Ask back'));
     await tester.pumpAndSettle();
 
-    expect(find.text('See what they really think'), findsNothing);
+    expect(find.text('Talk to the person who sent this'), findsNothing);
     expect(find.textContaining('Unlock'), findsWidgets);
     expect(find.text('Not now'), findsOneWidget);
   });

@@ -18,8 +18,6 @@ abstract final class ApiRoutes {
   static const String paymentOrders = '/api/v1/payments/orders';
   static const String paymentVerify = '/api/v1/payments/verify';
   static const String paymentHistory = '/api/v1/payments/history';
-  static String paymentOrder(String orderId) => '$paymentOrders/$orderId';
-
   // Checks
   static const String checks = '/api/v1/checks';
   static const String makeCheck = '/api/v1/checks/make';
@@ -89,7 +87,9 @@ abstract final class ApiRoutes {
       '/api/v1/personality-cards/me/self-assessment';
   static const String personalityCommunitySharing =
       '/api/v1/personality-cards/me/community-sharing';
-  static const String mySettings = '/api/v1/users/me/settings';
+
+  /// `GET` / `PATCH`: allowAskBack, pushNotification, sms, whatsApp.
+  static const String userPermissions = '/api/v1/users/permissions';
 
   /// Asks to be notified when the community goes live.
   static const String communityNotifyMe = '/api/v1/community/notify-me';

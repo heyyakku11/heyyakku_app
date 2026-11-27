@@ -4,12 +4,15 @@ import 'package:yakku/data/models/payments/payment_models.dart';
 
 void main() {
   group('newPaymentIdempotencyKey', () {
-    test('returns a non-empty UUID-shaped key accepted by the backend pattern', () {
-      final key = newPaymentIdempotencyKey();
-      expect(key, isNotEmpty);
-      expect(key.length, lessThanOrEqualTo(128));
-      expect(RegExp(r'^[A-Za-z0-9._\-:/]+$').hasMatch(key), isTrue);
-    });
+    test(
+      'returns a non-empty UUID-shaped key accepted by the backend pattern',
+      () {
+        final key = newPaymentIdempotencyKey();
+        expect(key, isNotEmpty);
+        expect(key.length, lessThanOrEqualTo(128));
+        expect(RegExp(r'^[A-Za-z0-9._\-:/]+$').hasMatch(key), isTrue);
+      },
+    );
   });
 
   group('CreatePaymentOrderRequest', () {
@@ -18,10 +21,7 @@ void main() {
         planId: 'plan-lite',
         idempotencyKey: 'abc-123',
       ).toJson();
-      expect(json, {
-        'planId': 'plan-lite',
-        'idempotencyKey': 'abc-123',
-      });
+      expect(json, {'planId': 'plan-lite', 'idempotencyKey': 'abc-123'});
     });
 
     test('includes content fields for this_card', () {
@@ -78,13 +78,11 @@ void main() {
     });
   });
 
-  group('PaymentOrderStatus.fromJson', () {
-    test('parses attempts and terminal helpers', () {
-      final status = PaymentOrderStatus.fromJson({
+  group('PaymentHistoryItem.fromJson', () {
+    test('parses a card unlock row and derives helpers', () {
+      final item = PaymentHistoryItem.fromJson({
         'orderId': 'order-1',
         'status': 'Paid',
-        'purchaseType': 'CardUnlock',
-        'planCode': 'this_card',
         'planName': 'This card',
         'amountInPaise': 4900,
         'currency': 'INR',
@@ -92,30 +90,30 @@ void main() {
         'contentType': 'check',
         'contentId': 'check-1',
         'createdAt': '2026-11-19T10:00:00Z',
-        'updatedAt': '2026-11-19T10:05:00Z',
-        'paidAt': '2026-11-19T10:05:00Z',
-        'expiresAt': '2026-11-19T11:00:00Z',
-        'attempts': [
-          {
-            'attemptId': 'attempt-1',
-            'razorpayPaymentId': 'pay_1',
-            'status': 'Captured',
-            'razorpayStatus': 'captured',
-            'paymentMethod': 'upi',
-            'createdAt': '2026-11-19T10:01:00Z',
-            'capturedAt': '2026-11-19T10:05:00Z',
-          },
-        ],
       });
 
-      expect(status.isPaid, isTrue);
-      expect(status.isTerminal, isTrue);
-      expect(status.attempts, hasLength(1));
-      expect(status.attempts.first.paymentMethod, 'upi');
-      expect(status.contentType, 'check');
+      expect(item.isPaid, isTrue);
+      expect(item.isTerminal, isTrue);
+      expect(item.isCardUnlock, isTrue);
+      expect(item.purchaseType, PaymentPurchaseTypes.cardUnlock);
+      expect(item.contentType, 'check');
+    });
+
+    test('a plan row without card fields is a plan purchase', () {
+      final item = PaymentHistoryItem.fromJson({
+        'orderId': 'order-2',
+        'status': 'Pending',
+        'planName': 'Yakku Lite',
+        'amountInPaise': 9900,
+        'currency': 'INR',
+        'createdAt': '2026-11-19T10:00:00Z',
+      });
+
+      expect(item.isOpen, isTrue);
+      expect(item.isCardUnlock, isFalse);
+      expect(item.purchaseType, PaymentPurchaseTypes.userPlan);
     });
   });
-
   group('PaymentHistoryPage.fromApi', () {
     test('reads page meta from ApiResponse.meta', () {
       final page = PaymentHistoryPage.fromApi(
@@ -123,22 +121,13 @@ void main() {
           PaymentHistoryItem.fromJson({
             'orderId': 'order-1',
             'status': 'Paid',
-            'purchaseType': 'UserPlan',
-            'planCode': 'yakku_lite',
             'planName': 'Yakku Lite',
             'amountInPaise': 9900,
             'currency': 'INR',
             'createdAt': '2026-11-19T10:00:00Z',
-            'paidAt': '2026-11-19T10:05:00Z',
-            'expiresAt': '2026-11-19T11:00:00Z',
           }),
         ],
-        meta: {
-          'page': 1,
-          'pageSize': 10,
-          'totalCount': 12,
-          'totalPages': 2,
-        },
+        meta: {'page': 1, 'pageSize': 10, 'totalCount': 12, 'totalPages': 2},
       );
 
       expect(page.hasMore, isTrue);

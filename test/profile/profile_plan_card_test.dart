@@ -5,23 +5,23 @@ import 'package:yakku/data/models/user/user_profile_response.dart';
 import 'package:yakku/presentation/screens/profile/widgets/profile_plan_card.dart';
 
 YakkuPlan lite() => const YakkuPlan(
-      id: 'lite',
-      code: YakkuPlan.liteCode,
-      name: 'Yakku Lite',
-      priceMinor: 9900,
-      currency: 'INR',
-      durationDays: 7,
-      unlockTickets: 3,
-    );
+  id: 'lite',
+  code: YakkuPlan.liteCode,
+  name: 'Yakku Lite',
+  priceMinor: 9900,
+  currency: 'INR',
+  durationDays: 7,
+  unlockTickets: 3,
+);
 
 YakkuPlan love() => const YakkuPlan(
-      id: 'love',
-      code: YakkuPlan.loveCode,
-      name: 'Yakku Love',
-      priceMinor: 29900,
-      currency: 'INR',
-      durationDays: 30,
-    );
+  id: 'love',
+  code: YakkuPlan.loveCode,
+  name: 'Yakku Love',
+  priceMinor: 29900,
+  currency: 'INR',
+  durationDays: 30,
+);
 
 Future<void> pumpCard(
   WidgetTester tester, {
@@ -74,15 +74,56 @@ void main() {
     await pumpCard(
       tester,
       current: const UserPlanResponse(
-        id: 'love',
-        code: YakkuPlan.loveCode,
-        name: 'Yakku Love',
+        id: 'free',
+        code: YakkuPlan.freeCode,
+        name: 'Free',
       ),
       upgrades: const [],
     );
 
     expect(find.text('See plans'), findsNothing);
     expect(find.textContaining('YOUR PLAN'), findsNothing);
+  });
+
+  testWidgets('Lite shows cards left and the Love upsell', (tester) async {
+    await pumpCard(
+      tester,
+      current: UserPlanResponse(
+        id: 'lite',
+        code: YakkuPlan.liteCode,
+        name: 'Yakku Lite',
+        expiresAt: DateTime.now().add(const Duration(days: 5, hours: 1)),
+        unlockTickets: 3,
+        cardsUnlocked: 1,
+      ),
+      upgrades: [love()],
+    );
+
+    expect(find.text('YOUR PLAN · YAKKU LITE'), findsOneWidget);
+    expect(find.text('6 days left'), findsOneWidget);
+    expect(find.textContaining('of 3 cards left to unlock'), findsOneWidget);
+    expect(find.text('Get unlimited with Yakku Love'), findsOneWidget);
+  });
+
+  testWidgets('Love shows cards unlocked and Ask something new', (
+    tester,
+  ) async {
+    await pumpCard(
+      tester,
+      current: UserPlanResponse(
+        id: 'love',
+        code: YakkuPlan.loveCode,
+        name: 'Yakku Love',
+        expiresAt: DateTime.now().add(const Duration(days: 17, hours: 1)),
+        cardsUnlocked: 7,
+      ),
+      upgrades: const [],
+    );
+
+    expect(find.text('YOUR PLAN · YAKKU LOVE'), findsOneWidget);
+    expect(find.text('18 days left'), findsOneWidget);
+    expect(find.textContaining('cards unlocked · unlimited'), findsOneWidget);
+    expect(find.text('Ask something new'), findsOneWidget);
   });
 
   testWidgets('See plans CTA fires callback', (tester) async {

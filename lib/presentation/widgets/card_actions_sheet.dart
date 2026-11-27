@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 
 enum CardAction { reshare, closeNow, delete }
 
@@ -77,13 +78,10 @@ class _CardActionsSheet extends StatelessWidget {
               question,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: _ink,
-                fontSize: 22,
-                height: 1.2,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.4,
-              ),
+              style: AppTextStyles.brand(
+                fontSize: 26,
+                color: YakkuPalette.Ink,
+              ).copyWith(fontWeight: FontWeight.w700),
             ),
             if (subtitle != null) ...[
               const SizedBox(height: 8),

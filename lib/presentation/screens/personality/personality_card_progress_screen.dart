@@ -3,6 +3,7 @@ import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/personality/personality_card.dart';
 import 'package:yakku/presentation/screens/personality/personality_navigation.dart';
 import 'package:yakku/presentation/screens/personality/personality_share_screen.dart';
+import 'package:yakku/presentation/widgets/card_top_bar.dart';
 import 'package:yakku/presentation/widgets/personality_own_locked_view.dart';
 
 /// Owner progress / locked-results screen.
@@ -87,25 +88,28 @@ class _PersonalityCardProgressScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: YakkuPalette.cream,
-      appBar: AppBar(
-        backgroundColor: YakkuPalette.cream,
-        surfaceTintColor: Colors.transparent,
-        title: Text(
-          widget.celebration ? 'Your results are ready' : 'Your card',
-          style: const TextStyle(fontWeight: FontWeight.w800),
-        ),
-      ),
       body: SafeArea(
-        child: PersonalityOwnLockedView(
-          status: _displayStatus,
-          totalVotes: widget.card.totalVotes,
-          requiredVotes: widget.card.requiredVotes,
-          traitNames: _traitNames,
-          busy: _busy,
-          showConfetti: widget.celebration,
-          onMakeGuess: _busy || widget.celebration ? null : _makeGuess,
-          onShareAgain: _busy || widget.celebration ? null : _shareAgain,
-          onViewResults: _busy ? null : _viewResults,
+        child: Column(
+          children: [
+            // Same centered top bar as the poll and check results screens.
+            CardTopBar(
+              title: 'Personality Card',
+              onBack: () => Navigator.of(context).maybePop(),
+            ),
+            Expanded(
+              child: PersonalityOwnLockedView(
+                status: _displayStatus,
+                totalVotes: widget.card.totalVotes,
+                requiredVotes: widget.card.requiredVotes,
+                traitNames: _traitNames,
+                busy: _busy,
+                showConfetti: widget.celebration,
+                onMakeGuess: _busy || widget.celebration ? null : _makeGuess,
+                onShareAgain: _busy || widget.celebration ? null : _shareAgain,
+                onViewResults: _busy ? null : _viewResults,
+              ),
+            ),
+          ],
         ),
       ),
     );

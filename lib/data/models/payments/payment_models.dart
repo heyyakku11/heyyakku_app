@@ -1,4 +1,4 @@
-import 'package:uuid/uuid.dart';
+﻿import 'package:uuid/uuid.dart';
 
 /// Creates a client idempotency key accepted by the backend
 /// (`^[A-Za-z0-9._\-:/]+$`, max 128).
@@ -170,143 +170,43 @@ class VerifyPaymentResponse {
   }
 }
 
-/// One gateway attempt on an order (`GET .../orders/{id}`).
-class PaymentAttemptStatus {
-  const PaymentAttemptStatus({
-    required this.attemptId,
-    required this.status,
-    required this.createdAt,
-    this.razorpayPaymentId,
-    this.razorpayStatus,
-    this.paymentMethod,
-    this.capturedAt,
-    this.failedAt,
-  });
-
-  final String attemptId;
-  final String? razorpayPaymentId;
-  final String status;
-  final String? razorpayStatus;
-  final String? paymentMethod;
-  final DateTime createdAt;
-  final DateTime? capturedAt;
-  final DateTime? failedAt;
-
-  factory PaymentAttemptStatus.fromJson(Map<String, dynamic> json) {
-    return PaymentAttemptStatus(
-      attemptId: json['attemptId']?.toString() ?? '',
-      razorpayPaymentId: json['razorpayPaymentId'] as String?,
-      status: json['status'] as String? ?? '',
-      razorpayStatus: json['razorpayStatus'] as String?,
-      paymentMethod: json['paymentMethod'] as String?,
-      createdAt: _parseDateRequired(json['createdAt']),
-      capturedAt: _parseDate(json['capturedAt']),
-      failedAt: _parseDate(json['failedAt']),
-    );
-  }
-}
-
-/// Owner-scoped order status from `GET /api/v1/payments/orders/{orderId}`.
-class PaymentOrderStatus {
-  const PaymentOrderStatus({
-    required this.orderId,
-    required this.status,
-    required this.purchaseType,
-    required this.planCode,
-    required this.planName,
-    required this.amountInPaise,
-    required this.currency,
-    required this.createdAt,
-    required this.updatedAt,
-    required this.expiresAt,
-    this.razorpayOrderId,
-    this.contentType,
-    this.contentId,
-    this.paidAt,
-    this.attempts = const [],
-  });
-
-  final String orderId;
-  final String status;
-  final String purchaseType;
-  final String planCode;
-  final String planName;
-  final int amountInPaise;
-  final String currency;
-  final String? razorpayOrderId;
-  final String? contentType;
-  final String? contentId;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-  final DateTime? paidAt;
-  final DateTime expiresAt;
-  final List<PaymentAttemptStatus> attempts;
-
-  bool get isPaid => PaymentOrderStatuses.isFulfilled(status);
-  bool get isOpen => PaymentOrderStatuses.isOpen(status);
-  bool get isTerminal => PaymentOrderStatuses.isTerminal(status);
-
-  factory PaymentOrderStatus.fromJson(Map<String, dynamic> json) {
-    final rawAttempts = json['attempts'];
-    return PaymentOrderStatus(
-      orderId: json['orderId']?.toString() ?? '',
-      status: json['status'] as String? ?? '',
-      purchaseType: json['purchaseType'] as String? ?? '',
-      planCode: json['planCode'] as String? ?? '',
-      planName: json['planName'] as String? ?? '',
-      amountInPaise: (json['amountInPaise'] as num?)?.toInt() ?? 0,
-      currency: json['currency'] as String? ?? 'INR',
-      razorpayOrderId: json['razorpayOrderId'] as String?,
-      contentType: json['contentType'] as String?,
-      contentId: json['contentId']?.toString(),
-      createdAt: _parseDateRequired(json['createdAt']),
-      updatedAt: _parseDateRequired(json['updatedAt']),
-      paidAt: _parseDate(json['paidAt']),
-      expiresAt: _parseDateRequired(json['expiresAt']),
-      attempts: rawAttempts is List
-          ? [
-              for (final item in rawAttempts)
-                if (item is Map)
-                  PaymentAttemptStatus.fromJson(
-                    Map<String, dynamic>.from(item),
-                  ),
-            ]
-          : const [],
-    );
-  }
-}
-
 /// One row from `GET /api/v1/payments/history`.
 class PaymentHistoryItem {
   const PaymentHistoryItem({
     required this.orderId,
     required this.status,
-    required this.purchaseType,
-    required this.planCode,
     required this.planName,
     required this.amountInPaise,
     required this.currency,
     required this.createdAt,
-    required this.expiresAt,
     this.razorpayOrderId,
     this.contentType,
     this.contentId,
-    this.paidAt,
   });
 
   final String orderId;
   final String status;
-  final String purchaseType;
-  final String planCode;
   final String planName;
   final int amountInPaise;
   final String currency;
   final String? razorpayOrderId;
+
+  /// `poll` or `check` for a permanent card unlock; null for a plan purchase.
   final String? contentType;
   final String? contentId;
   final DateTime createdAt;
-  final DateTime? paidAt;
-  final DateTime expiresAt;
+
+  /// True when the order bought permanent access to one card.
+  bool get isCardUnlock =>
+      (contentType?.isNotEmpty ?? false) && (contentId?.isNotEmpty ?? false);
+
+  /// [PaymentPurchaseTypes] value worked out from the card fields.
+  String get purchaseType =>
+      isCardUnlock ? PaymentPurchaseTypes.cardUnlock : PaymentPurchaseTypes.userPlan;
+
+  bool get isPaid => PaymentOrderStatuses.isFulfilled(status);
+  bool get isOpen => PaymentOrderStatuses.isOpen(status);
+  bool get isTerminal => PaymentOrderStatuses.isTerminal(status);
 
   String get formattedAmount {
     final major = (amountInPaise / 100).round();
@@ -320,8 +220,6 @@ class PaymentHistoryItem {
     return PaymentHistoryItem(
       orderId: json['orderId']?.toString() ?? '',
       status: json['status'] as String? ?? '',
-      purchaseType: json['purchaseType'] as String? ?? '',
-      planCode: json['planCode'] as String? ?? '',
       planName: json['planName'] as String? ?? '',
       amountInPaise: (json['amountInPaise'] as num?)?.toInt() ?? 0,
       currency: json['currency'] as String? ?? 'INR',
@@ -329,12 +227,9 @@ class PaymentHistoryItem {
       contentType: json['contentType'] as String?,
       contentId: json['contentId']?.toString(),
       createdAt: _parseDateRequired(json['createdAt']),
-      paidAt: _parseDate(json['paidAt']),
-      expiresAt: _parseDateRequired(json['expiresAt']),
     );
   }
 }
-
 /// Paginated history page (`page` / `pageSize` meta from the API).
 class PaymentHistoryPage {
   const PaymentHistoryPage({

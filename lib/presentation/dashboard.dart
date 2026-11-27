@@ -96,10 +96,11 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
 
       // First answer also drives ask-back; Settings can change them later.
       try {
-        final settings = await scope.userRemote.updateSettings(
+        final permissions = await scope.userRemote.updatePermissions(
           allowAskBack: granted,
+          pushNotification: granted,
         );
-        await AccountSettingsStore().saveAllowAskBack(settings.allowAskBack);
+        await AccountSettingsStore().savePermissions(permissions);
       } catch (_) {
         // Settings can still be changed later; don't block the user.
       }

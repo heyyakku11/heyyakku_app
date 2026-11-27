@@ -519,11 +519,10 @@ class _PaymentHistoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = PaymentStatusLabels.purchaseType(item.purchaseType);
     final title = item.planName.isNotEmpty ? item.planName : type;
-    final purchasedOn = PaymentStatusLabels.formatDate(
-      item.paidAt ?? item.createdAt,
-    );
-    final showExpiry = item.purchaseType == PaymentPurchaseTypes.userPlan &&
-        PaymentOrderStatuses.isFulfilled(item.status);
+    final purchasedOn = PaymentStatusLabels.formatDate(item.createdAt);
+    final paymentId = (item.razorpayOrderId?.isNotEmpty ?? false)
+        ? item.razorpayOrderId!
+        : item.orderId;
     final look = _PaymentTileLook.forItem(item);
 
     return Material(
@@ -620,20 +619,20 @@ class _PaymentHistoryTile extends StatelessWidget {
                       _PaymentStatusChip(status: item.status),
                     ],
                   ),
-                  if (showExpiry) ...[
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Expires ${PaymentStatusLabels.formatDate(item.expiresAt)}',
-                        style: const TextStyle(
-                          color: YakkuPalette.Ink,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                        ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Payment ID $paymentId',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: YakkuPalette.Ink,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
@@ -696,7 +695,8 @@ class _PaymentTileLook {
   final FaIconData icon;
 
   static _PaymentTileLook forItem(PaymentHistoryItem item) {
-    final code = item.planCode.toLowerCase();
+    // The history carries the plan's name (not its code): pick the look from it.
+    final code = item.planName.toLowerCase();
     if (code.contains('love')) {
       return const _PaymentTileLook(
         fill: YakkuPalette.butter,
@@ -717,9 +717,7 @@ class _PaymentTileLook {
         icon: FontAwesomeIcons.ticket,
       );
     }
-    if (item.purchaseType == PaymentPurchaseTypes.cardUnlock ||
-        code.contains('card') ||
-        code.contains('this_card')) {
+    if (item.isCardUnlock || code.contains('card')) {
       return const _PaymentTileLook(
         fill: YakkuPalette.pinkMist,
         border: YakkuPalette.roseBorder,

@@ -37,7 +37,10 @@ class _PaymentsStub implements PaymentRemoteDataSource {
   List<PaymentHistoryItem> items = const [];
 
   @override
-  Future<PaymentHistoryPage> getHistory({int page = 1, int pageSize = 10}) async {
+  Future<PaymentHistoryPage> getHistory({
+    int page = 1,
+    int pageSize = 10,
+  }) async {
     historyCount += 1;
     return PaymentHistoryPage(
       items: items,
@@ -49,19 +52,15 @@ class _PaymentsStub implements PaymentRemoteDataSource {
   }
 
   @override
-  Future<PaymentOrderStatus> getOrder(String orderId) async {
+  Future<PaymentHistoryItem?> findOrderInHistory(String orderId) async {
     getOrderCount += 1;
-    return PaymentOrderStatus(
+    return PaymentHistoryItem(
       orderId: orderId,
       status: PaymentOrderStatuses.paid,
-      purchaseType: PaymentPurchaseTypes.userPlan,
-      planCode: 'yakku_lite',
       planName: 'Yakku Lite',
       amountInPaise: 9900,
       currency: 'INR',
       createdAt: DateTime.utc(2026, 11, 19),
-      updatedAt: DateTime.utc(2026, 11, 19),
-      expiresAt: DateTime.utc(2026, 11, 26),
     );
   }
 
@@ -107,31 +106,25 @@ void main() {
     checkout.dispose();
   });
 
-  testWidgets('shows history rows and check status for processing orders',
-      (tester) async {
+  testWidgets('shows history rows and check status for processing orders', (
+    tester,
+  ) async {
     payments.items = [
       PaymentHistoryItem(
         orderId: 'ord-open',
         status: PaymentOrderStatuses.pending,
-        purchaseType: PaymentPurchaseTypes.userPlan,
-        planCode: 'yakku_lite',
         planName: 'Yakku Lite',
         amountInPaise: 9900,
         currency: 'INR',
         createdAt: DateTime.utc(2026, 11, 19),
-        expiresAt: DateTime.utc(2026, 11, 26),
       ),
       PaymentHistoryItem(
         orderId: 'ord-paid',
         status: PaymentOrderStatuses.paid,
-        purchaseType: PaymentPurchaseTypes.userPlan,
-        planCode: 'yakku_love',
         planName: 'Yakku Love',
         amountInPaise: 29900,
         currency: 'INR',
         createdAt: DateTime.utc(2026, 11, 10),
-        paidAt: DateTime.utc(2026, 11, 10),
-        expiresAt: DateTime.utc(2026, 12, 10),
       ),
     ];
 
@@ -165,13 +158,10 @@ void main() {
     expect(find.text('Check status'), findsOneWidget);
     expect(find.text('PROCESSING'), findsOneWidget);
     expect(find.text('PAID'), findsOneWidget);
-    expect(
-      find.textContaining('Purchased'),
-      findsNWidgets(2),
-    );
+    expect(find.textContaining('Purchased'), findsNWidgets(2));
     expect(
       find.text(
-        'Expires ${PaymentStatusLabels.formatDate(DateTime.utc(2026, 12, 10))}',
+        'Purchased ${PaymentStatusLabels.formatDate(DateTime.utc(2026, 11, 10))}',
       ),
       findsOneWidget,
     );
@@ -187,8 +177,9 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('shows pending recovery banner when local pending exists',
-      (tester) async {
+  testWidgets('shows pending recovery banner when local pending exists', (
+    tester,
+  ) async {
     await pending.save(
       PendingPayment(
         orderId: 'ord-1',

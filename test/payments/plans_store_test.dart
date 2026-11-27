@@ -40,11 +40,7 @@ class _Remote extends Fake implements UserRemoteDataSource {
     if (fail) throw Exception('offline');
     return UserProfileResponse(
       profile: const UserProfileDetails(anonymousName: 'Anon'),
-      account: UserAccountDetails(
-        status: 'Active',
-        phoneNumber: '9999999999',
-        currentPlan: plan,
-      ),
+      account: UserAccountDetails(currentPlan: plan),
       stats: const UserStatsDetails(
         cardsMade: 0,
         votesCast: 0,
@@ -165,13 +161,14 @@ void main() {
     expect(remote.listCalls, 1);
 
     // Signed out: the profile of a previous user is not saved.
-    final me = await (_Remote()
-          ..plan = const UserPlanResponse(
-            id: 'p1',
-            code: YakkuPlan.loveCode,
-            name: 'Yakku Love',
-          ))
-        .getMe();
+    final me =
+        await (_Remote()
+              ..plan = const UserPlanResponse(
+                id: 'p1',
+                code: YakkuPlan.loveCode,
+                name: 'Yakku Love',
+              ))
+            .getMe();
     await store.applyProfile(me);
     expect(store.currentPlan, isNull);
   });

@@ -41,16 +41,19 @@ class PaymentRemoteDataSourceImpl implements PaymentRemoteDataSource {
   }
 
   @override
-  Future<PaymentOrderStatus> getOrder(String orderId) async {
-    final response = await _get(
-      ApiRoutes.paymentOrder(orderId),
-      fallback: 'Could not load payment status',
-    );
-    return _parse(
-      response.data,
-      PaymentOrderStatus.fromJson,
-      'Could not load payment status',
-    );
+  Future<PaymentHistoryItem?> findOrderInHistory(String orderId) async {
+    // Newest first, so a just-paid order is on the first page. Pages are read
+    // until it is found or the history ends.
+    const pageSize = 50;
+    var page = 1;
+    while (true) {
+      final result = await getHistory(page: page, pageSize: pageSize);
+      for (final item in result.items) {
+        if (item.orderId.toLowerCase() == orderId.toLowerCase()) return item;
+      }
+      if (!result.hasMore) return null;
+      page = result.page + 1;
+    }
   }
 
   @override

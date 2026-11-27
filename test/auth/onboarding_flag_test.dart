@@ -44,14 +44,8 @@ void main() {
     final prefs = UserPreferences();
     final storage = PreferenceStorageService();
 
-    expect(
-      await storage.readBool(StorageKeys.hideInstagramStoryTip),
-      isTrue,
-    );
+    expect(await storage.readBool(StorageKeys.hideInstagramStoryTip), isTrue);
     await prefs.clearAuth();
-    expect(
-      await storage.readBool(StorageKeys.hideInstagramStoryTip),
-      isNull,
-    );
+    expect(await storage.readBool(StorageKeys.hideInstagramStoryTip), isNull);
   });
 }

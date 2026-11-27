@@ -4,41 +4,25 @@ import 'package:yakku/data/models/auth/token_response.dart';
 ///
 /// ```json
 /// {
-///   "purpose": "Registration",
-///   "accountRestored": false,
-///   "anonymousName": "QuietFox",
-///   "currentPlanCode": "free",
+///   "isNewUser": false,
 ///   "auth": { "accessToken": "...", "refreshToken": "..." }
 /// }
 /// ```
+///
+/// The profile (anonymous name, plan, stats) is not part of this response;
+/// it is loaded from `GET /api/v1/users`.
 class VerifyOtpData {
-  final String purpose;
-
-  /// True when this login cancelled a pending account deletion.
-  final bool accountRestored;
-
-  /// The user's display name on the platform.
-  final String anonymousName;
-
-  /// Plan code currently on the account (free, yakku_lite, yakku_love).
-  final String currentPlanCode;
+  /// True when this verify created the account, false when an existing
+  /// account signed in.
+  final bool isNewUser;
 
   final TokenResponse auth;
 
-  const VerifyOtpData({
-    required this.purpose,
-    required this.accountRestored,
-    required this.anonymousName,
-    required this.currentPlanCode,
-    required this.auth,
-  });
+  const VerifyOtpData({required this.isNewUser, required this.auth});
 
   factory VerifyOtpData.fromJson(Map<String, dynamic> json) {
     return VerifyOtpData(
-      purpose: json['purpose'] as String? ?? '',
-      accountRestored: json['accountRestored'] as bool? ?? false,
-      anonymousName: json['anonymousName'] as String? ?? '',
-      currentPlanCode: json['currentPlanCode'] as String? ?? '',
+      isNewUser: json['isNewUser'] as bool? ?? false,
       auth: TokenResponse.fromJson(_asMap(json['auth'])),
     );
   }

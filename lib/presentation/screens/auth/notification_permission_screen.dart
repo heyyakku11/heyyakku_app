@@ -20,10 +20,11 @@ abstract final class NotificationPermissionScreen {
     final granted = await registration.applyAllowChoice();
     if (!context.mounted) return;
     try {
-      final settings = await scope.userRemote.updateSettings(
+      final permissions = await scope.userRemote.updatePermissions(
         allowAskBack: granted,
+        pushNotification: granted,
       );
-      await AccountSettingsStore().saveAllowAskBack(settings.allowAskBack);
+      await AccountSettingsStore().savePermissions(permissions);
     } catch (_) {
       // Settings can still be changed later; a failed sync must not block.
     }

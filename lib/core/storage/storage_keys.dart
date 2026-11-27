@@ -29,6 +29,7 @@ abstract final class StorageKeys {
   /// The You tab header from the last profile load: name and cards made.
   static const profileName = 'profileName';
   static const profileCardsMade = 'profileCardsMade';
+  static const profileVotesCast = 'profileVotesCast';
 
   static const installationId = 'installationId';
 
@@ -42,6 +43,11 @@ abstract final class StorageKeys {
   /// Account setting "Let people I answer ask me back", copied from the server.
   /// Absent until first loaded; deleted on logout.
   static const settingsAllowAskBack = 'settingsAllowAskBack';
+
+  /// Account permissions "SMS" and "WhatsApp", copied from the server.
+  /// Absent until first loaded; deleted on logout.
+  static const settingsSms = 'settingsSms';
+  static const settingsWhatsApp = 'settingsWhatsApp';
 
   /// This device's push switch (server `isPushAllowed`), copied from the server.
   /// Absent until first loaded; deleted on logout.

@@ -11,8 +11,9 @@ void main() {
     return tester.pumpWidget(MaterialApp(home: home));
   }
 
-  testWidgets('progress dialog announces message and dismisses safely',
-      (tester) async {
+  testWidgets('progress dialog announces message and dismisses safely', (
+    tester,
+  ) async {
     late VoidCallback dismiss;
     await pumpHost(
       tester,

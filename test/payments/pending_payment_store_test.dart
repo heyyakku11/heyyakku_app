@@ -6,9 +6,7 @@ void main() {
   late PendingPaymentStore store;
 
   setUp(() {
-    store = PendingPaymentStore(
-      secureStorage: SecureStorageService.inMemory(),
-    );
+    store = PendingPaymentStore(secureStorage: SecureStorageService.inMemory());
   });
 
   PendingPayment sample({

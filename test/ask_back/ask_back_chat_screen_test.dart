@@ -242,7 +242,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('free-ask-unlock')));
     await tester.pumpAndSettle();
-    expect(find.text('See what they really think'), findsOneWidget);
+    expect(find.text('Talk to the person who sent this'), findsOneWidget);
+    expect(find.text('Ask back anyone. They stay anonymous.'), findsOneWidget);
   });
 
   testWidgets(
@@ -308,7 +309,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('free-ask-unlock')));
       await tester.pumpAndSettle();
       expect(find.text('Not now'), findsOneWidget);
-      expect(find.text('See what they really think'), findsNothing);
+      expect(find.text('Talk to the person who sent this'), findsNothing);
     },
   );
 

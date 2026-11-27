@@ -25,8 +25,9 @@ void main() {
     expect(failed.foreground, YakkuPalette.error);
     expect(failed.background, YakkuPalette.blushFill);
 
-    final pending =
-        PaymentStatusLabels.statusStyle(PaymentOrderStatuses.pending);
+    final pending = PaymentStatusLabels.statusStyle(
+      PaymentOrderStatuses.pending,
+    );
     expect(pending.foreground, YakkuPalette.goldInk);
     expect(pending.background, YakkuPalette.butter);
   });

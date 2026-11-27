@@ -31,8 +31,8 @@ class UserPlanResponse {
       activatedAt: _parseDate(json['activatedAt']),
       expiresAt: _parseDate(json['expiresAt']),
       isExpired: json['isExpired'] as bool? ?? false,
-      unlockTickets: json['unlockTickets'] as int?,
-      cardsUnlocked: json['cardsUnlocked'] as int? ?? 0,
+      unlockTickets: (json['unlockTickets'] as num?)?.toInt(),
+      cardsUnlocked: (json['cardsUnlocked'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -76,7 +76,8 @@ class UserPlanResponse {
 }
 
 /// `data` of `GET /api/v1/users`, grouped by what the fields describe:
-/// `profile` (how the user appears), `account` (status, phone, plan) and `stats` (counts and streak).
+/// `profile` (how the user appears), `account` (the current plan), `stats`
+/// (counts and streak) and `settings`.
 class UserProfileResponse {
   final UserProfileDetails profile;
   final UserAccountDetails account;
@@ -100,8 +101,8 @@ class UserProfileResponse {
   }
 }
 
-/// Account-level settings: `GET/PATCH /api/v1/users/me/settings`. Push
-/// notifications are per device and are not part of this.
+/// The `settings` block of `GET /api/v1/users`. The full set of account
+/// permissions is `GET/PATCH /api/v1/users/permissions` ([UserPermissions]).
 class UserSettings {
   /// Whether people the user answers may ask them back.
   final bool allowAskBack;
@@ -113,40 +114,59 @@ class UserSettings {
   }
 }
 
+/// What the signed-in user allows: `GET/PATCH /api/v1/users/permissions`.
+/// Push notifications here are the account choice; the per-device switch is
+/// `/api/v1/devices/me`.
+class UserPermissions {
+  /// People the user answers may ask them back. On by default.
+  final bool allowAskBack;
+
+  /// Off by default.
+  final bool pushNotification;
+
+  /// On by default.
+  final bool sms;
+
+  /// On by default.
+  final bool whatsApp;
+
+  const UserPermissions({
+    this.allowAskBack = true,
+    this.pushNotification = false,
+    this.sms = true,
+    this.whatsApp = true,
+  });
+
+  factory UserPermissions.fromJson(Map<String, dynamic> json) {
+    return UserPermissions(
+      allowAskBack: json['allowAskBack'] as bool? ?? true,
+      pushNotification: json['pushNotification'] as bool? ?? false,
+      sms: json['sms'] as bool? ?? true,
+      whatsApp: json['whatsApp'] as bool? ?? true,
+    );
+  }
+}
+
 class UserProfileDetails {
   final String anonymousName;
-  final String? avatarUrl;
 
-  const UserProfileDetails({required this.anonymousName, this.avatarUrl});
+  const UserProfileDetails({required this.anonymousName});
 
   factory UserProfileDetails.fromJson(Map<String, dynamic> json) {
     return UserProfileDetails(
       anonymousName: json['anonymousName'] as String? ?? '',
-      avatarUrl: json['avatarUrl'] as String?,
     );
   }
 }
 
 class UserAccountDetails {
-  final String status;
-  final String phoneNumber;
-  final DateTime? loginAt;
-
   final UserPlanResponse? currentPlan;
 
-  const UserAccountDetails({
-    required this.status,
-    required this.phoneNumber,
-    this.loginAt,
-    this.currentPlan,
-  });
+  const UserAccountDetails({this.currentPlan});
 
   factory UserAccountDetails.fromJson(Map<String, dynamic> json) {
     final plan = json['currentPlan'];
     return UserAccountDetails(
-      status: json['status'] as String? ?? '',
-      phoneNumber: json['phoneNumber'] as String? ?? '',
-      loginAt: _parseDate(json['loginAt']),
       currentPlan: plan is Map<String, dynamic>
           ? UserPlanResponse.fromJson(plan)
           : null,
@@ -170,8 +190,8 @@ class UserStatsDetails {
 
   factory UserStatsDetails.fromJson(Map<String, dynamic> json) {
     return UserStatsDetails(
-      cardsMade: json['cardsMade'] as int? ?? 0,
-      votesCast: json['votesCast'] as int? ?? 0,
+      cardsMade: (json['cardsMade'] as num?)?.toInt() ?? 0,
+      votesCast: (json['votesCast'] as num?)?.toInt() ?? 0,
       streak: UserStreakSummary.fromJson(_asMap(json['streak'])),
     );
   }
@@ -189,8 +209,8 @@ class UserStreakSummary {
 
   factory UserStreakSummary.fromJson(Map<String, dynamic> json) {
     return UserStreakSummary(
-      currentStreak: json['currentStreak'] as int? ?? 0,
-      longestStreak: json['longestStreak'] as int? ?? 0,
+      currentStreak: (json['currentStreak'] as num?)?.toInt() ?? 0,
+      longestStreak: (json['longestStreak'] as num?)?.toInt() ?? 0,
     );
   }
 }

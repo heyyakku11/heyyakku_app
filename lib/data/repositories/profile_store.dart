@@ -26,6 +26,7 @@ class ProfileStore extends ChangeNotifier {
 
   String? _name;
   int _cardsMade = 0;
+  int _votesCast = 0;
   bool _hasSaved = false;
   bool _wasLoggedIn = false;
   bool _disposed = false;
@@ -36,6 +37,9 @@ class ProfileStore extends ChangeNotifier {
 
   /// Polls plus checks the user has made, as of the last profile load.
   int get cardsMade => _cardsMade;
+
+  /// Votes the user cast on other people's cards, as of the last profile load.
+  int get votesCast => _votesCast;
 
   /// True when a profile load is saved on the device, so the screen can show it.
   bool get hasSaved => _hasSaved;
@@ -50,6 +54,7 @@ class ProfileStore extends ChangeNotifier {
   Future<void> _clear() async {
     await _storage.delete(StorageKeys.profileName);
     await _storage.delete(StorageKeys.profileCardsMade);
+    await _storage.delete(StorageKeys.profileVotesCast);
     await _reload();
   }
 
@@ -57,11 +62,13 @@ class ProfileStore extends ChangeNotifier {
   Future<void> _reload() async {
     final name = await _storage.read(StorageKeys.profileName);
     final cards = await _storage.read(StorageKeys.profileCardsMade);
+    final votes = await _storage.read(StorageKeys.profileVotesCast);
     final signedIn = _auth.isLoggedIn;
     _name = signedIn && name != null && name.trim().isNotEmpty
         ? name.trim()
         : null;
     _cardsMade = signedIn ? int.tryParse(cards ?? '') ?? 0 : 0;
+    _votesCast = signedIn ? int.tryParse(votes ?? '') ?? 0 : 0;
     _hasSaved = signedIn && cards != null;
     if (!_disposed) notifyListeners();
   }
@@ -78,6 +85,10 @@ class ProfileStore extends ChangeNotifier {
     await _storage.update(
       StorageKeys.profileCardsMade,
       me.stats.cardsMade.toString(),
+    );
+    await _storage.update(
+      StorageKeys.profileVotesCast,
+      me.stats.votesCast.toString(),
     );
     await _reload();
   }

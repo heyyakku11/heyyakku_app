@@ -28,44 +28,46 @@ void main() {
   });
 
   group('RazorpayCheckoutOptions Phase 6', () {
-    test('toSdkOptions uses backend fields, notes, methods, normalized prefill',
-        () {
-      final options = RazorpayCheckoutOptions.fromOrder(
-        CreatePaymentOrderResponse(
-          orderId: 'ord-99',
-          razorpayOrderId: 'order_ABC',
-          razorpayKeyId: ' rzp_test_123 ',
-          amountInPaise: 9900,
-          currency: 'inr',
-          purchaseType: PaymentPurchaseTypes.userPlan,
-          planCode: 'yakku_lite',
-          planName: 'Yakku Lite',
-          status: PaymentOrderStatuses.created,
-          expiresAt: DateTime.utc(2026, 11, 20),
-        ),
-        contact: '+919876543210',
-      );
+    test(
+      'toSdkOptions uses backend fields, notes, methods, normalized prefill',
+      () {
+        final options = RazorpayCheckoutOptions.fromOrder(
+          CreatePaymentOrderResponse(
+            orderId: 'ord-99',
+            razorpayOrderId: 'order_ABC',
+            razorpayKeyId: ' rzp_test_123 ',
+            amountInPaise: 9900,
+            currency: 'inr',
+            purchaseType: PaymentPurchaseTypes.userPlan,
+            planCode: 'yakku_lite',
+            planName: 'Yakku Lite',
+            status: PaymentOrderStatuses.created,
+            expiresAt: DateTime.utc(2026, 11, 20),
+          ),
+          contact: '+919876543210',
+        );
 
-      final sdk = options.toSdkOptions();
-      expect(sdk['key'], 'rzp_test_123');
-      expect(sdk['order_id'], 'order_ABC');
-      expect(sdk['amount'], 9900);
-      expect(sdk['currency'], 'INR');
-      expect(sdk['name'], 'Yakku');
-      expect(sdk['description'], 'Yakku Lite');
-      expect(sdk['prefill'], {'contact': '9876543210'});
-      expect(sdk['notes'], {
-        'yakku_order_id': 'ord-99',
-        'plan_code': 'yakku_lite',
-      });
-      expect((sdk['method'] as Map)['upi'], isTrue);
-      expect((sdk['method'] as Map)['card'], isFalse);
-      expect((sdk['method'] as Map)['netbanking'], isFalse);
-      expect((sdk['method'] as Map)['wallet'], isFalse);
-      expect((sdk['method'] as Map)['emi'], isFalse);
-      expect((sdk['method'] as Map)['paylater'], isFalse);
-      expect(sdk.containsKey('key_secret'), isFalse);
-    });
+        final sdk = options.toSdkOptions();
+        expect(sdk['key'], 'rzp_test_123');
+        expect(sdk['order_id'], 'order_ABC');
+        expect(sdk['amount'], 9900);
+        expect(sdk['currency'], 'INR');
+        expect(sdk['name'], 'Yakku');
+        expect(sdk['description'], 'Yakku Lite');
+        expect(sdk['prefill'], {'contact': '9876543210'});
+        expect(sdk['notes'], {
+          'yakku_order_id': 'ord-99',
+          'plan_code': 'yakku_lite',
+        });
+        expect((sdk['method'] as Map)['upi'], isTrue);
+        expect((sdk['method'] as Map)['card'], isFalse);
+        expect((sdk['method'] as Map)['netbanking'], isFalse);
+        expect((sdk['method'] as Map)['wallet'], isFalse);
+        expect((sdk['method'] as Map)['emi'], isFalse);
+        expect((sdk['method'] as Map)['paylater'], isFalse);
+        expect(sdk.containsKey('key_secret'), isFalse);
+      },
+    );
   });
 
   group('CheckoutUserMessages', () {

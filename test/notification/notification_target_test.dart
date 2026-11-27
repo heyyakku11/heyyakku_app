@@ -176,6 +176,9 @@ void main() {
       expect(find.byType(PersonalityCardProgressScreen), findsOneWidget);
       expect(find.byType(PersonalityShareScreen), findsNothing);
       expect(find.text('2 of 5 votes'), findsOneWidget);
+      // Same centered title as other card types; no owner tag in Activity.
+      expect(find.text('Personality Card'), findsOneWidget);
+      expect(find.text('THIS IS YOUR CARD'), findsNothing);
     });
 
     testWidgets('personalityReady opens celebration progress screen once', (
@@ -224,12 +227,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(PersonalityCardProgressScreen), findsOneWidget);
-      expect(find.text('Your results are ready'), findsWidgets);
+      expect(find.text('Personality Card'), findsOneWidget);
+      expect(find.text('Your results are ready!'), findsOneWidget);
       expect(find.byType(PersonalityResultScreen), findsNothing);
 
       // Leave celebration, then tap the same ready notification again.
-      Navigator.of(tester.element(find.byType(PersonalityCardProgressScreen)))
-          .pop();
+      Navigator.of(
+        tester.element(find.byType(PersonalityCardProgressScreen)),
+      ).pop();
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('open'));

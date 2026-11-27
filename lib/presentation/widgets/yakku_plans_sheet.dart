@@ -13,6 +13,7 @@ import 'package:yakku/data/models/user/user_profile_response.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/payments/entitlement_refresh.dart';
 import 'package:yakku/presentation/payments/payment_flow_surfaces.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 
 /// Opens the plans sheet backed by `GET /api/v1/plans`.
@@ -35,6 +36,8 @@ Future<bool> showYakkuPlans(
   String? contentId,
   bool? includeThisCard,
   String? initialPlanCode,
+  YakkuPlansScenario? scenario,
+  int? lockedCount,
 }) async {
   final order = await showModalBottomSheet<CreatePaymentOrderResponse>(
     context: context,
@@ -56,6 +59,8 @@ Future<bool> showYakkuPlans(
       contentId: contentId,
       includeThisCardOverride: includeThisCard,
       initialPlanCode: initialPlanCode,
+      scenario: scenario,
+      lockedCount: lockedCount,
     ),
   );
   if (order == null) return false;
@@ -143,14 +148,11 @@ Future<bool> showYakkuPlans(
         PaymentConfirmFailed(:final message) => message,
         PaymentConfirmFulfilled() => null,
       };
-      final message = checkoutMsg ??
-          backendMsg ??
-          'Payment failed. Please try again.';
+      final message =
+          checkoutMsg ?? backendMsg ?? 'Payment failed. Please try again.';
       final retry = await showPaymentOutcomeDialog(
         context,
-        kind: pending
-            ? PaymentOutcomeKind.pending
-            : PaymentOutcomeKind.failure,
+        kind: pending ? PaymentOutcomeKind.pending : PaymentOutcomeKind.failure,
         title: pending ? 'Payment not completed' : 'Payment failed',
         message: message,
         primaryLabel: pending ? 'Close' : 'OK',
@@ -263,7 +265,23 @@ Future<void> _refreshEntitlementsAfterFulfillment(
   );
 }
 
-/// "See what they really think": purchasable plans from the backend catalog.
+/// Where the plans sheet was opened from. It only changes the heading and the
+/// line under it; the plans, table and payment are the same everywhere.
+enum YakkuPlansScenario {
+  /// Reasons on a card are locked ("8 more reasons are waiting.").
+  reasons,
+
+  /// Answers other people added are locked.
+  answers,
+
+  /// The user wants to talk to the person who answered.
+  askBack,
+
+  /// Opened from the profile, with no card in mind.
+  general,
+}
+
+/// Purchasable plans from the backend catalog, with a comparison table.
 class YakkuPlansSheet extends StatefulWidget {
   const YakkuPlansSheet({
     super.key,
@@ -271,6 +289,8 @@ class YakkuPlansSheet extends StatefulWidget {
     this.contentId,
     this.includeThisCardOverride,
     this.initialPlanCode,
+    this.scenario,
+    this.lockedCount,
   });
 
   final String? contentType;
@@ -280,6 +300,13 @@ class YakkuPlansSheet extends StatefulWidget {
   final bool? includeThisCardOverride;
 
   final String? initialPlanCode;
+
+  /// Picks the heading. Null: a card is in context ? "See what they really
+  /// think" : the profile heading.
+  final YakkuPlansScenario? scenario;
+
+  /// How many reasons / answers are waiting behind the lock.
+  final int? lockedCount;
 
   bool get hasCardContext =>
       contentType != null &&
@@ -292,9 +319,6 @@ class YakkuPlansSheet extends StatefulWidget {
 }
 
 class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
-  static const _ink = YakkuPalette.textPrimary;
-  static const _night = Color(0xFF211A1D);
-
   bool _loading = true;
   bool _purchasing = false;
   String? _error;
@@ -303,9 +327,9 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
   YakkuPlan? _picked;
 
   String get _effectiveCode => effectivePlanCode(
-        code: _currentPlan?.code,
-        isExpired: _currentPlan?.isExpired ?? false,
-      );
+    code: _currentPlan?.code,
+    isExpired: _currentPlan?.isExpired ?? false,
+  );
 
   @override
   void initState() {
@@ -355,13 +379,13 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
   /// Offer this_card only for locked (or paused) cards. An active unlock must
   /// not re-sell permanent access for the same card.
   Future<bool> _resolveIncludeThisCard() async {
-    var includeThisCard = widget.includeThisCardOverride ?? widget.hasCardContext;
+    var includeThisCard =
+        widget.includeThisCardOverride ?? widget.hasCardContext;
     if (includeThisCard && widget.includeThisCardOverride == null) {
       try {
-        final access = await AppScope.of(context).askBack.getCardAccess(
-          widget.contentType!,
-          widget.contentId!,
-        );
+        final access = await AppScope.of(
+          context,
+        ).askBack.getCardAccess(widget.contentType!, widget.contentId!);
         if (access.unlocked && !access.paused) {
           includeThisCard = false;
         }
@@ -496,8 +520,73 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
     setState(() => _purchasing = false);
   }
 
+  /// Heading and the line under it, by where the sheet was opened from.
+  ({String title, String? subtitle}) get _copy {
+    final scenario =
+        widget.scenario ??
+        (widget.hasCardContext ? null : YakkuPlansScenario.general);
+    final count = widget.lockedCount ?? 0;
+    switch (scenario) {
+      case YakkuPlansScenario.reasons:
+        return (
+          title: 'See every reason',
+          subtitle: count <= 0
+              ? null
+              : count == 1
+              ? '1 more reason is waiting.'
+              : '$count more reasons are waiting.',
+        );
+      case YakkuPlansScenario.answers:
+        return (
+          title: 'See what they really think',
+          subtitle: count <= 0
+              ? null
+              : count == 1
+              ? '1 more answer is waiting.'
+              : '$count more answers are waiting.',
+        );
+      case YakkuPlansScenario.askBack:
+        return (
+          title: 'Talk to the person who sent this',
+          subtitle: 'Ask back anyone. They stay anonymous.',
+        );
+      case YakkuPlansScenario.general:
+        return (title: "See what they won't say to your face", subtitle: null);
+      case null:
+        return (title: 'See what they really think', subtitle: null);
+    }
+  }
+
+  /// What one card costs on its own, to show what a plan saves.
+  YakkuPlan? get _singleCardPlan {
+    for (final plan in AppScope.of(context).plans.catalog) {
+      if (plan.isThisCard && plan.priceMinor > 0) return plan;
+    }
+    return null;
+  }
+
+  /// The card number from which Love costs less than paying per card on Lite.
+  int? get _loveBreakEven {
+    YakkuPlan? lite;
+    YakkuPlan? love;
+    for (final plan in _plans) {
+      if (plan.isLite) lite = plan;
+      if (plan.isLove) love = plan;
+    }
+    final tickets = lite?.unlockTickets ?? 0;
+    if (lite == null || love == null || tickets <= 0) return null;
+    final perCard = lite.priceMinor / tickets;
+    if (perCard <= 0) return null;
+    final card = (love.priceMinor / perCard).floor() + 1;
+    return card > tickets ? card : null;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final copy = _copy;
+    final subtitle =
+        copy.subtitle ??
+        (_currentPlan == null ? null : _currentPlanLine(_currentPlan!));
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -515,41 +604,49 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Expanded(
-                  child: Text(
-                    'See what they really think',
-                    style: TextStyle(
-                      color: _ink,
-                      fontSize: 24,
-                      height: 1.15,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.5,
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      copy.title,
+                      style: AppTextStyles.brand(
+                        fontSize: 26,
+                        color: YakkuPalette.Ink,
+                      ),
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close_rounded),
-                  color: _ink,
+                  color: YakkuPalette.Ink,
                   tooltip: 'Close',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
                 ),
               ],
             ),
-            if (_currentPlan != null) ...[
+            if (subtitle != null) ...[
               const SizedBox(height: 4),
               Text(
-                _currentPlanLine(_currentPlan!),
+                subtitle,
                 style: const TextStyle(
                   color: YakkuPalette.textSecondary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  height: 1.3,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             if (_loading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 48),
@@ -562,100 +659,82 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
                 message: 'No plans are available right now.',
                 onRetry: null,
               )
-            else ...[
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = 0; i < _plans.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: _PlanCard(
-                          plan: _plans[i],
-                          selected: _plans[i].id == _picked?.id,
-                          availability: _availability(_plans[i]),
-                          onTap: () => setState(() => _picked = _plans[i]),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              _ComparisonTable(plans: _plans, picked: _picked),
-              const SizedBox(height: 16),
-              const Text(
-                "See what they won't say to your face",
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: _ink,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Builder(
-                builder: (context) {
-                  final canBuy = !_purchasing &&
-                      _picked != null &&
-                      canPurchasePlan(
-                        plan: _picked!,
-                        effectiveCode: _effectiveCode,
-                      );
-                  final label = _purchasing
-                      ? 'Starting payment'
-                      : _picked == null
-                          ? 'Select a plan'
-                          : _buttonLabel(_picked!);
-                  return Semantics(
-                    button: true,
-                    enabled: canBuy,
-                    label: label,
-                    child: FilledButton(
-                      onPressed: canBuy ? _onBuy : null,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: YakkuPalette.primary,
-                        disabledBackgroundColor: YakkuPalette.primary
-                            .withValues(alpha: 0.35),
-                        foregroundColor: YakkuPalette.white,
-                        disabledForegroundColor: YakkuPalette.white,
-                        minimumSize: const Size.fromHeight(58),
-                        shape: const StadiumBorder(),
-                      ),
-                      child: _purchasing
-                          ? const SizedBox(
-                              height: 22,
-                              width: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.4,
-                                color: YakkuPalette.white,
-                              ),
-                            )
-                          : Text(
-                              label,
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                "One-time payment. Doesn't renew.",
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: YakkuPalette.textSecondary,
-                  fontSize: 13,
+            else
+              ..._content(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _content() {
+    final single = _singleCardPlan;
+    final breakEven = _loveBreakEven;
+    final picked = _picked;
+    final canBuy =
+        !_purchasing &&
+        picked != null &&
+        canPurchasePlan(plan: picked, effectiveCode: _effectiveCode);
+    final label = _purchasing
+        ? 'Starting payment'
+        : picked == null
+        ? 'Select a plan'
+        : _buttonLabel(picked);
+
+    return [
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < _plans.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(
+                child: _PlanCard(
+                  plan: _plans[i],
+                  selected: _plans[i].id == picked?.id,
+                  availability: _availability(_plans[i]),
+                  singleCard: single,
+                  onTap: () => setState(() => _picked = _plans[i]),
                 ),
               ),
             ],
           ],
         ),
       ),
-    );
+      const SizedBox(height: 14),
+      _ComparisonTable(plans: _plans, picked: picked),
+      const SizedBox(height: 16),
+      _BuyButton(
+        plan: picked,
+        label: label,
+        enabled: canBuy,
+        busy: _purchasing,
+        onPressed: _onBuy,
+      ),
+      const SizedBox(height: 12),
+      const Text(
+        "One-time UPI payment · Doesn't renew · Always anonymous",
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: YakkuPalette.textSecondary,
+          fontSize: 12.5,
+          height: 1.3,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      if (breakEven != null) ...[
+        const SizedBox(height: 3),
+        Text(
+          'Love works out cheaper than Lite from your ${_ordinal(breakEven)} card',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: YakkuPalette.textSecondary.withValues(alpha: 0.7),
+            fontSize: 11.5,
+            height: 1.3,
+          ),
+        ),
+      ],
+    ];
   }
 
   String _currentPlanLine(UserPlanResponse plan) {
@@ -673,6 +752,65 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
         '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
     return 'Your plan · $badge · ends $stamp';
   }
+}
+
+String _ordinal(int n) {
+  final lastTwo = n % 100;
+  if (lastTwo >= 11 && lastTwo <= 13) return '${n}th';
+  return switch (n % 10) {
+    1 => '${n}st',
+    2 => '${n}nd',
+    3 => '${n}rd',
+    _ => '${n}th',
+  };
+}
+
+String _money(YakkuPlan plan, int minor) {
+  final major = (minor / 100).round();
+  if (plan.currency.toUpperCase() == 'INR' || plan.currency.isEmpty) {
+    return '₹$major';
+  }
+  return '${plan.currency} $major';
+}
+
+/// The colours a plan wears in the card, the table and the buy button.
+class _PlanLook {
+  const _PlanLook({
+    required this.gradient,
+    required this.accent,
+    required this.tint,
+    required this.tableInk,
+  });
+
+  /// Card and buy-button fill.
+  final List<Color> gradient;
+
+  /// Price, pill and check on a dark card; white on the pink ones.
+  final Color accent;
+
+  /// Selected table column background.
+  final Color tint;
+
+  /// Text colour of values in the selected table column.
+  final Color tableInk;
+
+  static const _night = Color(0xFF2A2024);
+
+  static const lite = _PlanLook(
+    gradient: [Color(0xFFE85C88), Color(0xFFB62459)],
+    accent: YakkuPalette.white,
+    tint: Color(0xFFFBE2EA),
+    tableInk: YakkuPalette.Raspberry,
+  );
+
+  static const love = _PlanLook(
+    gradient: [Color(0xFF3A2C31), Color(0xFF1C1417)],
+    accent: YakkuPalette.Gold,
+    tint: Color(0xFFFFF1BF),
+    tableInk: Color(0xFF8A6A12),
+  );
+
+  static _PlanLook of(YakkuPlan plan) => plan.isLove ? love : lite;
 }
 
 class _ErrorState extends StatelessWidget {
@@ -706,138 +844,227 @@ class _ErrorState extends StatelessWidget {
   }
 }
 
+/// One plan to pick. The chosen card stands taller than its neighbours.
+/// Yakku Lite is raspberry, Yakku Love is dark, a single card is white.
 class _PlanCard extends StatelessWidget {
   const _PlanCard({
     required this.plan,
     required this.selected,
     required this.availability,
+    required this.singleCard,
     required this.onTap,
   });
 
   final YakkuPlan plan;
   final bool selected;
   final PlanPurchaseAvailability availability;
+
+  /// The one-card plan, used to work out what a bundle saves.
+  final YakkuPlan? singleCard;
   final VoidCallback onTap;
 
-  String? get _badge {
-    if (plan.isLove) return 'Unlimited';
-    if (plan.isLite) return 'Popular';
-    return null;
-  }
-
-  Color get _fill {
-    if (plan.isLove) return YakkuPalette.butter;
-    if (plan.isLite) return YakkuPalette.pillPink;
-    return YakkuPalette.white;
+  /// What the same cards cost bought one by one, when the plan saves money.
+  int? get _compareAtMinor {
+    final tickets = plan.unlockTickets;
+    final single = singleCard;
+    if (!plan.isLite || tickets == null || single == null) return null;
+    final total = single.priceMinor * tickets;
+    return total > plan.priceMinor ? total : null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final badge = _badge;
-    final dark = plan.isLove;
     final isCurrent = availability == PlanPurchaseAvailability.current;
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Material(
-            color: _fill,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(
-                color: selected
-                    ? _YakkuPlansSheetState._night
-                    : YakkuPalette.roseBorder,
-                width: selected ? 2 : 1.2,
+    final compareAt = _compareAtMinor;
+    final savePercent = compareAt == null
+        ? null
+        : (((compareAt - plan.priceMinor) / compareAt) * 100).round();
+
+    final white = plan.isThisCard;
+    final gradient = white ? null : _PlanLook.of(plan).gradient;
+    final accent = plan.isLove ? YakkuPalette.Gold : YakkuPalette.white;
+    final titleColor = white ? YakkuPalette.Ink : YakkuPalette.white;
+    final mutedColor = white
+        ? YakkuPalette.textSecondary
+        : YakkuPalette.white.withValues(alpha: 0.78);
+    final priceColor = white
+        ? YakkuPalette.Ink
+        : (plan.isLove ? YakkuPalette.Gold : YakkuPalette.white);
+
+    final borderColor = white
+        ? (selected ? YakkuPalette.Raspberry : YakkuPalette.roseBorder)
+        : (plan.isLove && selected ? YakkuPalette.Gold : Colors.transparent);
+    final borderWidth = white
+        ? (selected ? 2.0 : 1.2)
+        : (plan.isLove && selected ? 2.0 : 0.0);
+
+    final pill = plan.isLove
+        ? 'Best value'
+        : (savePercent != null && savePercent > 0
+              ? 'Save $savePercent%'
+              : null);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      margin: EdgeInsets.symmetric(vertical: selected ? 0 : 8),
+      decoration: BoxDecoration(
+        color: white ? YakkuPalette.white : null,
+        gradient: gradient == null
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: gradient,
               ),
-            ),
-            child: InkWell(
-              key: ValueKey('plan-${plan.code}'),
-              customBorder: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        borderRadius: BorderRadius.circular(22),
+        border: borderWidth > 0
+            ? Border.all(color: borderColor, width: borderWidth)
+            : null,
+        boxShadow: selected && !white
+            ? [
+                BoxShadow(
+                  color:
+                      (plan.isLove ? YakkuPalette.Gold : YakkuPalette.Raspberry)
+                          .withValues(alpha: 0.28),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : null,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: ValueKey('plan-${plan.code}'),
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  plan.isThisCard ? 'This card' : plan.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: titleColor,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isCurrent
+                      ? 'Current plan'
+                      : (plan.isThisCard ? 'Just this one' : plan.detailLine),
+                  style: TextStyle(
+                    color: mutedColor,
+                    fontSize: 12,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 16,
+                  child: compareAt == null
+                      ? null
+                      : Text(
+                          _money(plan, compareAt),
+                          style: TextStyle(
+                            color: mutedColor,
+                            fontSize: 12,
+                            decoration: TextDecoration.lineThrough,
+                            decorationColor: mutedColor,
+                          ),
+                        ),
+                ),
+                Text(
+                  plan.formattedPrice,
+                  style: TextStyle(
+                    color: priceColor,
+                    fontSize: 28,
+                    height: 1.1,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.6,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
+                    if (pill != null)
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: YakkuPalette.Gold,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                           child: Text(
-                            plan.isThisCard ? 'This card' : plan.name,
+                            pill,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: YakkuPalette.textPrimary,
-                              fontSize: 14,
+                              color: YakkuPalette.Ink,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
-                        _Radio(selected: selected, dark: dark),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      isCurrent ? 'Current plan' : plan.detailLine,
-                      style: const TextStyle(
-                        color: YakkuPalette.textSecondary,
-                        fontSize: 12,
-                        height: 1.25,
+                      )
+                    else if (white)
+                      const Text(
+                        'per card',
+                        style: TextStyle(
+                          color: YakkuPalette.textSecondary,
+                          fontSize: 12,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      plan.formattedPrice,
-                      style: TextStyle(
-                        color: plan.isLite
-                            ? YakkuPalette.primary
-                            : YakkuPalette.textPrimary,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                      ),
+                    const Spacer(),
+                    _Radio(
+                      selected: selected,
+                      ring: white ? YakkuPalette.roseBorder : accent,
+                      fill: white ? YakkuPalette.Raspberry : accent,
+                      check: plan.isLove
+                          ? YakkuPalette.Ink
+                          : (white
+                                ? YakkuPalette.white
+                                : YakkuPalette.Raspberry),
                     ),
                   ],
                 ),
-              ),
+              ],
             ),
           ),
-          if (badge != null)
-            Positioned(
-              top: -10,
-              right: 12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(
-                  color: dark
-                      ? _YakkuPlansSheetState._night
-                      : YakkuPalette.primary,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  badge,
-                  style: TextStyle(
-                    color: dark ? YakkuPalette.Gold : YakkuPalette.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }
 }
 
 class _Radio extends StatelessWidget {
-  const _Radio({required this.selected, required this.dark});
+  const _Radio({
+    required this.selected,
+    required this.ring,
+    required this.fill,
+    required this.check,
+  });
 
   final bool selected;
-  final bool dark;
+
+  /// Outline while not chosen.
+  final Color ring;
+
+  /// Disc while chosen.
+  final Color fill;
+
+  /// Tick on the disc.
+  final Color check;
 
   @override
   Widget build(BuildContext context) {
@@ -846,104 +1073,163 @@ class _Radio extends StatelessWidget {
       height: 22,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: selected
-            ? _YakkuPlansSheetState._night
-            : (dark ? YakkuPalette.butter : YakkuPalette.white),
-        border: selected
-            ? null
-            : Border.all(color: YakkuPalette.roseBorder, width: 1.2),
+        color: selected ? fill : Colors.transparent,
+        border: selected ? null : Border.all(color: ring, width: 1.4),
       ),
       child: selected
-          ? const Icon(Icons.check_rounded, size: 15, color: YakkuPalette.white)
+          ? Icon(Icons.check_rounded, size: 15, color: check)
           : null,
     );
   }
 }
 
-class _Feature {
-  const _Feature({
-    required this.icon,
-    required this.tint,
-    required this.ink,
-    required this.title,
-    this.subtitle,
-    required this.valuesFor,
+class _BuyButton extends StatelessWidget {
+  const _BuyButton({
+    required this.plan,
+    required this.label,
+    required this.enabled,
+    required this.busy,
+    required this.onPressed,
   });
 
-  final IconData icon;
-  final Color tint;
-  final Color ink;
+  final YakkuPlan? plan;
+  final String label;
+  final bool enabled;
+  final bool busy;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final love = plan?.isLove ?? false;
+    final foreground = love ? YakkuPalette.Gold : YakkuPalette.white;
+    final gradient = love ? _PlanLook.love.gradient : _PlanLook.lite.gradient;
+
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: Opacity(
+        opacity: enabled || busy ? 1 : 0.45,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: love
+                  ? gradient
+                  : const [Color(0xFFEA6590), Color(0xFFB62459)],
+            ),
+            borderRadius: BorderRadius.circular(30),
+            border: love
+                ? Border.all(color: YakkuPalette.Gold, width: 1.5)
+                : null,
+            boxShadow: [
+              BoxShadow(
+                color: (love ? Colors.black : YakkuPalette.Raspberry)
+                    .withValues(alpha: love ? 0.25 : 0.32),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: FilledButton(
+            onPressed: enabled ? onPressed : null,
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              disabledBackgroundColor: Colors.transparent,
+              foregroundColor: foreground,
+              disabledForegroundColor: foreground,
+              shadowColor: Colors.transparent,
+              elevation: 0,
+              minimumSize: const Size.fromHeight(58),
+              shape: const StadiumBorder(),
+            ),
+            child: Center(
+              child: busy
+                  ? SizedBox(
+                      height: 22,
+                      width: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: foreground,
+                      ),
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          love
+                              ? Icons.star_rounded
+                              : Icons.lock_outline_rounded,
+                          size: 20,
+                          color: foreground,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: foreground,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Feature {
+  const _Feature({required this.title, required this.valuesFor, this.subtitle});
+
   final String title;
   final String? subtitle;
+
+  /// A null `main` draws a tick (the plan includes it).
   final ({String? main, String? note}) Function(YakkuPlan plan) valuesFor;
 }
 
+/// What each plan includes. Only the chosen plan's column is highlighted.
 class _ComparisonTable extends StatelessWidget {
   const _ComparisonTable({required this.plans, required this.picked});
 
   final List<YakkuPlan> plans;
   final YakkuPlan? picked;
 
-  static const _rowHeight = 64.0;
-  static const _headHeight = 46.0;
+  static const _rowHeight = 54.0;
+  static const _headHeight = 38.0;
+  static const _divider = Color(0xFFF3E8EC);
 
   static final _features = <_Feature>[
-    _Feature(
-      icon: Icons.reply_rounded,
-      tint: Color(0xFFFFEFC2),
-      ink: Color(0xFF8A6A12),
-      title: 'Ask back everyone',
-      valuesFor: _askBackValue,
-    ),
-    _Feature(
-      icon: Icons.chat_bubble_outline_rounded,
-      tint: YakkuPalette.pillPink,
-      ink: YakkuPalette.primary,
-      title: 'Every reason',
-      valuesFor: (_) => (main: null, note: null),
-    ),
-    _Feature(
-      icon: Icons.edit_outlined,
-      tint: YakkuPalette.accentPurple,
-      ink: YakkuPalette.purpleInk,
-      title: 'Options',
-      subtitle: 'others added',
-      valuesFor: (_) => (main: null, note: null),
-    ),
-    _Feature(
-      icon: Icons.copy_rounded,
-      tint: YakkuPalette.mint,
-      ink: YakkuPalette.forestGreen,
-      title: 'Cards',
-      subtitle: 'unlocked',
-      valuesFor: _cardsValue,
-    ),
+    _Feature(title: 'Ask back everyone', valuesFor: _tick),
+    _Feature(title: 'Asks', subtitle: 'per person', valuesFor: _asksValue),
+    _Feature(title: 'Cards unlocked', valuesFor: _cardsValue),
+    _Feature(title: 'Every reason', valuesFor: _tick),
+    _Feature(title: 'Options', subtitle: 'others added', valuesFor: _tick),
   ];
 
-  static ({String? main, String? note}) _askBackValue(YakkuPlan plan) {
+  static ({String? main, String? note}) _tick(YakkuPlan plan) =>
+      (main: null, note: null);
+
+  static ({String? main, String? note}) _asksValue(YakkuPlan plan) {
     final limit = plan.askBackMessageLimit;
-    if (limit == null) return (main: 'Unlimited', note: null);
-    if (plan.isThisCard) {
-      return (main: '$limit ${limit == 1 ? 'time' : 'times'}', note: 'each');
-    }
-    return (main: '$limit ${limit == 1 ? 'time' : 'times'}', note: 'each');
+    return (main: limit == null ? 'Unlimited' : '$limit', note: null);
   }
 
   static ({String? main, String? note}) _cardsValue(YakkuPlan plan) {
-    if (plan.isThisCard) return (main: '1', note: 'this one');
-    final tickets = plan.unlockTickets;
-    if (tickets == null) {
-      final days = plan.durationDays;
-      return (
-        main: 'Unlimited',
-        note: days == null ? null : 'in $days days',
-      );
-    }
+    if (plan.isThisCard) return (main: 'This one', note: null);
     final days = plan.durationDays;
-    return (
-      main: '$tickets',
-      note: days == null ? null : 'in $days days',
-    );
+    final note = days == null ? null : 'in $days days';
+    final tickets = plan.unlockTickets;
+    return (main: tickets == null ? 'Unlimited' : '$tickets', note: note);
   }
 
   @override
@@ -951,19 +1237,17 @@ class _ComparisonTable extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: YakkuPalette.white,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: YakkuPalette.roseBorder, width: 1.2),
       ),
       clipBehavior: Clip.antiAlias,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: SizedBox(
         height: _headHeight + _rowHeight * _features.length,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(flex: 11, child: _labels()),
-            for (final plan in plans)
-              Expanded(flex: 6, child: _column(plan)),
+            Expanded(flex: 5, child: _labels()),
+            for (final plan in plans) Expanded(flex: 3, child: _column(plan)),
           ],
         ),
       ),
@@ -972,69 +1256,38 @@ class _ComparisonTable extends StatelessWidget {
 
   Widget _labels() {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(
-          height: _headHeight,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: EdgeInsets.only(left: 4),
-              child: Text(
-                'WHAT YOU GET',
-                style: TextStyle(
-                  color: YakkuPalette.textSecondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
-                ),
-              ),
-            ),
-          ),
-        ),
+        const SizedBox(height: _headHeight),
         for (final feature in _features)
           Container(
             height: _rowHeight,
+            padding: const EdgeInsets.only(left: 12),
+            alignment: Alignment.centerLeft,
             decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: YakkuPalette.roseBorder)),
+              border: Border(top: BorderSide(color: _divider)),
             ),
-            child: Row(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: feature.tint,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(feature.icon, size: 18, color: feature.ink),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        feature.title,
-                        style: const TextStyle(
-                          color: YakkuPalette.textPrimary,
-                          fontSize: 14,
-                          height: 1.2,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      if (feature.subtitle != null)
-                        Text(
-                          feature.subtitle!,
-                          style: const TextStyle(
-                            color: YakkuPalette.textSecondary,
-                            fontSize: 11,
-                          ),
-                        ),
-                    ],
+                Text(
+                  feature.title,
+                  style: const TextStyle(
+                    color: YakkuPalette.Ink,
+                    fontSize: 14,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
+                if (feature.subtitle != null)
+                  Text(
+                    feature.subtitle!,
+                    style: const TextStyle(
+                      color: YakkuPalette.textSecondary,
+                      fontSize: 11,
+                      height: 1.2,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1044,26 +1297,26 @@ class _ComparisonTable extends StatelessWidget {
 
   Widget _column(YakkuPlan plan) {
     final selected = plan.id == picked?.id;
+    final look = _PlanLook.of(plan);
+    final headFill = plan.isLove ? _PlanLook._night : YakkuPalette.Raspberry;
+
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: selected ? 1 : 0),
-      decoration: BoxDecoration(
-        color: selected ? _YakkuPlansSheetState._night : null,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      color: selected ? look.tint : null,
       child: Column(
         children: [
-          SizedBox(
+          Container(
             height: _headHeight,
-            child: Center(
-              child: Text(
-                plan.shortLabel,
-                style: TextStyle(
-                  color: selected
-                      ? YakkuPalette.Gold
-                      : YakkuPalette.textSecondary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                ),
+            alignment: Alignment.center,
+            color: selected ? headFill : null,
+            child: Text(
+              plan.shortLabel.toUpperCase(),
+              style: TextStyle(
+                color: selected
+                    ? YakkuPalette.white
+                    : YakkuPalette.textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.8,
               ),
             ),
           ),
@@ -1075,12 +1328,12 @@ class _ComparisonTable extends StatelessWidget {
                 border: Border(
                   top: BorderSide(
                     color: selected
-                        ? const Color(0x33FFFFFF)
-                        : YakkuPalette.roseBorder,
+                        ? YakkuPalette.white.withValues(alpha: 0.7)
+                        : _divider,
                   ),
                 ),
               ),
-              child: _value(feature, feature.valuesFor(plan), selected),
+              child: _value(plan, feature.valuesFor(plan), selected, look),
             ),
         ],
       ),
@@ -1088,27 +1341,26 @@ class _ComparisonTable extends StatelessWidget {
   }
 
   Widget _value(
-    _Feature feature,
+    YakkuPlan plan,
     ({String? main, String? note}) value,
     bool selected,
+    _PlanLook look,
   ) {
     final main = value.main;
     if (main == null) {
+      final fill = selected
+          ? (plan.isLove ? YakkuPalette.Gold : YakkuPalette.Raspberry)
+          : YakkuPalette.chipSand;
+      final tick = selected
+          ? (plan.isLove ? YakkuPalette.Ink : YakkuPalette.white)
+          : YakkuPalette.textSecondary.withValues(alpha: 0.7);
       return Container(
-        width: 30,
-        height: 30,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: selected ? YakkuPalette.Gold : feature.tint,
-        ),
-        child: Icon(
-          Icons.check_rounded,
-          size: 18,
-          color: selected ? _YakkuPlansSheetState._night : feature.ink,
-        ),
+        width: 24,
+        height: 24,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: fill),
+        child: Icon(Icons.check_rounded, size: 15, color: tick),
       );
     }
-    final big = main.length > 6;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1116,25 +1368,20 @@ class _ComparisonTable extends StatelessWidget {
           main,
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: selected
-                ? YakkuPalette.Gold
-                : (feature.title == 'Cards'
-                      ? YakkuPalette.forestGreen
-                      : YakkuPalette.textPrimary),
-            fontSize: big ? 12 : 14,
+            color: selected ? look.tableInk : YakkuPalette.Ink,
+            fontSize: 14,
             height: 1.2,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w800,
           ),
         ),
         if (value.note != null)
           Text(
             value.note!,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: selected ? YakkuPalette.white : YakkuPalette.textSecondary,
-              fontSize: 10,
+            style: const TextStyle(
+              color: YakkuPalette.textSecondary,
+              fontSize: 11,
               height: 1.2,
-              fontWeight: FontWeight.w700,
             ),
           ),
       ],

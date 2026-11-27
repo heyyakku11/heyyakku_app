@@ -14,8 +14,9 @@ abstract interface class UserRemoteDataSource {
   /// `GET /api/v1/plans`: subscription catalog in hierarchy order.
   Future<List<YakkuPlan>> listPlans();
 
-  /// `GET /api/v1/users/me/settings`: the account-level settings.
-  Future<UserSettings> getSettings();
+  /// `GET /api/v1/users/permissions`: what the user allows (ask back, push,
+  /// SMS, WhatsApp).
+  Future<UserPermissions> getPermissions();
 
   /// Adds the signed-in user to the queue notified when the community goes live. Safe to repeat.
   Future<void> joinCommunityWaitlist();
@@ -39,9 +40,14 @@ abstract interface class UserRemoteDataSource {
   /// `DELETE /api/v1/community/queued-questions/{id}`: removes an owned queued question.
   Future<void> deleteCommunityQueuedQuestion(String id);
 
-  /// `PATCH /api/v1/users/me/settings`: changes the settings that are given
-  /// and returns all of them. Independent of the device's push setting.
-  Future<UserSettings> updateSettings({bool? allowAskBack});
+  /// `PATCH /api/v1/users/permissions`: changes only the permissions that are
+  /// given (at least one) and returns all of them.
+  Future<UserPermissions> updatePermissions({
+    bool? allowAskBack,
+    bool? pushNotification,
+    bool? sms,
+    bool? whatsApp,
+  });
 
   /// `POST /api/v1/users/me/anonymous-name`: the server picks a new unique
   /// name, saves it to the profile and returns it.

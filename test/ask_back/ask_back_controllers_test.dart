@@ -345,29 +345,26 @@ void main() {
     expect(chat.messages.where((m) => m.isMine), hasLength(1));
   });
 
-  test(
-    'messages left and turn update as soon as the asker sends',
-    () async {
-      await open([message(1)]);
-      remote.current = conversation(
-        messagesLeft: 3,
-        turn: AskBackTurn.me,
-        canSend: true,
-      );
-      await chat.refreshConversation();
+  test('messages left and turn update as soon as the asker sends', () async {
+    await open([message(1)]);
+    remote.current = conversation(
+      messagesLeft: 3,
+      turn: AskBackTurn.me,
+      canSend: true,
+    );
+    await chat.refreshConversation();
 
-      expect(chat.messagesLeft, 3);
-      expect(chat.send('first ask'), isTrue);
-      expect(chat.messagesLeft, 2);
-      expect(chat.turn, AskBackTurn.them);
-      expect(chat.canSend, isFalse);
+    expect(chat.messagesLeft, 3);
+    expect(chat.send('first ask'), isTrue);
+    expect(chat.messagesLeft, 2);
+    expect(chat.turn, AskBackTurn.them);
+    expect(chat.canSend, isFalse);
 
-      await pumpEventQueue();
-      expect(chat.messagesLeft, 2);
-      expect(chat.turn, AskBackTurn.them);
-      expect(chat.canSend, isFalse);
-    },
-  );
+    await pumpEventQueue();
+    expect(chat.messagesLeft, 2);
+    expect(chat.turn, AskBackTurn.them);
+    expect(chat.canSend, isFalse);
+  });
 
   test(
     'canSend stays false while a send is in flight even if GET is stale',
@@ -410,9 +407,7 @@ void main() {
         turn: AskBackTurn.them,
         canSend: false,
       );
-      completer.complete(
-        message(50, mine: true, clientId: slow.lastClientId),
-      );
+      completer.complete(message(50, mine: true, clientId: slow.lastClientId));
       await pumpEventQueue();
       expect(slowChat.canSend, isFalse);
       expect(slowChat.messagesLeft, 1);
@@ -420,34 +415,31 @@ void main() {
     },
   );
 
-  test(
-    'a failed send restores messages left until the user retries',
-    () async {
-      await open([message(1)]);
-      remote.current = conversation(
-        messagesLeft: 2,
-        turn: AskBackTurn.me,
-        canSend: true,
-      );
-      await chat.refreshConversation();
-      remote.failSends = 1;
+  test('a failed send restores messages left until the user retries', () async {
+    await open([message(1)]);
+    remote.current = conversation(
+      messagesLeft: 2,
+      turn: AskBackTurn.me,
+      canSend: true,
+    );
+    await chat.refreshConversation();
+    remote.failSends = 1;
 
-      expect(chat.send('please'), isTrue);
-      expect(chat.messagesLeft, 1);
-      await pumpEventQueue();
+    expect(chat.send('please'), isTrue);
+    expect(chat.messagesLeft, 1);
+    await pumpEventQueue();
 
-      expect(chat.messages.last.state, ChatMessageState.failed);
-      expect(chat.messagesLeft, 2);
-      expect(chat.canSend, isTrue);
+    expect(chat.messages.last.state, ChatMessageState.failed);
+    expect(chat.messagesLeft, 2);
+    expect(chat.canSend, isTrue);
 
-      chat.retry(chat.messages.last);
-      expect(chat.messagesLeft, 1);
-      await pumpEventQueue();
-      expect(chat.messages.last.state, ChatMessageState.sent);
-      expect(chat.messagesLeft, 1);
-      expect(chat.canSend, isFalse);
-    },
-  );
+    chat.retry(chat.messages.last);
+    expect(chat.messagesLeft, 1);
+    await pumpEventQueue();
+    expect(chat.messages.last.state, ChatMessageState.sent);
+    expect(chat.messagesLeft, 1);
+    expect(chat.canSend, isFalse);
+  });
 
   test(
     'the REST response and the SignalR event for one message never duplicate it',

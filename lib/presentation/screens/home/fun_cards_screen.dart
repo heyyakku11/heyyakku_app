@@ -175,7 +175,7 @@ class _FunCardsScreenState extends State<FunCardsScreen> {
                       check: _cards[index],
                       showTitle: false,
                       compact: true,
-                      headingFontSize: 16,
+                      headingFontSize: 18,
                     ),
                   ),
                 ),

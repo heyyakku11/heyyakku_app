@@ -81,17 +81,11 @@ void main() {
         isExpired: true,
       );
       expect(
-        planPurchaseAvailability(
-          plan: catalog[2],
-          effectiveCode: effective,
-        ),
+        planPurchaseAvailability(plan: catalog[2], effectiveCode: effective),
         PlanPurchaseAvailability.available,
       );
       expect(
-        planPurchaseAvailability(
-          plan: catalog[3],
-          effectiveCode: effective,
-        ),
+        planPurchaseAvailability(plan: catalog[3], effectiveCode: effective),
         PlanPurchaseAvailability.available,
       );
     });

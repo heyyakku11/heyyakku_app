@@ -381,6 +381,7 @@ class _AskBackChatScreenState extends State<AskBackChatScreen>
             contentType: conversation.context.contentType,
             contentId: conversation.context.contentId,
             includeThisCard: _cardUnlocked ? false : null,
+            scenario: YakkuPlansScenario.askBack,
           );
           if (bought && mounted) {
             await _refreshCardAccess(conversation, force: true);

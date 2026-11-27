@@ -8,7 +8,8 @@ import 'package:yakku/data/repositories/personality_card_store.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_inbox_controller.dart';
 import 'package:yakku/presentation/screens/community/community_placeholder.dart';
 
-import '../ask_back/ask_back_controllers_test.dart' show FakeRealtime, FakeRemote;
+import '../ask_back/ask_back_controllers_test.dart'
+    show FakeRealtime, FakeRemote;
 import '../helpers/app_scope_fakes.dart';
 
 PersonalityCard card({
@@ -44,10 +45,8 @@ CommunityQueuedQuestion queued({
 }
 
 class _UserRemoteStub extends Fake implements UserRemoteDataSource {
-  _UserRemoteStub({
-    required this.card,
-    List<CommunityQueuedQuestion>? queued,
-  }) : queued = List.of(queued ?? const []);
+  _UserRemoteStub({required this.card, List<CommunityQueuedQuestion>? queued})
+    : queued = List.of(queued ?? const []);
 
   PersonalityCard card;
   final List<CommunityQueuedQuestion> queued;
@@ -111,7 +110,9 @@ class _UserRemoteStub extends Fake implements UserRemoteDataSource {
   }
 }
 
-class _CardsStub extends Fake with ChangeNotifier implements PersonalityCardStore {
+class _CardsStub extends Fake
+    with ChangeNotifier
+    implements PersonalityCardStore {
   _CardsStub(this._card);
 
   PersonalityCard? _card;
@@ -198,41 +199,42 @@ void main() {
     expect(find.text('Get early access'), findsNothing);
   });
 
-  testWidgets('completed with items shows list, chips, and queue-another under cap', (
-    tester,
-  ) async {
-    await pumpCommunity(
-      tester,
-      personality: card(),
-      queued: [
-        queued(
-          id: '1',
-          question: 'Should I move cities?',
-          tags: const ['friendships'],
-          traits: const [PersonalityTrait(id: 't1', name: 'Brave')],
-        ),
-        queued(
-          id: '2',
-          question: 'Quit my job?',
-          tags: const ['career', 'money'],
-        ),
-      ],
-    );
+  testWidgets(
+    'completed with items shows list, chips, and queue-another under cap',
+    (tester) async {
+      await pumpCommunity(
+        tester,
+        personality: card(),
+        queued: [
+          queued(
+            id: '1',
+            question: 'Should I move cities?',
+            tags: const ['friendships'],
+            traits: const [PersonalityTrait(id: 't1', name: 'Brave')],
+          ),
+          queued(
+            id: '2',
+            question: 'Quit my job?',
+            tags: const ['career', 'money'],
+          ),
+        ],
+      );
 
-    expect(find.text('YOUR QUEUED QUESTION'), findsNWidgets(2));
-    expect(find.text('Should I move cities?'), findsOneWidget);
-    expect(find.text('Friendships'), findsOneWidget);
-    expect(find.text('Brave'), findsOneWidget);
-    expect(find.text('Career'), findsOneWidget);
-    expect(find.text('Money'), findsOneWidget);
-    expect(
-      find.text(
-        '+ Queue another (up to ${CommunityQueuedQuestion.maxPerUser})',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Queue a question for the community'), findsNothing);
-  });
+      expect(find.text('YOUR QUEUED QUESTION'), findsNWidgets(2));
+      expect(find.text('Should I move cities?'), findsOneWidget);
+      expect(find.text('Friendships'), findsOneWidget);
+      expect(find.text('Brave'), findsOneWidget);
+      expect(find.text('Career'), findsOneWidget);
+      expect(find.text('Money'), findsOneWidget);
+      expect(
+        find.text(
+          '+ Queue another (up to ${CommunityQueuedQuestion.maxPerUser})',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Queue a question for the community'), findsNothing);
+    },
+  );
 
   testWidgets('at max 3 queued questions hides queue-another', (tester) async {
     await pumpCommunity(
@@ -282,11 +284,7 @@ void main() {
       tester,
       personality: card(shareToCommunity: false),
       queued: [
-        queued(
-          id: '1',
-          question: 'No traits please',
-          tags: const ['family'],
-        ),
+        queued(id: '1', question: 'No traits please', tags: const ['family']),
       ],
     );
 

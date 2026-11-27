@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+﻿import 'package:flutter/foundation.dart';
 import 'package:yakku/core/network/api_exception.dart';
 import 'package:yakku/core/network/dio_error_mapper.dart';
 import 'package:yakku/core/payments/checkout_prefill.dart';
@@ -56,7 +56,7 @@ class PaymentFlowController extends ChangeNotifier {
   final RazorpayCheckoutService _checkout;
   final PaymentPollSleeper _sleep;
 
-  /// How many `GET .../orders/{id}` polls after verify returns non-Paid.
+  /// How many payment-history lookups after verify returns non-Paid.
   final int maxPollAttempts;
   final Duration pollInterval;
 
@@ -350,7 +350,7 @@ class PaymentFlowController extends ChangeNotifier {
   /// Recovers a locally stored pending payment without creating a new order.
   ///
   /// - If a verify payload exists, retries `POST /verify` then polls status.
-  /// - Otherwise polls `GET .../orders/{id}` only.
+  /// - Otherwise looks the order up in `GET .../history` only.
   ///
   /// Returns null when nothing is pending. Never grants entitlement locally.
   Future<PaymentConfirmResult?> reconcilePendingPayment({
@@ -515,10 +515,12 @@ class PaymentFlowController extends ChangeNotifier {
     for (var i = 0; i < maxAttempts; i++) {
       if (i > 0) await _sleep(pollInterval);
       try {
-        final status = await _payments.getOrder(orderId);
+        // No per-order status route: the order is read from payment history.
+        final status = await _payments.findOrderInHistory(orderId);
+        if (status == null) continue;
         if (status.isPaid) {
           await _pendingPayments.clearIfOrder(orderId);
-          return PaymentConfirmFulfilled.fromStatus(status);
+          return PaymentConfirmFulfilled.fromHistory(status);
         }
         if (status.isTerminal) {
           await _pendingPayments.clearIfOrder(orderId);

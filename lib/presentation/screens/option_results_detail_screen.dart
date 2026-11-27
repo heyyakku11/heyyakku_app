@@ -117,6 +117,8 @@ class _OptionReasonsScreenState extends State<OptionReasonsScreen> {
       contentType: widget.contentType,
       contentId: widget.contentId,
       includeThisCard: _cardUnlocked ? false : null,
+      scenario: YakkuPlansScenario.reasons,
+      lockedCount: _reasons.where((reason) => reason.isHidden).length,
     );
     if (bought && mounted) await _load();
   }
@@ -317,6 +319,8 @@ class _CustomAnswersScreenState extends State<CustomAnswersScreen> {
       contentType: widget.contentType,
       contentId: widget.contentId,
       includeThisCard: _cardUnlocked ? false : null,
+      scenario: YakkuPlansScenario.answers,
+      lockedCount: _answers.where((answer) => answer.isHidden).length,
     );
     if (bought && mounted) await _load();
   }

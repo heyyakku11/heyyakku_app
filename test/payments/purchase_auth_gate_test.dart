@@ -48,10 +48,7 @@ class _PlansUserRemote extends Fake implements UserRemoteDataSource {
   Future<UserProfileResponse> getMe() async {
     return UserProfileResponse(
       profile: const UserProfileDetails(anonymousName: 'Anon'),
-      account: const UserAccountDetails(
-        status: 'Active',
-        phoneNumber: '9999999999',
-      ),
+      account: const UserAccountDetails(),
       stats: const UserStatsDetails(
         cardsMade: 0,
         votesCast: 0,
@@ -74,7 +71,7 @@ class _PaymentsStub implements PaymentRemoteDataSource {
   int verifyCount = 0;
   int getOrderCount = 0;
   VerifyPaymentResponse? verifyResponse;
-  final List<PaymentOrderStatus> statusQueue = [];
+  final List<PaymentHistoryItem> statusQueue = [];
 
   @override
   Future<CreatePaymentOrderResponse> createOrder(
@@ -98,20 +95,16 @@ class _PaymentsStub implements PaymentRemoteDataSource {
   }
 
   @override
-  Future<PaymentOrderStatus> getOrder(String orderId) async {
+  Future<PaymentHistoryItem?> findOrderInHistory(String orderId) async {
     getOrderCount += 1;
     if (statusQueue.isNotEmpty) return statusQueue.removeAt(0);
-    return PaymentOrderStatus(
+    return PaymentHistoryItem(
       orderId: orderId,
       status: PaymentOrderStatuses.pending,
-      purchaseType: PaymentPurchaseTypes.userPlan,
-      planCode: YakkuPlan.liteCode,
       planName: 'Yakku Lite',
       amountInPaise: 9900,
       currency: 'INR',
       createdAt: DateTime.now().toUtc(),
-      updatedAt: DateTime.now().toUtc(),
-      expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 15)),
     );
   }
 
@@ -318,8 +311,9 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
-  testWidgets('signed-in buy creates order and pops checkout payload',
-      (tester) async {
+  testWidgets('signed-in buy creates order and pops checkout payload', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(900, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -350,10 +344,12 @@ void main() {
                   child: TextButton(
                     onPressed: () async {
                       created =
-                          await showModalBottomSheet<CreatePaymentOrderResponse>(
-                        context: context,
-                        builder: (_) => const YakkuPlansSheet(),
-                      );
+                          await showModalBottomSheet<
+                            CreatePaymentOrderResponse
+                          >(
+                            context: context,
+                            builder: (_) => const YakkuPlansSheet(),
+                          );
                     },
                     child: const Text('Open'),
                   ),
@@ -443,8 +439,9 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
-  testWidgets('showYakkuPlans verifies checkout success and returns true',
-      (tester) async {
+  testWidgets('showYakkuPlans verifies checkout success and returns true', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(900, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -497,10 +494,7 @@ void main() {
 
     expect(gateway.openCount, 1);
     expect(gateway.lastOptions!['order_id'], 'order_ABC');
-    expect(
-      (gateway.lastOptions!['prefill'] as Map)['contact'],
-      '9999999999',
-    );
+    expect((gateway.lastOptions!['prefill'] as Map)['contact'], '9999999999');
 
     gateway.emitSuccess();
     await tester.pumpAndSettle();
@@ -516,8 +510,9 @@ void main() {
     expect(await pendingPayments.read(), isNull);
   });
 
-  testWidgets('checkout failure reconciles status then shows outcome',
-      (tester) async {
+  testWidgets('checkout failure reconciles status then shows outcome', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(900, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -577,24 +572,21 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('checkout cancel still succeeds when backend already Paid',
-      (tester) async {
+  testWidgets('checkout cancel still succeeds when backend already Paid', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(900, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
     payments.statusQueue.add(
-      PaymentOrderStatus(
+      PaymentHistoryItem(
         orderId: 'ord-1',
         status: PaymentOrderStatuses.paid,
-        purchaseType: PaymentPurchaseTypes.userPlan,
-        planCode: YakkuPlan.liteCode,
         planName: 'Yakku Lite',
         amountInPaise: 9900,
         currency: 'INR',
         createdAt: DateTime.now().toUtc(),
-        updatedAt: DateTime.now().toUtc(),
-        expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 15)),
       ),
     );
 

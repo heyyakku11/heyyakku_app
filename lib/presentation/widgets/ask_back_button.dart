@@ -102,6 +102,7 @@ class _AskBackButtonState extends State<AskBackButton> {
       context,
       contentType: widget.contentType,
       contentId: widget.contentId,
+      scenario: YakkuPlansScenario.askBack,
     );
   }
 

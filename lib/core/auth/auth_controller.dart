@@ -81,21 +81,12 @@ class AuthController extends ChangeNotifier {
 
     await userPreferences.setIsUserLogged(true);
 
-    final anonymousName = data.anonymousName.trim();
-    if (anonymousName.isNotEmpty) {
-      await userPreferences.setDisplayName(anonymousName);
-      _displayName = anonymousName;
-    } else {
-      _displayName = null;
-    }
-
-    final planCode = data.currentPlanCode.trim();
-    if (planCode.isNotEmpty) {
-      await userPreferences.setCurrentPlanCode(planCode);
-      _currentPlanCode = planCode;
-    } else {
-      _currentPlanCode = null;
-    }
+    // The verify response carries tokens only. The name and plan come from
+    // `GET /api/v1/users` (loaded by the profile screen), so nothing from a
+    // previous account is kept here.
+    _displayName = null;
+    _currentPlanCode = null;
+    await userPreferences.clearProfileIdentity();
 
     _isLoggedIn = true;
     _phoneNumber = phone;

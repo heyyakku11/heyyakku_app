@@ -17,7 +17,8 @@ class ForceUpdateScreen extends StatelessWidget {
   final String storeUrl;
 
   static const _fallbackMessage =
-      'Please update to continue using Yakku.';
+      'This version is out of date. Update to keep using Yakku. '
+      'It only takes a few seconds.';
 
   Future<void> _openStore() async {
     final raw = storeUrl.trim();
@@ -44,39 +45,38 @@ class ForceUpdateScreen extends StatelessWidget {
         backgroundColor: YakkuPalette.cream,
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(28, 40, 28, 28),
+            padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const YakkuWordmark(fontSize: 36),
                 const Spacer(),
-                const Icon(
-                  Icons.system_update_rounded,
-                  size: 56,
-                  color: YakkuPalette.primary,
-                ),
-                const SizedBox(height: 20),
+                const Center(child: YakkuWordmark(fontSize: 40)),
+                const SizedBox(height: 14),
                 Text(
-                  'Update required',
+                  'Time for an update',
+                  textAlign: TextAlign.center,
                   style: AppTextStyles.brand(
-                    fontSize: 32,
+                    fontSize: 28,
                     color: YakkuPalette.Ink,
                   ),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  body,
-                  style: const TextStyle(
-                    color: YakkuPalette.textSecondary,
-                    fontSize: 16,
-                    height: 1.4,
-                    fontWeight: FontWeight.w500,
+                const SizedBox(height: 14),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    body,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: YakkuPalette.textSecondary,
+                      fontSize: 15,
+                      height: 1.45,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const Spacer(flex: 2),
                 AppFilledButton.primary(
-                  label: 'Update now',
-                  icon: Icons.open_in_new_rounded,
+                  label: 'Update Yakku',
                   onPressed: _openStore,
                 ),
               ],

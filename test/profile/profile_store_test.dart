@@ -17,13 +17,17 @@ class _Auth extends Fake with ChangeNotifier implements AuthController {
   }
 }
 
-UserProfileResponse _me({String name = 'Moody Fox', int cards = 4}) {
+UserProfileResponse _me({
+  String name = 'Moody Fox',
+  int cards = 4,
+  int votes = 9,
+}) {
   return UserProfileResponse(
     profile: UserProfileDetails(anonymousName: name),
-    account: const UserAccountDetails(status: 'Active', phoneNumber: '99'),
+    account: const UserAccountDetails(),
     stats: UserStatsDetails(
       cardsMade: cards,
-      votesCast: 0,
+      votesCast: votes,
       streak: const UserStreakSummary(currentStreak: 0, longestStreak: 0),
     ),
   );
@@ -53,6 +57,7 @@ void main() {
     expect(reopened.hasSaved, isTrue);
     expect(reopened.name, 'Moody Fox');
     expect(reopened.cardsMade, 4);
+    expect(reopened.votesCast, 9);
   });
 
   test('signing out clears the saved profile', () async {
@@ -68,6 +73,7 @@ void main() {
     expect(store.hasSaved, isFalse);
     expect(store.name, isNull);
     expect(store.cardsMade, 0);
+    expect(store.votesCast, 0);
   });
 
   test('a profile that arrives after sign-out is not saved', () async {

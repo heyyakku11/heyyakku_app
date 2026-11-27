@@ -227,35 +227,45 @@ class UserRemoteDataSourceImpl implements UserRemoteDataSource {
   }
 
   @override
-  Future<UserSettings> getSettings() async {
-    final response = await dio.get<Map<String, dynamic>>(ApiRoutes.mySettings);
-    return _readSettings(response.data);
+  Future<UserPermissions> getPermissions() async {
+    final response = await dio.get<Map<String, dynamic>>(
+      ApiRoutes.userPermissions,
+    );
+    return _readPermissions(response.data);
   }
 
   @override
-  Future<UserSettings> updateSettings({bool? allowAskBack}) async {
+  Future<UserPermissions> updatePermissions({
+    bool? allowAskBack,
+    bool? pushNotification,
+    bool? sms,
+    bool? whatsApp,
+  }) async {
     final response = await dio.patch<Map<String, dynamic>>(
-      ApiRoutes.mySettings,
+      ApiRoutes.userPermissions,
       data: <String, dynamic>{
         if (allowAskBack != null) 'allowAskBack': allowAskBack,
+        if (pushNotification != null) 'pushNotification': pushNotification,
+        if (sms != null) 'sms': sms,
+        if (whatsApp != null) 'whatsApp': whatsApp,
       },
     );
-    return _readSettings(response.data);
+    return _readPermissions(response.data);
   }
 
-  UserSettings _readSettings(Map<String, dynamic>? body) {
+  UserPermissions _readPermissions(Map<String, dynamic>? body) {
     if (body == null) {
-      throw StateError('Empty settings response');
+      throw StateError('Empty permissions response');
     }
-    final apiResponse = ApiResponse<UserSettings>.fromJson(
+    final apiResponse = ApiResponse<UserPermissions>.fromJson(
       body,
-      (json) => UserSettings.fromJson(json as Map<String, dynamic>),
+      (json) => UserPermissions.fromJson(json as Map<String, dynamic>),
     );
-    final settings = apiResponse.data;
-    if (!apiResponse.success || settings == null) {
-      throw StateError(apiResponse.message ?? 'Failed to load settings');
+    final permissions = apiResponse.data;
+    if (!apiResponse.success || permissions == null) {
+      throw StateError(apiResponse.message ?? 'Failed to load permissions');
     }
-    return settings;
+    return permissions;
   }
 
   @override

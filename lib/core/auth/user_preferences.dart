@@ -53,18 +53,26 @@ class UserPreferences {
     await _storage.updateBool(StorageKeys.communityNotifyMe, value);
   }
 
-  Future<void> clearAuth() async {
+  /// Drops the saved display name and plan code (a new login starts clean).
+  Future<void> clearProfileIdentity() async {
     await _storage.delete(StorageKeys.displayName);
     await _storage.delete(StorageKeys.currentPlanCode);
+  }
+
+  Future<void> clearAuth() async {
+    await clearProfileIdentity();
     // The saved plan belongs to this account; the public catalog stays.
     await _storage.delete(StorageKeys.currentPlanDetails);
     await _storage.delete(StorageKeys.profileName);
     await _storage.delete(StorageKeys.profileCardsMade);
+    await _storage.delete(StorageKeys.profileVotesCast);
     await _storage.delete(StorageKeys.communityNotifyMe);
     await _storage.delete(StorageKeys.seenCardResultsCelebrations);
     await _storage.delete(StorageKeys.hideInstagramStoryTip);
     await _storage.delete(StorageKeys.settingsAllowAskBack);
     await _storage.delete(StorageKeys.settingsPushAllowed);
+    await _storage.delete(StorageKeys.settingsSms);
+    await _storage.delete(StorageKeys.settingsWhatsApp);
     await _storage.updateBool(StorageKeys.isUserLogged, false);
     // hasCompletedOnboarding is intentionally left set. Onboarding is once
     // per install, not once per account.

@@ -491,6 +491,7 @@ class _SharedPersonalityScreenState extends State<SharedPersonalityScreen> {
   Widget _buildOwn(SharedPersonalityCard card) {
     return PersonalityOwnLockedView(
       key: const ValueKey('personality-own-view'),
+      ownerLabel: 'This is your card',
       status: card.status,
       totalVotes: card.totalVotes,
       requiredVotes: card.requiredVotes,

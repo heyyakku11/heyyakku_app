@@ -90,15 +90,23 @@ class ResultPoster extends StatelessWidget {
     required this.question,
     required this.myLabel,
     required this.crowdLabel,
-    required this.crowdPercent,
+    this.crowdPercent,
     this.verdict,
+    this.labelFontSize = 20,
   });
+
+  /// Size of the answers inside the two panels; smaller for several lines.
+  final double labelFontSize;
 
   final String tag;
   final String question;
+
+  /// One answer, or several joined by new lines (a personality card's traits).
   final String myLabel;
   final String crowdLabel;
-  final int crowdPercent;
+
+  /// Share of voters behind [crowdLabel]; null hides it.
+  final int? crowdPercent;
   final String? verdict;
 
   static const _night = Color(0xFF1F191C);
@@ -172,6 +180,7 @@ class ResultPoster extends StatelessWidget {
                                   color: YakkuPalette.cardPink,
                                   tag: 'You',
                                   label: myLabel,
+                                  labelFontSize: labelFontSize,
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -179,8 +188,11 @@ class ResultPoster extends StatelessWidget {
                                 child: _Panel(
                                   color: YakkuPalette.white,
                                   tag: 'Your circle',
-                                  percent: '$crowdPercent%',
+                                  percent: crowdPercent == null
+                                      ? null
+                                      : '$crowdPercent%',
                                   label: crowdLabel,
+                                  labelFontSize: labelFontSize,
                                   light: true,
                                 ),
                               ),
@@ -213,42 +225,13 @@ class ResultPoster extends StatelessWidget {
                   ),
                   if (verdict != null)
                     Positioned(
-                      top: -10,
+                      top: -22,
                       left: 0,
                       right: 0,
                       child: Center(
-                        child: Transform.rotate(
-                          angle: 0.06,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: bangOn
-                                  ? const Color(0xFFD7F5E3)
-                                  : YakkuPalette.white,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: bangOn
-                                    ? const Color(0xFF1E6B3E)
-                                    : _night,
-                                width: 2,
-                              ),
-                            ),
-                            child: Text(
-                              verdict!,
-                              style: TextStyle(
-                                color: bangOn
-                                    ? const Color(0xFF1E6B3E)
-                                    : YakkuPalette.Raspberry,
-                                fontSize: 20,
-                                height: 1.1,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
+                        child: bangOn
+                            ? const AppVerdictSticker.bangOn()
+                            : const AppVerdictSticker.plotTwist(),
                       ),
                     ),
                 ],
@@ -266,6 +249,7 @@ class _Panel extends StatelessWidget {
     required this.color,
     required this.tag,
     required this.label,
+    required this.labelFontSize,
     this.percent,
     this.light = false,
   });
@@ -273,6 +257,7 @@ class _Panel extends StatelessWidget {
   final Color color;
   final String tag;
   final String label;
+  final double labelFontSize;
   final String? percent;
   final bool light;
 
@@ -320,11 +305,11 @@ class _Panel extends StatelessWidget {
             const Spacer(),
             Text(
               label,
-              maxLines: 3,
+              maxLines: 4,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 color: ResultPoster._night,
-                fontSize: 20,
+                fontSize: labelFontSize,
                 height: 1.1,
                 fontWeight: FontWeight.w900,
                 letterSpacing: -0.4,

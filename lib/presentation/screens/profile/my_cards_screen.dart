@@ -8,7 +8,9 @@ import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/screens/profile/open_own_card.dart';
 import 'package:yakku/presentation/screens/create/create_screen.dart';
 import 'package:yakku/presentation/screens/profile/widgets/my_card_menu.dart';
+import 'package:yakku/presentation/widgets/card_actions_sheet.dart';
 import 'package:yakku/presentation/screens/profile/widgets/my_cards_empty_state.dart';
+import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 import 'package:yakku/presentation/widgets/app_alert.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/presentation/widgets/skeleton.dart';
@@ -245,19 +247,16 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
   }
 
   Future<void> _menu(_Item item) async {
-    final action = await showMyCardMenu(
+    final action = await showCardActionsSheet(
       context,
       question: item.question,
-      status: item.statusLine,
-      canClose: item.live,
-      // A closed card can be opened again: a poll or a card made from a fun card gets 24 more hours.
-      canReshare: !item.live,
-      canDelete: true,
+      subtitle: item.statusLine,
+      isLive: item.live,
     );
     if (action == null || !mounted) return;
 
     switch (action) {
-      case MyCardAction.close:
+      case CardAction.closeNow:
         final ok = await showAppConfirmDialog(
           context,
           title: 'Close this card?',
@@ -272,7 +271,7 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
               ? scope.checkApi.closeMyCheck(item.id)
               : scope.userRemote.closePoll(item.id),
         );
-      case MyCardAction.reshare:
+      case CardAction.reshare:
         final reshared = await _run(
           'Could not reshare the card',
           (scope) => item.poll.isCheck
@@ -282,7 +281,7 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
         if (reshared && mounted) {
           AppToast.show('Card reshared for 24 hours');
         }
-      case MyCardAction.delete:
+      case CardAction.delete:
         if (!await showDeleteCardDialog(context, item.question) || !mounted) {
           return;
         }
@@ -566,13 +565,15 @@ class _CardTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: text.withValues(alpha: 0.75),
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.6,
-                    ),
+                color: text,
+                fontSize: 12,
+                height: 1.15,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.5,
+              ),
+          
                   ),
-                ),
+                ),  
                 if (onMenu != null)
                   GestureDetector(
                     onTap: onMenu,
@@ -591,13 +592,10 @@ class _CardTile extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               item.question,
-              style: TextStyle(
-                color: text,
-                fontSize: 18,
-                height: 1.15,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.5,
-              ),
+              style: AppTextStyles.brand(
+                      fontSize: 20,
+                      color: YakkuPalette.Ink,
+                    ).copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
             Row(

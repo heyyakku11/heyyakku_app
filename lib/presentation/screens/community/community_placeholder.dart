@@ -517,19 +517,54 @@ class _NotifyCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          AppGoldButton(
-            label: busy
-                ? 'Saving…'
-                : notifying
-                    ? 'We’ll notify you'
-                    : 'Notify me when it opens',
-            icon: notifying
-                ? Icons.notifications_active_rounded
-                : Icons.notifications_none_rounded,
-            onPressed: (notifying || busy) ? null : onNotify,
-            isLoading: busy,
-          ),
+          if (notifying)
+            const _NotifiedButton()
+          else
+            AppGoldButton(
+              label: busy ? 'Saving…' : 'Notify me when it opens',
+              icon: Icons.notifications_none_rounded,
+              onPressed: busy ? null : onNotify,
+              isLoading: busy,
+            ),
         ],
+      ),
+    );
+  }
+}
+
+/// The confirmed state of the notify button: a dark pill with a thin gold
+/// outline, a gold check and "You’ll be notified". Not tappable.
+class _NotifiedButton extends StatelessWidget {
+  const _NotifiedButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'You will be notified when Community opens',
+      child: Container(
+        width: double.infinity,
+        height: AppButtonMetrics.height,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: YakkuPalette.Ink,
+          borderRadius: BorderRadius.circular(AppButtonMetrics.radius),
+          border: Border.all(color: YakkuPalette.Gold, width: 1.5),
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.check_rounded, size: 18, color: YakkuPalette.Gold),
+            SizedBox(width: 8),
+            Text(
+              'You’ll be notified',
+              style: TextStyle(
+                color: YakkuPalette.Gold,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -852,9 +887,9 @@ class _QueueQuestionForm extends StatelessWidget {
       decoration: BoxDecoration(
         color: YakkuPalette.pillPink,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: const [
-          BoxShadow(color: YakkuPalette.Ink, offset: Offset(0, 3)),
-        ],
+        // Yakku offset border: 2px ink outline + hard ink shadow.
+        border: AppBorderStyles.border(),
+        boxShadow: AppBorderStyles.shadow(),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -895,13 +930,10 @@ class _QueueQuestionForm extends StatelessWidget {
             editing
                 ? 'Edit your question for the community'
                 : 'Queue a question for the community',
-            style: const TextStyle(
-              color: YakkuPalette.Ink,
-              fontSize: 26,
-              height: 1.12,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.8,
-            ),
+            style: AppTextStyles.brand(
+                      fontSize: 30,
+                      color: YakkuPalette.Ink,
+                    ).copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           const Text(
@@ -1136,13 +1168,10 @@ class _QueuedQuestionCard extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             item.question,
-            style: const TextStyle(
-              color: YakkuPalette.Ink,
-              fontSize: 22,
-              height: 1.18,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.55,
-            ),
+            style: AppTextStyles.brand(
+                      fontSize: 28,
+                      color: YakkuPalette.Ink,
+                    ).copyWith(fontWeight: FontWeight.w700),
           ),
           if (item.tags.isNotEmpty || traitLabel.isNotEmpty) ...[
             const SizedBox(height: 14),

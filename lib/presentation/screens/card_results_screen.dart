@@ -19,7 +19,9 @@ import 'package:yakku/presentation/screens/share_result_screen.dart';
 import 'package:yakku/presentation/widgets/app_alert.dart';
 import 'package:yakku/presentation/widgets/ask_back_unlock_sheet.dart';
 import 'package:yakku/presentation/widgets/card_actions_sheet.dart';
+import 'package:yakku/presentation/widgets/card_top_bar.dart';
 import 'package:yakku/presentation/widgets/report_reason_sheet.dart';
+import 'package:yakku/presentation/ui/stickers/app_sticker.dart';
 import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 import 'package:yakku/presentation/widgets/results_locked_view.dart';
 import 'package:yakku/presentation/widgets/skeleton.dart';
@@ -540,7 +542,7 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              _TopBar(
+              CardTopBar(
                 onBack: _onBack,
                 onMenu:
                     (_loadedPoll != null || (widget.check?.isOwner ?? false))
@@ -841,6 +843,19 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
             contentType: widget.check != null ? 'check' : 'poll',
             contentId: widget.check?.id ?? widget.pollId,
           ),
+          if (!data.isLive) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Closed after 24h. No new answers. One reason per answer stays free.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: _muted,
+                fontSize: 13,
+                height: 1.4,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -965,58 +980,6 @@ class _Tally {
   int get percent => (fraction * 100).round();
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onBack, this.onMenu, this.title = 'Results'});
-
-  final VoidCallback onBack;
-  final String title;
-  final VoidCallback? onMenu;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 52,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: IconButton(
-              onPressed: onBack,
-              icon: const Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: _CardResultsColors.ink,
-                size: 18,
-              ),
-            ),
-          ),
-          Text(
-            title,
-            style: const TextStyle(
-              color: _CardResultsColors.ink,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (onMenu != null)
-            Align(
-              alignment: Alignment.centerRight,
-              child: IconButton(
-                onPressed: onMenu,
-                tooltip: 'More',
-                icon: const Icon(
-                  Icons.more_horiz_rounded,
-                  color: _CardResultsColors.ink,
-                  size: 22,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 abstract final class _CardResultsColors {
   static const ink = YakkuPalette.textPrimary;
 }
@@ -1079,7 +1042,7 @@ class _VersusCard extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Container(
-          margin: EdgeInsets.only(top: showSticker ? 14 : 0),
+          margin: EdgeInsets.only(top: showSticker ? 24 : 0),
           decoration: BoxDecoration(
             color: _night,
             borderRadius: BorderRadius.circular(28),
@@ -1158,19 +1121,9 @@ class _VersusCard extends StatelessWidget {
             left: 0,
             right: 0,
             child: Center(
-              child: Transform.rotate(
-                angle: -0.05,
-                child: _Sticker(
-                  text: bangOn ? 'Bang on.' : 'Plot twist.',
-                  background: bangOn
-                      ? const Color(0xFFD7F5E3)
-                      : YakkuPalette.white,
-                  foreground: bangOn
-                      ? const Color(0xFF1E6B3E)
-                      : YakkuPalette.Raspberry,
-                  border: bangOn ? const Color(0xFF1E6B3E) : _night,
-                ),
-              ),
+              child: bangOn
+                  ? const AppVerdictSticker.bangOn()
+                  : const AppVerdictSticker.plotTwist(),
             ),
           ),
       ],
@@ -1361,44 +1314,6 @@ class _ShareButtonState extends State<_ShareButton>
         );
       },
       child: pill,
-    );
-  }
-}
-
-/// The hand-written style tag stuck on the card's top edge.
-class _Sticker extends StatelessWidget {
-  const _Sticker({
-    required this.text,
-    required this.background,
-    required this.foreground,
-    required this.border,
-  });
-
-  final String text;
-  final Color background;
-  final Color foreground;
-  final Color border;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: border, width: 1.6),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: foreground,
-          fontSize: 22,
-          height: 1.1,
-          fontStyle: FontStyle.italic,
-          fontWeight: FontWeight.w700,
-          fontFamilyFallback: const ['cursive'],
-        ),
-      ),
     );
   }
 }

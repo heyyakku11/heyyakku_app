@@ -46,7 +46,10 @@ void main() {
     });
 
     test('missing code becomes free', () {
-      expect(effectivePlanCode(code: null, isExpired: false), YakkuPlan.freeCode);
+      expect(
+        effectivePlanCode(code: null, isExpired: false),
+        YakkuPlan.freeCode,
+      );
       expect(effectivePlanCode(code: '', isExpired: false), YakkuPlan.freeCode);
     });
 
@@ -64,7 +67,10 @@ void main() {
         catalog: catalog,
         effectiveCode: YakkuPlan.freeCode,
       );
-      expect(above.map((p) => p.code), [YakkuPlan.liteCode, YakkuPlan.loveCode]);
+      expect(above.map((p) => p.code), [
+        YakkuPlan.liteCode,
+        YakkuPlan.loveCode,
+      ]);
     });
 
     test('lite sees only love', () {
@@ -95,14 +101,22 @@ void main() {
   group('planBadgeLabel', () {
     test('uses name when active', () {
       expect(
-        planBadgeLabel(code: YakkuPlan.liteCode, name: 'Yakku Lite', isExpired: false),
+        planBadgeLabel(
+          code: YakkuPlan.liteCode,
+          name: 'Yakku Lite',
+          isExpired: false,
+        ),
         'YAKKU LITE',
       );
     });
 
     test('expired shows FREE', () {
       expect(
-        planBadgeLabel(code: YakkuPlan.liteCode, name: 'Yakku Lite', isExpired: true),
+        planBadgeLabel(
+          code: YakkuPlan.liteCode,
+          name: 'Yakku Lite',
+          isExpired: true,
+        ),
         'FREE',
       );
     });

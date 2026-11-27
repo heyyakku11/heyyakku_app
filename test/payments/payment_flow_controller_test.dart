@@ -42,7 +42,7 @@ class _FakePayments implements PaymentRemoteDataSource {
   }
 
   @override
-  Future<PaymentOrderStatus> getOrder(String orderId) {
+  Future<PaymentHistoryItem?> findOrderInHistory(String orderId) {
     throw UnimplementedError();
   }
 
@@ -137,21 +137,23 @@ void main() {
     checkout.dispose();
   });
 
-  test('createOrder posts planId + idempotency and saves pending payment',
-      () async {
-    final result = await flow.createOrder(plan: _lite);
-    expect(result, isA<PaymentOrderStartSuccess>());
-    expect(payments.createCount, 1);
-    expect(payments.lastRequest!.planId, 'plan-lite');
-    expect(payments.lastRequest!.idempotencyKey, isNotEmpty);
-    expect(payments.lastRequest!.contentType, isNull);
+  test(
+    'createOrder posts planId + idempotency and saves pending payment',
+    () async {
+      final result = await flow.createOrder(plan: _lite);
+      expect(result, isA<PaymentOrderStartSuccess>());
+      expect(payments.createCount, 1);
+      expect(payments.lastRequest!.planId, 'plan-lite');
+      expect(payments.lastRequest!.idempotencyKey, isNotEmpty);
+      expect(payments.lastRequest!.contentType, isNull);
 
-    final saved = await pending.read();
-    expect(saved, isNotNull);
-    expect(saved!.orderId, 'ord-1');
-    expect(saved.razorpayOrderId, 'order_ABC');
-    expect(saved.planCode, YakkuPlan.liteCode);
-  });
+      final saved = await pending.read();
+      expect(saved, isNotNull);
+      expect(saved!.orderId, 'ord-1');
+      expect(saved.razorpayOrderId, 'order_ABC');
+      expect(saved.planCode, YakkuPlan.liteCode);
+    },
+  );
 
   test('this_card requires content context', () async {
     final missing = await flow.createOrder(plan: _thisCard);
@@ -280,14 +282,16 @@ void main() {
     expect((result as RazorpayCheckoutFailure).isCancelled, isTrue);
   });
 
-  test('openCheckout returns failure instead of throwing when SDK open fails',
-      () async {
-    gateway.openError = Exception('native boom');
-    final started =
-        await flow.createOrder(plan: _lite) as PaymentOrderStartSuccess;
-    final result = await flow.openCheckout(started.order);
-    expect(result, isA<RazorpayCheckoutFailure>());
-    expect((result as RazorpayCheckoutFailure).isCancelled, isFalse);
-    expect(result.message, contains('Could not open'));
-  });
+  test(
+    'openCheckout returns failure instead of throwing when SDK open fails',
+    () async {
+      gateway.openError = Exception('native boom');
+      final started =
+          await flow.createOrder(plan: _lite) as PaymentOrderStartSuccess;
+      final result = await flow.openCheckout(started.order);
+      expect(result, isA<RazorpayCheckoutFailure>());
+      expect((result as RazorpayCheckoutFailure).isCancelled, isFalse);
+      expect(result.message, contains('Could not open'));
+    },
+  );
 }
