@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
+import 'package:yakku/data/models/plans/yakku_plan.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_chat_controller.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_format.dart';
 
@@ -685,8 +686,11 @@ class ChatBanner extends StatelessWidget {
   }
 }
 
-/// Bottom CTA when the free ask back on a card is used up: unlock to read the
-/// rest and ask anyone back.
+/// Bottom CTA when the asker's messages in a chat are used up.
+///
+/// With [onTopUp] it offers the message packs for this chat first, and
+/// [onUnlock] (the plans sheet) becomes the secondary "upgrade" action. Without
+/// it, the bar is the unlock / plans CTA it always was.
 class FreeAskUsedBar extends StatelessWidget {
   const FreeAskUsedBar({
     super.key,
@@ -695,7 +699,16 @@ class FreeAskUsedBar extends StatelessWidget {
     this.cardUnlocked = false,
     this.canSpendTicket = false,
     this.ticketsLeft,
+    this.onTopUp,
+    this.topUpPlans = const <YakkuPlan>[],
   });
+
+  /// Opens the "Keep talking" sheet (packs for this chat, and Lite / Love when
+  /// they would add asks). Null when a top-up is not allowed.
+  final VoidCallback? onTopUp;
+
+  /// Packs for this chat, from the conversation detail.
+  final List<YakkuPlan> topUpPlans;
 
   /// Reasons still waiting on the card; null when the count is unknown.
   final int? waitingReplies;
@@ -709,6 +722,18 @@ class FreeAskUsedBar extends StatelessWidget {
 
   /// Remaining plan tickets; null means unlimited (Love).
   final int? ticketsLeft;
+
+  /// Cheapest pack, for "from ₹19" on the top-up button.
+  YakkuPlan? get _cheapestTopUp {
+    YakkuPlan? cheapest;
+    for (final plan in topUpPlans) {
+      if (plan.priceMinor <= 0) continue;
+      if (cheapest == null || plan.priceMinor < cheapest.priceMinor) {
+        cheapest = plan;
+      }
+    }
+    return cheapest;
+  }
 
   String get _buttonLabel {
     if (cardUnlocked) return 'Show Yakku plans';
@@ -724,9 +749,18 @@ class FreeAskUsedBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = waitingReplies;
+    final topUp = onTopUp;
+    final cheapest = _cheapestTopUp;
+    final topUpLabel = topUp != null && cheapest != null
+        ? 'Keep talking'
+        : null;
+    final showTopUp = topUpLabel != null;
     final String title;
     final String body;
-    if (cardUnlocked) {
+    if (showTopUp) {
+      title = 'Your asks are used up';
+      body = 'Keep this conversation going with more asks, from ${cheapest!.formattedPrice}.';
+    } else if (cardUnlocked) {
       title = 'Want more ask backs?';
       body = count == null
           ? 'Get a Yakku plan for more asks and to keep the conversation going.'
@@ -763,7 +797,9 @@ class FreeAskUsedBar extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  cardUnlocked
+                  showTopUp
+                      ? Icons.add_comment_outlined
+                      : cardUnlocked
                       ? Icons.workspace_premium_outlined
                       : canSpendTicket
                       ? Icons.lock_open_rounded
@@ -801,20 +837,42 @@ class FreeAskUsedBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          FilledButton(
-            key: const ValueKey('free-ask-unlock'),
-            onPressed: onUnlock,
-            style: FilledButton.styleFrom(
-              backgroundColor: YakkuPalette.primary,
-              foregroundColor: YakkuPalette.white,
-              minimumSize: const Size.fromHeight(54),
-              shape: const StadiumBorder(),
+          if (topUpLabel != null) ...[
+            FilledButton(
+              key: const ValueKey('chat-top-up'),
+              onPressed: topUp,
+              style: FilledButton.styleFrom(
+                backgroundColor: YakkuPalette.primary,
+                foregroundColor: YakkuPalette.white,
+                minimumSize: const Size.fromHeight(54),
+                shape: const StadiumBorder(),
+              ),
+              child: Text(
+                topUpLabel,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
-            child: Text(
-              _buttonLabel,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ] else
+            FilledButton(
+              key: const ValueKey('free-ask-unlock'),
+              onPressed: onUnlock,
+              style: FilledButton.styleFrom(
+                backgroundColor: YakkuPalette.primary,
+                foregroundColor: YakkuPalette.white,
+                minimumSize: const Size.fromHeight(54),
+                shape: const StadiumBorder(),
+              ),
+              child: Text(
+                _buttonLabel,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
-          ),
         ],
       ),
     );

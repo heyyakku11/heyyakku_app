@@ -42,7 +42,7 @@ class _Stat extends StatelessWidget {
           '$value',
           style: const TextStyle(
             color: YakkuPalette.Ink,
-            fontSize: 24,
+            fontSize: 22,
             height: 1.1,
             fontWeight: FontWeight.w800,
           ),
@@ -52,7 +52,7 @@ class _Stat extends StatelessWidget {
           label,
           style: const TextStyle(
             color: YakkuPalette.textSecondary,
-            fontSize: 16,
+            fontSize: 14,
             fontWeight: FontWeight.w500,
           ),
         ),

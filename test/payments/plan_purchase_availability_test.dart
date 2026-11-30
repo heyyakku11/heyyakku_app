@@ -10,7 +10,6 @@ YakkuPlan plan({
   int? askBackMessageLimit,
 }) {
   return YakkuPlan(
-    id: code,
     code: code,
     name: name,
     priceMinor: priceMinor,

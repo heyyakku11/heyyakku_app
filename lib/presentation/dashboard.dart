@@ -43,6 +43,7 @@ class Dashboard extends StatefulWidget {
 class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
   static const _homeNavIndex = 0;
   static const _activityNavIndex = 1;
+  static const _communityNavIndex = 2;
   static const _profileNavIndex = 3;
 
   int _navIndex = 0;
@@ -247,12 +248,12 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
     return Scaffold(
       body: PageView(
         controller: _pageController,
-        physics: const ClampingScrollPhysics(),
+        physics: const NeverScrollableScrollPhysics(),
         onPageChanged: _onPageChanged,
         children: [
           const HomeScreen(),
           InboxScreen(onAskSomething: () => _onNavTap(_homeNavIndex)),
-          const CommunityPlaceholder(),
+          CommunityPlaceholder(isActive: _navIndex == _communityNavIndex),
           ProfileScreen(isActive: _navIndex == _profileNavIndex),
         ],
       ),

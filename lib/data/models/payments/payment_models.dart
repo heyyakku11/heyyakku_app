@@ -28,30 +28,38 @@ abstract final class PaymentOrderStatuses {
 abstract final class PaymentPurchaseTypes {
   static const userPlan = 'UserPlan';
   static const cardUnlock = 'CardUnlock';
+
+  /// Extra messages for one conversation; the user's plan does not change.
+  static const conversationTopUp = 'ConversationTopUp';
 }
 
 /// `POST /api/v1/payments/orders` body. Never includes amount — backend prices.
 class CreatePaymentOrderRequest {
   const CreatePaymentOrderRequest({
-    required this.planId,
+    required this.planCode,
     required this.idempotencyKey,
     this.contentType,
     this.contentId,
+    this.conversationId,
   });
 
-  final String planId;
+  final String planCode;
   final String idempotencyKey;
 
   /// `poll` or `check` when buying permanent access to one card (`this_card`).
   final String? contentType;
   final String? contentId;
 
+  /// The asker's chat, required for conversation top-ups (`top_up_19`/`top_up_29`).
+  final String? conversationId;
+
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
-      'planId': planId,
+      'planCode': planCode,
       'idempotencyKey': idempotencyKey,
       if (contentType != null) 'contentType': contentType,
       if (contentId != null) 'contentId': contentId,
+      if (conversationId != null) 'conversationId': conversationId,
     };
   }
 }
@@ -73,6 +81,7 @@ class CreatePaymentOrderResponse {
     required this.expiresAt,
     this.contentType,
     this.contentId,
+    this.conversationId,
   });
 
   final String orderId;
@@ -87,8 +96,12 @@ class CreatePaymentOrderResponse {
   final DateTime expiresAt;
   final String? contentType;
   final String? contentId;
+  final String? conversationId;
 
   bool get isCardUnlock => purchaseType == PaymentPurchaseTypes.cardUnlock;
+
+  bool get isConversationTopUp =>
+      purchaseType == PaymentPurchaseTypes.conversationTopUp;
 
   factory CreatePaymentOrderResponse.fromJson(Map<String, dynamic> json) {
     return CreatePaymentOrderResponse(
@@ -104,6 +117,7 @@ class CreatePaymentOrderResponse {
       expiresAt: _parseDateRequired(json['expiresAt']),
       contentType: json['contentType'] as String?,
       contentId: json['contentId']?.toString(),
+      conversationId: json['conversationId']?.toString(),
     );
   }
 }
@@ -141,6 +155,8 @@ class VerifyPaymentResponse {
     this.contentType,
     this.contentId,
     this.razorpayPaymentId,
+    this.conversationId,
+    this.topUpCredits,
   });
 
   final String orderId;
@@ -152,6 +168,12 @@ class VerifyPaymentResponse {
   final String? contentType;
   final String? contentId;
   final String? razorpayPaymentId;
+
+  /// Conversation top-up only: the chat that received the messages.
+  final String? conversationId;
+
+  /// Conversation top-up only: messages granted by this payment.
+  final int? topUpCredits;
 
   bool get isPaid => PaymentOrderStatuses.isFulfilled(status);
 
@@ -166,6 +188,8 @@ class VerifyPaymentResponse {
       contentType: json['contentType'] as String?,
       contentId: json['contentId']?.toString(),
       razorpayPaymentId: json['razorpayPaymentId'] as String?,
+      conversationId: json['conversationId']?.toString(),
+      topUpCredits: (json['topUpCredits'] as num?)?.toInt(),
     );
   }
 }

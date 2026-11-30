@@ -92,7 +92,6 @@ class _FakeGateway implements RazorpayGateway {
 }
 
 const _lite = YakkuPlan(
-  id: 'plan-lite',
   code: YakkuPlan.liteCode,
   name: 'Yakku Lite',
   priceMinor: 9900,
@@ -103,7 +102,6 @@ const _lite = YakkuPlan(
 );
 
 const _thisCard = YakkuPlan(
-  id: 'plan-card',
   code: YakkuPlan.thisCardCode,
   name: 'This card',
   priceMinor: 4900,
@@ -138,12 +136,12 @@ void main() {
   });
 
   test(
-    'createOrder posts planId + idempotency and saves pending payment',
+    'createOrder posts planCode + idempotency and saves pending payment',
     () async {
       final result = await flow.createOrder(plan: _lite);
       expect(result, isA<PaymentOrderStartSuccess>());
       expect(payments.createCount, 1);
-      expect(payments.lastRequest!.planId, 'plan-lite');
+      expect(payments.lastRequest!.planCode, YakkuPlan.liteCode);
       expect(payments.lastRequest!.idempotencyKey, isNotEmpty);
       expect(payments.lastRequest!.contentType, isNull);
 

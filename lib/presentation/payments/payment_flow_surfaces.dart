@@ -149,21 +149,57 @@ Future<bool> showPaymentOutcomeDialog(
   return result ?? false;
 }
 
+/// Wording for a first-time successful payment, when the default
+/// "Payment successful" does not fit (for example "3 asks added").
+class PaymentSuccessCopy {
+  const PaymentSuccessCopy({
+    required this.title,
+    required this.message,
+    this.buttonLabel = 'OK',
+  }) : silent = false;
+
+  /// No dialog at all: the caller shows its own success screen once the
+  /// payment is confirmed.
+  const PaymentSuccessCopy.silent()
+    : title = '',
+      message = '',
+      buttonLabel = 'OK',
+      silent = true;
+
+  final String title;
+  final String message;
+  final String buttonLabel;
+
+  /// Skip the success dialog (see [PaymentSuccessCopy.silent]).
+  final bool silent;
+}
+
 /// Shows the right outcome dialog for a [PaymentConfirmResult].
 ///
 /// Pending offers a retry action by default. Returns whether retry was chosen.
+/// [success] replaces the wording of a new successful payment only.
 Future<bool> presentPaymentConfirmOutcome(
   BuildContext context,
   PaymentConfirmResult result, {
   bool offerPendingRetry = true,
+  PaymentSuccessCopy? success,
 }) {
+  if (result is PaymentConfirmFulfilled && (success?.silent ?? false)) {
+    return Future.value(false);
+  }
   final kind = outcomeKindForConfirm(result)!;
+  final custom =
+      result is PaymentConfirmFulfilled && !result.alreadyFulfilled
+      ? success
+      : null;
   final (title, message, retry) = switch (result) {
     PaymentConfirmFulfilled(:final alreadyFulfilled) => (
-      alreadyFulfilled ? 'Already unlocked' : 'Payment successful',
-      alreadyFulfilled
-          ? 'You already have this purchase. Your access is up to date.'
-          : 'Your purchase is confirmed. Enjoy Yakku.',
+      custom?.title ??
+          (alreadyFulfilled ? 'Already unlocked' : 'Payment successful'),
+      custom?.message ??
+          (alreadyFulfilled
+              ? 'You already have this purchase. Your access is up to date.'
+              : 'Your purchase is confirmed. Enjoy Yakku.'),
       null,
     ),
     PaymentConfirmPending(:final message) => (
@@ -183,7 +219,9 @@ Future<bool> presentPaymentConfirmOutcome(
     kind: kind,
     title: title,
     message: message,
-    primaryLabel: kind == PaymentOutcomeKind.pending ? 'Close' : 'OK',
+    primaryLabel: kind == PaymentOutcomeKind.pending
+        ? 'Close'
+        : (custom?.buttonLabel ?? 'OK'),
     retryLabel: retry,
   );
 }

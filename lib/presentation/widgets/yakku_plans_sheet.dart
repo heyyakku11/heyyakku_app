@@ -7,6 +7,7 @@ import 'package:yakku/core/payments/pending_purchase_intent.dart';
 import 'package:yakku/core/payments/razorpay_checkout_service.dart';
 import 'package:yakku/core/router/app_routes.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
+import 'package:yakku/data/models/ask_back/ask_back_models.dart';
 import 'package:yakku/data/models/payments/payment_models.dart';
 import 'package:yakku/data/models/plans/yakku_plan.dart';
 import 'package:yakku/data/models/user/user_profile_response.dart';
@@ -30,6 +31,10 @@ import 'package:yakku/presentation/widgets/app_toast.dart';
 /// `this_card` SKU for that card — unless the card is already unlocked (not
 /// paused). Pass [includeThisCard] to force include/exclude when the caller
 /// already knows access.
+///
+/// Pass [conversationId] with [topUpPlans] to open top-up mode instead: only
+/// the message packs for that chat are offered, and the user's plan is left
+/// alone.
 Future<bool> showYakkuPlans(
   BuildContext context, {
   String? contentType,
@@ -38,6 +43,8 @@ Future<bool> showYakkuPlans(
   String? initialPlanCode,
   YakkuPlansScenario? scenario,
   int? lockedCount,
+  String? conversationId,
+  List<YakkuPlan> topUpPlans = const <YakkuPlan>[],
 }) async {
   final order = await showModalBottomSheet<CreatePaymentOrderResponse>(
     context: context,
@@ -61,11 +68,31 @@ Future<bool> showYakkuPlans(
       initialPlanCode: initialPlanCode,
       scenario: scenario,
       lockedCount: lockedCount,
+      conversationId: conversationId,
+      topUpPlans: topUpPlans,
     ),
   );
   if (order == null) return false;
   if (!context.mounted) return false;
+  return completeOrderPayment(
+    context,
+    order,
+    contentType: contentType,
+    contentId: contentId,
+  );
+}
 
+/// Runs Checkout for an order the backend already created, then confirms it.
+///
+/// Returns true only after backend verify reports Paid. [success] replaces the
+/// wording of the success dialog (for example "3 asks added").
+Future<bool> completeOrderPayment(
+  BuildContext context,
+  CreatePaymentOrderResponse order, {
+  String? contentType,
+  String? contentId,
+  PaymentSuccessCopy? success,
+}) async {
   final scope = AppScope.of(context);
   if (scope.paymentFlow.isBusy) {
     AppToast.show('A payment is already in progress.');
@@ -124,7 +151,11 @@ Future<bool> showYakkuPlans(
 
     if (reconciled is PaymentConfirmFulfilled) {
       if (context.mounted) {
-        await presentPaymentConfirmOutcome(context, reconciled);
+        await presentPaymentConfirmOutcome(
+          context,
+          reconciled,
+          success: success,
+        );
       }
       await _refreshEntitlementsAfterFulfillment(
         scope,
@@ -161,6 +192,7 @@ Future<bool> showYakkuPlans(
       if (retry && context.mounted) {
         return _retryPendingStatus(
           context,
+          success: success,
           scope: scope,
           orderId: result.internalOrderId ?? order.orderId,
           contentType: contentType,
@@ -188,7 +220,7 @@ Future<bool> showYakkuPlans(
   if (!context.mounted) return false;
 
   if (confirmed is PaymentConfirmFulfilled) {
-    await presentPaymentConfirmOutcome(context, confirmed);
+    await presentPaymentConfirmOutcome(context, confirmed, success: success);
     await _refreshEntitlementsAfterFulfillment(
       scope,
       fulfilled: confirmed,
@@ -202,6 +234,7 @@ Future<bool> showYakkuPlans(
   if (retry && context.mounted) {
     return _retryPendingStatus(
       context,
+      success: success,
       scope: scope,
       orderId: confirmed is PaymentConfirmPending
           ? confirmed.orderId
@@ -219,6 +252,7 @@ Future<bool> _retryPendingStatus(
   required String orderId,
   String? contentType,
   String? contentId,
+  PaymentSuccessCopy? success,
 }) async {
   if (orderId.isEmpty) return false;
   final dismiss = showPaymentProgressDialog(
@@ -234,7 +268,7 @@ Future<bool> _retryPendingStatus(
   if (!context.mounted) return false;
 
   if (result is PaymentConfirmFulfilled) {
-    await presentPaymentConfirmOutcome(context, result);
+    await presentPaymentConfirmOutcome(context, result, success: success);
     await _refreshEntitlementsAfterFulfillment(
       scope,
       fulfilled: result,
@@ -265,6 +299,21 @@ Future<void> _refreshEntitlementsAfterFulfillment(
   );
 }
 
+/// Opens top-up mode for one conversation whose message budget is used up.
+/// Returns true only after backend verify reports Paid; the caller then reloads
+/// the chat. Top-ups never change the user's plan.
+Future<bool> showConversationTopUp(
+  BuildContext context, {
+  required String conversationId,
+  required List<AskBackTopUpOption> options,
+}) {
+  return showYakkuPlans(
+    context,
+    conversationId: conversationId,
+    topUpPlans: [for (final option in options) option.toPlan()],
+  );
+}
+
 /// Where the plans sheet was opened from. It only changes the heading and the
 /// line under it; the plans, table and payment are the same everywhere.
 enum YakkuPlansScenario {
@@ -291,6 +340,8 @@ class YakkuPlansSheet extends StatefulWidget {
     this.initialPlanCode,
     this.scenario,
     this.lockedCount,
+    this.conversationId,
+    this.topUpPlans = const <YakkuPlan>[],
   });
 
   final String? contentType;
@@ -308,11 +359,20 @@ class YakkuPlansSheet extends StatefulWidget {
   /// How many reasons / answers are waiting behind the lock.
   final int? lockedCount;
 
+  /// Top-up mode: the chat that receives the messages.
+  final String? conversationId;
+
+  /// Top-up mode: the message packs for [conversationId], from the chat detail.
+  final List<YakkuPlan> topUpPlans;
+
   bool get hasCardContext =>
       contentType != null &&
       contentType!.isNotEmpty &&
       contentId != null &&
       contentId!.isNotEmpty;
+
+  /// Only the packs for one chat are offered; no plans, no card lookup.
+  bool get isTopUpMode => conversationId?.isNotEmpty ?? false;
 
   @override
   State<YakkuPlansSheet> createState() => _YakkuPlansSheetState();
@@ -343,6 +403,16 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
   /// from the API in the background. The API result goes into the saved copy
   /// first; this sheet only ever reads the saved copy.
   Future<void> _load() async {
+    if (widget.isTopUpMode) {
+      // Top-up packs come with the chat detail; nothing to fetch here.
+      setState(() {
+        _loading = false;
+        _error = null;
+        _plans = widget.topUpPlans;
+        _picked = widget.topUpPlans.isEmpty ? null : widget.topUpPlans.first;
+      });
+      return;
+    }
     final plans = AppScope.of(context).plans;
     final hadSaved = plans.catalog.isNotEmpty;
     setState(() {
@@ -475,7 +545,6 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
       final router = GoRouter.of(context);
       await scope.pendingPurchase.save(
         PendingPurchaseIntent(
-          planId: plan.id,
           planCode: plan.code,
           planName: plan.name,
           savedAt: DateTime.now().toUtc(),
@@ -496,6 +565,7 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
       plan: plan,
       contentType: widget.contentType,
       contentId: widget.contentId,
+      conversationId: widget.conversationId,
     );
     if (!mounted) return;
 
@@ -522,6 +592,12 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
 
   /// Heading and the line under it, by where the sheet was opened from.
   ({String title, String? subtitle}) get _copy {
+    if (widget.isTopUpMode) {
+      return (
+        title: 'Add more messages',
+        subtitle: 'For this conversation only. Your plan stays the same.',
+      );
+    }
     final scenario =
         widget.scenario ??
         (widget.hasCardContext ? null : YakkuPlansScenario.general);
@@ -691,7 +767,7 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
               Expanded(
                 child: _PlanCard(
                   plan: _plans[i],
-                  selected: _plans[i].id == picked?.id,
+                  selected: _plans[i].code == picked?.code,
                   availability: _availability(_plans[i]),
                   singleCard: single,
                   onTap: () => setState(() => _picked = _plans[i]),
@@ -702,8 +778,11 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
         ),
       ),
       const SizedBox(height: 14),
-      _ComparisonTable(plans: _plans, picked: picked),
-      const SizedBox(height: 16),
+      if (!widget.isTopUpMode) ...[
+        _ComparisonTable(plans: _plans, picked: picked),
+        const SizedBox(height: 16),
+      ] else
+        const SizedBox(height: 14),
       _BuyButton(
         plan: picked,
         label: label,
@@ -880,7 +959,9 @@ class _PlanCard extends StatelessWidget {
         ? null
         : (((compareAt - plan.priceMinor) / compareAt) * 100).round();
 
-    final white = plan.isThisCard;
+    // Card-style plans (this card, top-up packs) use the white card; they are
+    // one-off purchases rather than subscriptions.
+    final white = plan.isThisCard || plan.isConversationTopUp;
     final gradient = white ? null : _PlanLook.of(plan).gradient;
     final accent = plan.isLove ? YakkuPalette.Gold : YakkuPalette.white;
     final titleColor = white ? YakkuPalette.Ink : YakkuPalette.white;
@@ -1018,9 +1099,9 @@ class _PlanCard extends StatelessWidget {
                         ),
                       )
                     else if (white)
-                      const Text(
-                        'per card',
-                        style: TextStyle(
+                      Text(
+                        plan.isConversationTopUp ? 'one-time' : 'per card',
+                        style: const TextStyle(
                           color: YakkuPalette.textSecondary,
                           fontSize: 12,
                         ),
@@ -1296,7 +1377,7 @@ class _ComparisonTable extends StatelessWidget {
   }
 
   Widget _column(YakkuPlan plan) {
-    final selected = plan.id == picked?.id;
+    final selected = plan.code == picked?.code;
     final look = _PlanLook.of(plan);
     final headFill = plan.isLove ? _PlanLook._night : YakkuPalette.Raspberry;
 

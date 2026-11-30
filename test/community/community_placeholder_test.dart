@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yakku/core/storage/storage_keys.dart';
 import 'package:yakku/data/datasources/user_remote_data_source.dart';
 import 'package:yakku/data/models/community/community_queued_question.dart';
 import 'package:yakku/data/models/personality/personality_card.dart';
@@ -142,8 +143,11 @@ Future<void> pumpCommunity(
   WidgetTester tester, {
   required PersonalityCard? personality,
   List<CommunityQueuedQuestion> queued = const [],
+  bool? notifyRequested,
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({
+    StorageKeys.communityNotifyMe: ?notifyRequested,
+  });
   tester.view.physicalSize = const Size(800, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -173,6 +177,42 @@ Future<void> pumpCommunity(
 }
 
 void main() {
+  testWidgets('shows the notify button when the saved flag is false', (
+    tester,
+  ) async {
+    await pumpCommunity(
+      tester,
+      personality: card(status: PersonalityCardStatus.draft),
+      notifyRequested: false,
+    );
+
+    expect(find.text('Notify me when it opens'), findsOneWidget);
+    expect(find.text('You’ll be notified'), findsNothing);
+  });
+
+  testWidgets('shows the notify button when nothing is saved', (tester) async {
+    await pumpCommunity(
+      tester,
+      personality: card(status: PersonalityCardStatus.draft),
+    );
+
+    expect(find.text('Notify me when it opens'), findsOneWidget);
+    expect(find.text('You’ll be notified'), findsNothing);
+  });
+
+  testWidgets('shows You’ll be notified when the saved flag is true', (
+    tester,
+  ) async {
+    await pumpCommunity(
+      tester,
+      personality: card(status: PersonalityCardStatus.draft),
+      notifyRequested: true,
+    );
+
+    expect(find.text('You’ll be notified'), findsOneWidget);
+    expect(find.text('Notify me when it opens'), findsNothing);
+  });
+
   testWidgets('draft status keeps early-access, not the queue form', (
     tester,
   ) async {

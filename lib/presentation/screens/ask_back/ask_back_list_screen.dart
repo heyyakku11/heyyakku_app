@@ -6,6 +6,7 @@ import 'package:yakku/core/router/app_routes.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/ask_back/ask_back_models.dart';
 import 'package:yakku/presentation/app_scope.dart';
+import 'package:yakku/presentation/ui/borders/app_border_styles.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_chat_widgets.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_format.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_inbox_controller.dart';
@@ -362,19 +363,22 @@ class _ConversationCard extends StatelessWidget {
               ? 'Picked \u2018$option\u2019'
               : 'You picked \u2018$option\u2019');
     final last = item.lastMessage;
-    final preview = last == null
-        ? 'Say hello'
-        : (last.isMine ? 'You: ${last.preview}' : 'They: ${last.preview}');
     final tint = _AvatarTint.of(item.id);
     final tagColors = _TagColors.of(item);
 
-    return Material(
+    // Your turn: Yakku offset border (2px ink outline + hard ink shadow).
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: yourTurn ? AppBorderStyles.shadow() : null,
+      ),
+      child: Material(
       color: YakkuPalette.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
         side: BorderSide(
           color: yourTurn ? YakkuPalette.Ink : YakkuPalette.roseBorder,
-          width: yourTurn ? 2 : 1.2,
+          width: yourTurn ? AppBorderStyles.width : 1.2,
         ),
       ),
       child: InkWell(
@@ -448,27 +452,45 @@ class _ConversationCard extends StatelessWidget {
                               fontSize: 13,
                             ),
                           ),
-                        const SizedBox(height: 6),
-                        Text(
-                          preview,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: YakkuPalette.textPrimary,
-                            fontSize: 14,
-                            height: 1.3,
-                          ),
-                        ),
                       ],
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 6),
+              Text.rich(
+                TextSpan(
+                  style: const TextStyle(
+                    color: YakkuPalette.textPrimary,
+                    fontSize: 14,
+                    height: 1.3,
+                  ),
+                  children: last == null
+                      ? const [
+                          TextSpan(
+                            text: 'Say hello',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ]
+                      : [
+                          TextSpan(
+                            text: last.isMine ? 'You:' : 'They:',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          TextSpan(text: ' ${last.preview}'),
+                        ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 12),
               _StatusBadge(item: item),
             ],
           ),
         ),
+      ),
       ),
     );
   }

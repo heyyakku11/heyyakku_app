@@ -27,8 +27,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _askBackReady = false;
   bool _askBackUpdating = false;
 
-  /// Account permission "WhatsApp messages" (on by default).
-  bool _whatsApp = true;
+  /// Account permission "WhatsApp messages" (off by default).
+  /// The row stays off the Privacy list until this is turned on.
+  static final _showWhatsAppMessages = false;
+  bool _whatsApp = false;
   bool _whatsAppUpdating = false;
 
   /// Whether push is switched on for THIS device (the server's per-installation
@@ -334,16 +336,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 : null,
                           ),
                         ),
-                        _SettingsRow(
-                          icon: Icons.chat_outlined,
-                          title: 'WhatsApp messages',
-                          trailing: Switch(
-                            value: _whatsApp,
-                            onChanged: _askBackReady && !_whatsAppUpdating
-                                ? _setWhatsApp
-                                : null,
+                        if (_showWhatsAppMessages)
+                          _SettingsRow(
+                            icon: Icons.chat_outlined,
+                            title: 'WhatsApp messages',
+                            trailing: Switch(
+                              value: _whatsApp,
+                              onChanged: _askBackReady && !_whatsAppUpdating
+                                  ? _setWhatsApp
+                                  : null,
+                            ),
                           ),
-                        ),
                         _SettingsRow(
                           icon: Icons.block_rounded,
                           title: 'Blocked people',

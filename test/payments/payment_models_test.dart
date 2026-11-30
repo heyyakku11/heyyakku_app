@@ -18,15 +18,15 @@ void main() {
   group('CreatePaymentOrderRequest', () {
     test('omits card fields for plan purchases', () {
       final json = const CreatePaymentOrderRequest(
-        planId: 'plan-lite',
+        planCode: 'yakku_lite',
         idempotencyKey: 'abc-123',
       ).toJson();
-      expect(json, {'planId': 'plan-lite', 'idempotencyKey': 'abc-123'});
+      expect(json, {'planCode': 'yakku_lite', 'idempotencyKey': 'abc-123'});
     });
 
     test('includes content fields for this_card', () {
       final json = const CreatePaymentOrderRequest(
-        planId: 'plan-card',
+        planCode: 'this_card',
         idempotencyKey: 'key-1',
         contentType: 'poll',
         contentId: 'content-1',

@@ -77,6 +77,7 @@ class AppFilledButton extends StatelessWidget {
     this.icon,
     this.expanded = true,
     this.isLoading = false,
+    this.fontSize,
   });
 
   /// Pink main action.
@@ -87,6 +88,7 @@ class AppFilledButton extends StatelessWidget {
     this.icon,
     this.expanded = true,
     this.isLoading = false,
+    this.fontSize,
   }) : tone = AppButtonTone.primary;
 
   /// Dark second action beside a pink button.
@@ -97,6 +99,7 @@ class AppFilledButton extends StatelessWidget {
     this.icon,
     this.expanded = true,
     this.isLoading = false,
+    this.fontSize,
   }) : tone = AppButtonTone.dark;
 
   /// Red delete action.
@@ -107,6 +110,7 @@ class AppFilledButton extends StatelessWidget {
     this.icon,
     this.expanded = true,
     this.isLoading = false,
+    this.fontSize,
   }) : tone = AppButtonTone.destructive;
 
   /// Green "Download the app" (voter web).
@@ -117,6 +121,7 @@ class AppFilledButton extends StatelessWidget {
     this.icon,
     this.expanded = true,
     this.isLoading = false,
+    this.fontSize,
   }) : tone = AppButtonTone.download;
 
   /// Gold button on raspberry / dark cards.
@@ -127,6 +132,7 @@ class AppFilledButton extends StatelessWidget {
     this.icon,
     this.expanded = true,
     this.isLoading = false,
+    this.fontSize,
   }) : tone = AppButtonTone.gold;
 
   /// White button on raspberry / dark cards.
@@ -137,6 +143,7 @@ class AppFilledButton extends StatelessWidget {
     this.icon,
     this.expanded = true,
     this.isLoading = false,
+    this.fontSize,
   }) : tone = AppButtonTone.white;
 
   final String label;
@@ -146,11 +153,15 @@ class AppFilledButton extends StatelessWidget {
   final bool expanded;
   final bool isLoading;
 
+  /// Overrides the label font size; defaults to [AppTextStyles.button].
+  final double? fontSize;
+
   @override
   Widget build(BuildContext context) {
     final bg = tone.background;
     final fg = tone.foreground;
-    final labelStyle = AppTextStyles.button.copyWith(color: fg);
+    final labelStyle =
+        AppTextStyles.button.copyWith(color: fg, fontSize: fontSize);
 
     final Widget child;
     if (isLoading) {
@@ -207,6 +218,7 @@ class AppButton extends AppFilledButton {
     super.icon,
     super.expanded = true,
     super.isLoading = false,
+    super.fontSize,
   }) : super.primary();
 }
 
@@ -219,6 +231,7 @@ class AppSecondaryButton extends AppFilledButton {
     super.icon,
     super.expanded = true,
     super.isLoading = false,
+    super.fontSize,
   }) : super.dark();
 }
 
@@ -231,6 +244,7 @@ class AppDestructiveButton extends AppFilledButton {
     super.icon,
     super.expanded = true,
     super.isLoading = false,
+    super.fontSize,
   }) : super.destructive();
 }
 
@@ -243,6 +257,7 @@ class AppDownloadButton extends AppFilledButton {
     super.icon,
     super.expanded = true,
     super.isLoading = false,
+    super.fontSize,
   }) : super.download();
 }
 
@@ -255,6 +270,7 @@ class AppGoldButton extends AppFilledButton {
     super.icon,
     super.expanded = true,
     super.isLoading = false,
+    super.fontSize,
   }) : super.gold();
 }
 
@@ -267,6 +283,7 @@ class AppWhiteButton extends AppFilledButton {
     super.icon,
     super.expanded = true,
     super.isLoading = false,
+    super.fontSize,
   }) : super.white();
 }
 

@@ -155,8 +155,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   // Community is not open yet: the same preview as its own tab,
                   // without the heading (the home header is already above).
-                  const KeepAlivePage(
-                    child: CommunityPlaceholder(showTitle: false),
+                  KeepAlivePage(
+                    child: CommunityPlaceholder(
+                      showTitle: false,
+                      isActive: _tab == HomeFeedTab.community,
+                    ),
                   ),
                 ],
               ),

@@ -18,10 +18,18 @@ import 'package:yakku/presentation/widgets/app_toast.dart';
 /// When the personality card is completed, early-access is replaced by the
 /// queue-question form and list (max 3).
 class CommunityPlaceholder extends StatefulWidget {
-  const CommunityPlaceholder({super.key, this.showTitle = true});
+  const CommunityPlaceholder({
+    super.key,
+    this.showTitle = true,
+    this.isActive = true,
+  });
 
   /// The big "Community" heading; hidden where the screen already has a header.
   final bool showTitle;
+
+  /// True while this community surface is the one on screen. Coming back to it
+  /// re-reads the saved notify request, including one stored at login.
+  final bool isActive;
 
   @override
   State<CommunityPlaceholder> createState() => _CommunityPlaceholderState();
@@ -78,6 +86,12 @@ class _CommunityPlaceholderState extends State<CommunityPlaceholder> {
   }
 
   @override
+  void didUpdateWidget(CommunityPlaceholder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) _loadNotifyMe();
+  }
+
+  @override
   void dispose() {
     _questionController.dispose();
     super.dispose();
@@ -85,8 +99,9 @@ class _CommunityPlaceholderState extends State<CommunityPlaceholder> {
 
   Future<void> _loadNotifyMe() async {
     try {
-      final value = await _prefs.readBool(StorageKeys.communityNotifyMe);
-      if (!mounted || value == null) return;
+      final value =
+          await _prefs.readBool(StorageKeys.communityNotifyMe) ?? false;
+      if (!mounted || value == _notifyMe) return;
       setState(() => _notifyMe = value);
     } catch (_) {}
   }

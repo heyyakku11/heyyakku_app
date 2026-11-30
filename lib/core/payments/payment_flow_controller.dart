@@ -80,6 +80,7 @@ class PaymentFlowController extends ChangeNotifier {
     required YakkuPlan plan,
     String? contentType,
     String? contentId,
+    String? conversationId,
   }) async {
     if (_busy || _checkout.isSessionActive || _checkout.isOpening) {
       return const PaymentOrderStartFailure(
@@ -100,6 +101,14 @@ class PaymentFlowController extends ChangeNotifier {
       }
     }
 
+    if (plan.isConversationTopUp &&
+        (conversationId == null || conversationId.isEmpty)) {
+      return const PaymentOrderStartFailure(
+        message: 'This top-up needs a conversation.',
+        code: PaymentErrorCodes.validationError,
+      );
+    }
+
     _busy = true;
     _inFlightIdempotencyKey ??= newPaymentIdempotencyKey();
     notifyListeners();
@@ -107,10 +116,11 @@ class PaymentFlowController extends ChangeNotifier {
     try {
       final order = await _payments.createOrder(
         CreatePaymentOrderRequest(
-          planId: plan.id,
+          planCode: plan.code,
           idempotencyKey: _inFlightIdempotencyKey!,
           contentType: plan.isThisCard ? contentType : null,
           contentId: plan.isThisCard ? contentId : null,
+          conversationId: plan.isConversationTopUp ? conversationId : null,
         ),
       );
 
@@ -218,6 +228,7 @@ class PaymentFlowController extends ChangeNotifier {
     required YakkuPlan plan,
     String? contentType,
     String? contentId,
+    String? conversationId,
     String? contact,
     String? email,
   }) async {
@@ -225,6 +236,7 @@ class PaymentFlowController extends ChangeNotifier {
       plan: plan,
       contentType: contentType,
       contentId: contentId,
+      conversationId: conversationId,
     );
     if (started is! PaymentOrderStartSuccess) {
       return (start: started, checkout: null);

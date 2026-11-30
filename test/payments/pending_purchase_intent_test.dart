@@ -14,7 +14,6 @@ void main() {
   test('round-trips a purchase intent', () async {
     await store.save(
       PendingPurchaseIntent(
-        planId: 'lite-id',
         planCode: 'yakku_lite',
         planName: 'Yakku Lite',
         savedAt: DateTime.utc(2026, 11, 19, 12),
@@ -33,7 +32,6 @@ void main() {
   test('clears expired intents', () async {
     await store.save(
       PendingPurchaseIntent(
-        planId: 'lite-id',
         planCode: 'yakku_lite',
         planName: 'Yakku Lite',
         savedAt: DateTime.now().toUtc().subtract(const Duration(hours: 25)),
@@ -46,7 +44,6 @@ void main() {
   test('clear removes the intent', () async {
     await store.save(
       PendingPurchaseIntent(
-        planId: 'love-id',
         planCode: 'yakku_love',
         planName: 'Yakku Love',
         savedAt: DateTime.now().toUtc(),

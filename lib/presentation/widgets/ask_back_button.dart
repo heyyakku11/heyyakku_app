@@ -29,9 +29,19 @@ class AskBackButton extends StatefulWidget {
     this.contentType,
     this.contentId,
     this.onPurchaseFulfilled,
+    this.freeAsk = false,
+    this.onStarted,
   });
 
   final String voteId;
+
+  /// This button can spend the user's one free ask back. Shows a "1 free"
+  /// chip instead of a padlock.
+  final bool freeAsk;
+
+  /// Called when the user comes back from a chat this button started, so the
+  /// parent can reload (the free ask is spent by then).
+  final Future<void> Function()? onStarted;
 
   /// The reason's `askBackLocked`: true when asking back still needs an unlock
   /// (closed padlock shown). False once the card is open or a conversation
@@ -126,7 +136,15 @@ class _AskBackButtonState extends State<AskBackButton> {
         return;
       }
       if (!mounted) return;
-      unawaited(router.push(AppRoutes.askBackChatLocation(conversation.id)));
+      final onStarted = widget.onStarted;
+      final pushed = router.push(AppRoutes.askBackChatLocation(conversation.id));
+      if (onStarted != null) {
+        // Reload after the chat closes; the parent may have rebuilt this
+        // button by then, so only the captured callback is used.
+        unawaited(pushed.then((_) => onStarted()));
+      } else {
+        unawaited(pushed);
+      }
     } catch (error) {
       AppToast.show(
         DioErrorMapper.map(
@@ -178,7 +196,10 @@ class _AskBackButtonState extends State<AskBackButton> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              if (widget.locked) ...[
+              if (widget.freeAsk && !widget.locked) ...[
+                SizedBox(width: widget.compact ? 8 : 10),
+                _FreeChip(compact: widget.compact),
+              ] else if (widget.locked) ...[
                 SizedBox(width: widget.compact ? 6 : 8),
                 Icon(
                   Icons.lock_outline_rounded,
@@ -195,6 +216,36 @@ class _AskBackButtonState extends State<AskBackButton> {
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small amber chip beside "Ask back": this tap uses the user's free ask.
+class _FreeChip extends StatelessWidget {
+  const _FreeChip({required this.compact});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey('ask_back_free_chip'),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 10,
+        vertical: compact ? 2 : 3,
+      ),
+      decoration: BoxDecoration(
+        color: YakkuPalette.Gold,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        '1 free',
+        style: TextStyle(
+          color: YakkuPalette.textPrimary,
+          fontSize: compact ? 11 : 12,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );

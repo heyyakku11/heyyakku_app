@@ -129,6 +129,8 @@ class AskBackInboxController extends ChangeNotifier {
       isPaused: conversation.isPaused,
       context: conversation.context,
       canUnblock: conversation.canUnblock,
+      canTopUp: conversation.canTopUp,
+      canUpgrade: conversation.canUpgrade,
     );
     notifyListeners();
   }

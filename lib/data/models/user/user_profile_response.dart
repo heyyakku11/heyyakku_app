@@ -76,19 +76,18 @@ class UserPlanResponse {
 }
 
 /// `data` of `GET /api/v1/users`, grouped by what the fields describe:
-/// `profile` (how the user appears), `account` (the current plan), `stats`
-/// (counts and streak) and `settings`.
+/// `profile` (how the user appears), `account` (the current plan) and `stats`
+/// (counts and streak). Account permissions live at `GET/PATCH /api/v1/users/permissions`
+/// ([UserPermissions]).
 class UserProfileResponse {
   final UserProfileDetails profile;
   final UserAccountDetails account;
   final UserStatsDetails stats;
-  final UserSettings settings;
 
   const UserProfileResponse({
     required this.profile,
     required this.account,
     required this.stats,
-    this.settings = const UserSettings(),
   });
 
   factory UserProfileResponse.fromJson(Map<String, dynamic> json) {
@@ -96,21 +95,7 @@ class UserProfileResponse {
       profile: UserProfileDetails.fromJson(_asMap(json['profile'])),
       account: UserAccountDetails.fromJson(_asMap(json['account'])),
       stats: UserStatsDetails.fromJson(_asMap(json['stats'])),
-      settings: UserSettings.fromJson(_asMap(json['settings'])),
     );
-  }
-}
-
-/// The `settings` block of `GET /api/v1/users`. The full set of account
-/// permissions is `GET/PATCH /api/v1/users/permissions` ([UserPermissions]).
-class UserSettings {
-  /// Whether people the user answers may ask them back.
-  final bool allowAskBack;
-
-  const UserSettings({this.allowAskBack = true});
-
-  factory UserSettings.fromJson(Map<String, dynamic> json) {
-    return UserSettings(allowAskBack: json['allowAskBack'] as bool? ?? true);
   }
 }
 
@@ -134,7 +119,7 @@ class UserPermissions {
     this.allowAskBack = true,
     this.pushNotification = false,
     this.sms = true,
-    this.whatsApp = true,
+    this.whatsApp = false,
   });
 
   factory UserPermissions.fromJson(Map<String, dynamic> json) {
@@ -142,7 +127,7 @@ class UserPermissions {
       allowAskBack: json['allowAskBack'] as bool? ?? true,
       pushNotification: json['pushNotification'] as bool? ?? false,
       sms: json['sms'] as bool? ?? true,
-      whatsApp: json['whatsApp'] as bool? ?? true,
+      whatsApp: json['whatsApp'] as bool? ?? false,
     );
   }
 }

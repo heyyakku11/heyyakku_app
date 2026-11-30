@@ -9,8 +9,11 @@ import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_chat_controller.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_chat_widgets.dart';
 import 'package:yakku/presentation/screens/ask_back/block_report_sheets.dart';
+import 'package:yakku/presentation/screens/ask_back/plan_purchase_unlock.dart';
+import 'package:yakku/presentation/screens/ask_back/top_up_success_screen.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/presentation/widgets/ask_back_unlock_sheet.dart';
+import 'package:yakku/presentation/widgets/chat_keep_talking_sheet.dart';
 import 'package:yakku/presentation/widgets/skeleton.dart';
 import 'package:yakku/presentation/widgets/yakku_plans_sheet.dart';
 
@@ -45,6 +48,72 @@ class _AskBackChatScreenState extends State<AskBackChatScreen>
 
   bool get _cardUnlocked =>
       _cardAccess != null && _cardAccess!.unlocked && !_cardAccess!.paused;
+
+  /// Opens the "Keep talking" sheet: packs for this one chat, and Lite / Love
+  /// when a plan would add asks. A paid pack reloads the chat so the new
+  /// budget shows and leaves the plan alone. A paid plan also spends one
+  /// ticket on this card (see [_afterPlanPurchase]).
+  Future<void> _topUp(
+    AskBackChatController chat,
+    AskBackConversation conversation,
+  ) async {
+    final purchase = await showChatKeepTalking(
+      context,
+      conversationId: conversation.id,
+      contentType: conversation.context.contentType,
+      contentId: conversation.context.contentId,
+      topUps: conversation.topUpPlans,
+      canTopUp: conversation.canTopUp,
+      canUpgrade: conversation.canUpgrade,
+    );
+    if (purchase == null || !mounted) return;
+    if (purchase.kind == ChatPurchaseKind.plan) {
+      await _afterPlanPurchase(chat, conversation);
+      return;
+    }
+    // Put the new asks on the chat first, so it is ready when the user taps
+    // "Back to the chat".
+    await chat.refreshConversation();
+    if (!mounted) return;
+    await showTopUpSuccess(
+      context,
+      asks: purchase.plan.askBackMessageLimit ?? 0,
+    );
+  }
+
+  /// After Lite or Love is bought from this chat: spend one plan ticket on
+  /// this card right away (Lite: one of its 3), so the user does not have to
+  /// tap "Unlock this card". The plan purchase already gave the chat a fresh
+  /// budget on the server. If the unlock fails, the ticket is still there and
+  /// the normal "Unlock this card" bar takes over.
+  Future<void> _afterPlanPurchase(
+    AskBackChatController chat,
+    AskBackConversation conversation,
+  ) async {
+    await _refreshCardAccess(conversation, force: true);
+    if (!mounted) return;
+    final result = await unlockCardAfterPlanPurchase(
+      remote: AppScope.of(context).askBack,
+      access: _cardAccess,
+      voteId: conversation.voteId,
+    );
+    if (!mounted) return;
+    final unlocked = result.access;
+    if (unlocked != null) {
+      setState(() => _cardAccess = unlocked);
+      final left = unlocked.ticketsLeft;
+      AppToast.show(
+        left == null
+            ? 'Card unlocked. Keep asking.'
+            : left == 1
+            ? 'Card unlocked. 1 unlock left.'
+            : 'Card unlocked. $left unlocks left.',
+      );
+    } else if (result.failed) {
+      AppToast.show('Your plan is active. Unlock this card to continue.');
+    }
+    await chat.refreshConversation();
+  }
 
   bool get _canSpendTicket =>
       _cardAccess != null &&
@@ -371,6 +440,12 @@ class _AskBackChatScreenState extends State<AskBackChatScreen>
         cardUnlocked: _cardUnlocked,
         canSpendTicket: _canSpendTicket,
         ticketsLeft: _cardAccess?.ticketsLeft,
+        onTopUp: conversation.canTopUp && conversation.topUpPlans.isNotEmpty
+            ? () => _topUp(chat, conversation)
+            : null,
+        topUpPlans: [
+          for (final option in conversation.topUpPlans) option.toPlan(),
+        ],
         onUnlock: () async {
           if (_canSpendTicket) {
             await _unlockCardWithTicket(conversation);
@@ -384,8 +459,7 @@ class _AskBackChatScreenState extends State<AskBackChatScreen>
             scenario: YakkuPlansScenario.askBack,
           );
           if (bought && mounted) {
-            await _refreshCardAccess(conversation, force: true);
-            await chat.refreshConversation();
+            await _afterPlanPurchase(chat, conversation);
           }
         },
       );

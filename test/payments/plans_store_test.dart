@@ -51,7 +51,6 @@ class _Remote extends Fake implements UserRemoteDataSource {
 }
 
 const _lite = YakkuPlan(
-  id: 'lite',
   code: YakkuPlan.liteCode,
   name: 'Yakku Lite',
   priceMinor: 9900,
@@ -61,7 +60,6 @@ const _lite = YakkuPlan(
 );
 
 const _love = YakkuPlan(
-  id: 'love',
   code: YakkuPlan.loveCode,
   name: 'Yakku Love',
   priceMinor: 29900,

@@ -9,7 +9,6 @@ import 'package:yakku/core/storage/storage_keys.dart';
 /// Backend purchase rules are revalidated when plans / orders load again.
 class PendingPurchaseIntent {
   const PendingPurchaseIntent({
-    required this.planId,
     required this.planCode,
     required this.planName,
     required this.savedAt,
@@ -17,7 +16,6 @@ class PendingPurchaseIntent {
     this.contentId,
   });
 
-  final String planId;
   final String planCode;
   final String planName;
   final DateTime savedAt;
@@ -36,7 +34,6 @@ class PendingPurchaseIntent {
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
-      'planId': planId,
       'planCode': planCode,
       'planName': planName,
       'savedAt': savedAt.toUtc().toIso8601String(),
@@ -47,7 +44,6 @@ class PendingPurchaseIntent {
 
   factory PendingPurchaseIntent.fromJson(Map<String, dynamic> json) {
     return PendingPurchaseIntent(
-      planId: json['planId']?.toString() ?? '',
       planCode: json['planCode'] as String? ?? '',
       planName: json['planName'] as String? ?? '',
       savedAt: DateTime.tryParse(json['savedAt'] as String? ?? '') ??
@@ -72,7 +68,7 @@ class PendingPurchaseStore {
       final intent = PendingPurchaseIntent.fromJson(
         Map<String, dynamic>.from(decoded),
       );
-      if (intent.planId.isEmpty || intent.planCode.isEmpty) return null;
+      if (intent.planCode.isEmpty) return null;
       if (intent.isExpired) {
         await clear();
         return null;

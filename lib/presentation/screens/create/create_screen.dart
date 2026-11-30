@@ -1145,7 +1145,7 @@ class _OptionRowState extends State<_OptionRow> {
                 ),
                 child: Text(
                   _letter,
-                  style: textTheme.labelLarge?.copyWith(
+                  style: textTheme.labelMedium?.copyWith(
                     color: YakkuPalette.primary,
                     fontWeight: FontWeight.w800,
                   ),
@@ -1160,7 +1160,7 @@ class _OptionRowState extends State<_OptionRow> {
                   textInputAction: TextInputAction.next,
                   textCapitalization: TextCapitalization.sentences,
                   cursorColor: YakkuPalette.primary,
-                  style: textTheme.titleMedium?.copyWith(
+                  style: textTheme.titleSmall?.copyWith(
                     color: YakkuPalette.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1188,7 +1188,7 @@ class _OptionRowState extends State<_OptionRow> {
                     // Theme defaults to a white fill; keep it transparent.
                     fillColor: YakkuPalette.transparent,
                     hintText: 'Option $_letter',
-                    hintStyle: textTheme.titleMedium?.copyWith(
+                    hintStyle: textTheme.titleSmall?.copyWith(
                       color: YakkuPalette.placeholder,
                       fontWeight: FontWeight.w500,
                     ),
@@ -1305,7 +1305,7 @@ class _FriendsSlot extends StatelessWidget {
                 ),
                 child: Text(
                   'D',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     color: YakkuPalette.primary,
                     fontWeight: FontWeight.w800,
                   ),
@@ -1315,7 +1315,7 @@ class _FriendsSlot extends StatelessWidget {
               Expanded(
                 child: Text(
                   'They add their own',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: YakkuPalette.textPrimary,
                     fontWeight: FontWeight.w800,
                   ),

@@ -1,7 +1,6 @@
 /// A subscription plan from `GET /api/v1/plans`.
 class YakkuPlan {
   const YakkuPlan({
-    required this.id,
     required this.code,
     required this.name,
     required this.priceMinor,
@@ -16,6 +15,14 @@ class YakkuPlan {
   static const liteCode = 'yakku_lite';
   static const loveCode = 'yakku_love';
 
+  /// One-off question packs. They add messages to one conversation whose budget
+  /// is used up; they never change the user's plan and have no expiry.
+  static const topUp19Code = 'top_up_19';
+  static const topUp29Code = 'top_up_29';
+
+  static bool isConversationTopUpCode(String code) =>
+      code == topUp19Code || code == topUp29Code;
+
   /// Subscription hierarchy: free → lite → love. Catalog-only `this_card` is excluded.
   static int sortKey(String code) => switch (code) {
         freeCode => 1,
@@ -27,7 +34,6 @@ class YakkuPlan {
   /// True for plans shown as You-tab upgrades (not free, not one-card SKU).
   bool get isSubscriptionUpgrade => isLite || isLove;
 
-  final String id;
   final String code;
   final String name;
 
@@ -45,7 +51,10 @@ class YakkuPlan {
   bool get isLove => code == loveCode;
   bool get isThisCard => code == thisCardCode;
 
-  /// Paid catalog SKUs shown in the plans sheet (not Free).
+  /// Conversation-level top-up: bought only from a chat that ran out of messages.
+  bool get isConversationTopUp => isConversationTopUpCode(code);
+
+  /// Paid catalog SKUs shown in the plans sheet (not Free, not top-ups).
   bool get isPurchasableSku => isThisCard || isLite || isLove;
 
   String get formattedPrice {
@@ -66,6 +75,7 @@ class YakkuPlan {
 
   /// e.g. "3 cards · 7 days" or "Every card · 30 days".
   String get detailLine {
+    if (isConversationTopUp) return '${askBackMessageLimit ?? 0} more messages';
     if (isThisCard) return 'One card';
     final cards = unlockTickets == null
         ? 'Every card'
@@ -76,13 +86,15 @@ class YakkuPlan {
 
   /// Buy button label when the plan can be purchased.
   String get purchaseButtonLabel {
+    if (isConversationTopUp) {
+      return 'Add ${askBackMessageLimit ?? 0} messages · $formattedPrice';
+    }
     final title = isThisCard ? 'this card' : name;
     return 'Get $title · $formattedPrice';
   }
 
   factory YakkuPlan.fromJson(Map<String, dynamic> json) {
     return YakkuPlan(
-      id: json['id']?.toString() ?? '',
       code: json['code'] as String? ?? '',
       name: json['name'] as String? ?? '',
       priceMinor: json['priceMinor'] as int? ?? 0,
@@ -94,7 +106,6 @@ class YakkuPlan {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
         'code': code,
         'name': name,
         'priceMinor': priceMinor,
@@ -170,6 +181,13 @@ PlanPurchaseAvailability planPurchaseAvailability({
   required YakkuPlan plan,
   required String effectiveCode,
 }) {
+  if (plan.isConversationTopUp) {
+    // Only offered from a conversation that has used up its messages; the
+    // chat screen decides that, the backend re-checks it at order creation.
+    return plan.priceMinor > 0
+        ? PlanPurchaseAvailability.available
+        : PlanPurchaseAvailability.unavailable;
+  }
   if (!plan.isPurchasableSku || plan.priceMinor <= 0) {
     return PlanPurchaseAvailability.unavailable;
   }

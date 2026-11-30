@@ -181,7 +181,6 @@ class _GatewayStub implements RazorpayGateway {
 }
 
 const _lite = YakkuPlan(
-  id: 'lite',
   code: YakkuPlan.liteCode,
   name: 'Yakku Lite',
   priceMinor: 9900,
@@ -192,7 +191,6 @@ const _lite = YakkuPlan(
 );
 
 const _love = YakkuPlan(
-  id: 'love',
   code: YakkuPlan.loveCode,
   name: 'Yakku Love',
   priceMinor: 29900,
@@ -369,7 +367,7 @@ void main() {
     expect(created?.orderId, 'ord-1');
     expect(created?.razorpayOrderId, 'order_ABC');
     expect(payments.createCount, 1);
-    expect(payments.lastRequest!.planId, 'lite');
+    expect(payments.lastRequest!.planCode, YakkuPlan.liteCode);
     expect(await purchaseStore.read(), isNull);
     expect((await pendingPayments.read())?.orderId, 'ord-1');
   });

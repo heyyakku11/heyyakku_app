@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -17,14 +18,15 @@ import 'package:yakku/presentation/screens/option_results_detail_screen.dart';
 import 'package:yakku/presentation/screens/share/open_card_share.dart';
 import 'package:yakku/presentation/screens/share_result_screen.dart';
 import 'package:yakku/presentation/widgets/app_alert.dart';
-import 'package:yakku/presentation/widgets/ask_back_unlock_sheet.dart';
 import 'package:yakku/presentation/widgets/card_actions_sheet.dart';
 import 'package:yakku/presentation/widgets/card_top_bar.dart';
 import 'package:yakku/presentation/widgets/report_reason_sheet.dart';
+import 'package:yakku/presentation/ui/components/app_plan_chip.dart';
 import 'package:yakku/presentation/ui/stickers/app_sticker.dart';
 import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 import 'package:yakku/presentation/widgets/results_locked_view.dart';
 import 'package:yakku/presentation/widgets/skeleton.dart';
+
 /// Results screen: a pick versus the crowd, then every option ranked by votes.
 ///
 /// Three entry points share one design:
@@ -118,8 +120,7 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
     }
   }
 
-  /// What the owner's plan lets them read on this card. Null until loaded, and
-  /// when it could not be (then nothing is offered for sale).
+  /// The owner's plan on this card. Null until loaded, and when the call fails.
   AskBackAccess? _access;
 
   Future<void> _loadAccess() async {
@@ -134,49 +135,8 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
       if (!mounted) return;
       setState(() => _access = access);
     } catch (_) {
-      // Keep what we had: the screen works without the plan call to action.
+      // The results still render; the plan chip simply stays hidden.
     }
-  }
-
-  bool get _canSpendTicket =>
-      _access != null && _access!.canUnlock && !_access!.unlocked;
-
-  /// Spends one plan ticket using a vote from the first option that has reasons.
-  Future<void> _unlockCardWithTicket() async {
-    final access = _access;
-    if (access == null || !_canSpendTicket || !mounted) return;
-
-    final optionId = _data()
-        ?.tallies
-        .where((t) => t.whyCount > 0)
-        .map((t) => t.id)
-        .firstOrNull;
-    if (optionId == null) {
-      AppToast.show('Open a reason first, then unlock this card.');
-      return;
-    }
-
-    String? voteId;
-    try {
-      final list = await _loadReasons(optionId);
-      voteId = list.items
-          .where((r) => r.canAskBack)
-          .map((r) => r.id)
-          .followedBy(list.items.map((r) => r.id))
-          .firstOrNull;
-    } catch (_) {
-      if (!mounted) return;
-      AppToast.show('Could not unlock this card. Try again.');
-      return;
-    }
-    if (voteId == null || !mounted) return;
-
-    final unlocked = await showAskBackUnlockSheet(
-      context,
-      access: access,
-      unlock: () => AppScope.of(context).askBack.unlock(voteId!),
-    );
-    if (unlocked == true && mounted) await _loadAccess();
   }
 
   /// Reasons are anonymous but owner-only: the owner of a poll (opened by id)
@@ -737,6 +697,8 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
                 total: data.voters,
                 mine: true,
               ));
+    final access = _access;
+    final status = access == null ? null : planStatusChip(access);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
@@ -773,6 +735,10 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
               fontSize: 30,
             ).copyWith(fontWeight: FontWeight.w700),
           ),
+          if (status != null) ...[
+            const SizedBox(height: 14),
+            AppPlanStatusChip(kind: status.kind, label: status.label),
+          ],
           const SizedBox(height: 18),
           _VersusCard(
             mine: mine,
@@ -780,21 +746,13 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
             runnerUp: standings.length > 1 ? standings[1] : null,
             voters: data.voters,
             live: data.isLive,
-            timeLeft: data.timeLeft,
-            timeLeftLabel: data.timeLeftLabel(),
+            expiresAt: data.expiresAt,
             closedLabel: data.closedAgoLabel(),
             canShareMore: _canSeeReasons && data.isLive,
             onShareMore: () => _openCardShare(_shareRoute()),
             onShareResult: () => _openSharePoster(data, standings, mine),
           ),
           const SizedBox(height: 24),
-          if (_canSpendTicket) ...[
-            _TicketUnlockStrip(
-              access: _access!,
-              onUnlock: _unlockCardWithTicket,
-            ),
-            const SizedBox(height: 16),
-          ],
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -829,7 +787,6 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
               top: i == 0 && tallies[i].votes > 0,
               loadReasons: _canSeeReasons ? _loadReasons : null,
               onReport: _reportReason,
-              onReturn: _loadAccess,
               contentType: widget.check != null ? 'check' : 'poll',
               contentId: widget.check?.id ?? widget.pollId,
             ),
@@ -929,15 +886,11 @@ class _ResultsData {
     return at.difference(DateTime.now().toUtc());
   }
 
-  /// "2d 5h", "3h", "12m" or "under a minute"; null when not live.
+  /// "2d 5h", "3h 40m", "12m" or "45s"; null when not live.
   String? timeLeftLabel() {
     final left = timeLeft;
     if (left == null) return null;
-    if (left.inMinutes < 1) return 'under a minute';
-    if (left.inHours < 1) return '${left.inMinutes}m';
-    if (left.inHours < 24) return '${left.inHours}h';
-    final hours = left.inHours % 24;
-    return hours == 0 ? '${left.inDays}d' : '${left.inDays}d ${hours}h';
+    return formatTimeLeft(left);
   }
 
   /// "Live · 2d 5h left", "Live · 3h left", "Live · 12m left", or "Closed".
@@ -954,6 +907,23 @@ class _ResultsData {
         ? 'Live · ${left.inDays}d left'
         : 'Live · ${left.inDays}d ${hours}h left';
   }
+}
+
+/// Time remaining down to the last second: "2d 5h", "3h 40m", "12m", "45s".
+/// Minutes are kept below a day (never rounded down to whole hours), and the
+/// final minute counts in seconds.
+String formatTimeLeft(Duration left) {
+  final seconds = left.inSeconds;
+  if (seconds <= 0) return '0s';
+  if (seconds < 60) return '${seconds}s';
+  final days = left.inDays;
+  final hours = left.inHours % 24;
+  final minutes = left.inMinutes % 60;
+  if (days > 0) return hours == 0 ? '${days}d' : '${days}d ${hours}h';
+  if (left.inHours > 0) {
+    return minutes == 0 ? '${left.inHours}h' : '${left.inHours}h ${minutes}m';
+  }
+  return '${left.inMinutes}m';
 }
 
 class _Tally {
@@ -994,8 +964,7 @@ class _VersusCard extends StatelessWidget {
     required this.runnerUp,
     required this.voters,
     required this.live,
-    required this.timeLeft,
-    required this.timeLeftLabel,
+    required this.expiresAt,
     required this.closedLabel,
     required this.canShareMore,
     required this.onShareMore,
@@ -1009,8 +978,9 @@ class _VersusCard extends StatelessWidget {
   final _Tally? runnerUp;
   final int voters;
   final bool live;
-  final Duration? timeLeft;
-  final String? timeLeftLabel;
+
+  /// When the live card closes; the clock panel counts down to it on its own.
+  final DateTime? expiresAt;
 
   /// "closed 3h ago" once the card has ended. The clock's countdown is only for a live card.
   final String? closedLabel;
@@ -1031,12 +1001,6 @@ class _VersusCard extends StatelessWidget {
     final right = pick != null ? leader : runnerUp;
     final bangOn = pick != null && pick.id == leader.id;
     final showSticker = !live && pick != null;
-    final fraction = timeLeft == null
-        ? 0.0
-        : (timeLeft!.inSeconds / const Duration(hours: 24).inSeconds).clamp(
-            0.0,
-            1.0,
-          );
 
     return Stack(
       clipBehavior: Clip.none,
@@ -1068,10 +1032,7 @@ class _VersusCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: live
-                              ? _ClockPanel(
-                                  label: timeLeftLabel ?? '',
-                                  fraction: fraction,
-                                )
+                              ? _ClockPanel(expiresAt: expiresAt)
                               : _SidePanel(
                                   color: YakkuPalette.white,
                                   tag: pick != null
@@ -1308,10 +1269,7 @@ class _ShareButtonState extends State<_ShareButton>
         final local = active ? (t / burst) : 0.0;
         final decay = active ? (1 - Curves.easeOut.transform(local)) : 0.0;
         final wave = math.sin(local * math.pi * 6) * decay;
-        return Transform.rotate(
-          angle: _restTilt + wave * 0.12,
-          child: child,
-        );
+        return Transform.rotate(angle: _restTilt + wave * 0.12, child: child);
       },
       child: pill,
     );
@@ -1319,14 +1277,69 @@ class _ShareButtonState extends State<_ShareButton>
 }
 
 /// White right-hand panel while the card is live: LIVE chip, time left, bar.
-class _ClockPanel extends StatelessWidget {
-  const _ClockPanel({required this.label, required this.fraction});
+///
+/// It counts down by itself (every 15 seconds, every second in the last
+/// minute), so the time shown is always current.
+class _ClockPanel extends StatefulWidget {
+  const _ClockPanel({required this.expiresAt});
 
-  final String label;
-  final double fraction;
+  final DateTime? expiresAt;
+
+  @override
+  State<_ClockPanel> createState() => _ClockPanelState();
+}
+
+class _ClockPanelState extends State<_ClockPanel> {
+  /// The bar is full when a day or more is left.
+  static const _window = Duration(hours: 24);
+
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _schedule();
+  }
+
+  @override
+  void didUpdateWidget(_ClockPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.expiresAt != widget.expiresAt) _schedule();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Duration? get _left {
+    final at = widget.expiresAt;
+    if (at == null) return null;
+    return at.difference(DateTime.now().toUtc());
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    final left = _left;
+    if (left == null || left.isNegative) return;
+    final next = left.inSeconds < 60
+        ? const Duration(seconds: 1)
+        : const Duration(seconds: 15);
+    _timer = Timer(next, () {
+      if (!mounted) return;
+      setState(() {});
+      _schedule();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final left = _left;
+    final label = left == null ? 'No end time' : formatTimeLeft(left);
+    final fraction = left == null
+        ? 1.0
+        : (left.inSeconds / _window.inSeconds).clamp(0.0, 1.0);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: YakkuPalette.white,
@@ -1373,15 +1386,17 @@ class _ClockPanel extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
-                const Text(
-                  'left',
-                  style: TextStyle(
-                    color: _CardResultsColors.ink,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                if (left != null) ...const [
+                  SizedBox(width: 6),
+                  Text(
+                    'left',
+                    style: TextStyle(
+                      color: _CardResultsColors.ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
             const SizedBox(height: 10),
@@ -1640,8 +1655,7 @@ class _ResultBarRow extends StatelessWidget {
             Positioned.fill(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final width =
-                      constraints.maxWidth * fraction.clamp(0.0, 1.0);
+                  final width = constraints.maxWidth * fraction.clamp(0.0, 1.0);
                   return Align(
                     alignment: Alignment.centerLeft,
                     child: SizedBox(
@@ -1717,15 +1731,11 @@ class _ResultRow extends StatefulWidget {
     this.top = false,
     this.loadReasons,
     required this.onReport,
-    this.onReturn,
     this.contentType,
     this.contentId,
   });
 
   final _Tally tally;
-
-  /// Called when the reasons screen closes: a plan may have been bought there.
-  final VoidCallback? onReturn;
 
   /// The leading answer gets a raspberry border and a bolder bar.
   final bool top;
@@ -1750,23 +1760,21 @@ class _ResultRowState extends State<_ResultRow> {
 
   void _open() {
     final tally = widget.tally;
-    Navigator.of(context)
-        .push(
-          MaterialPageRoute<void>(
-            builder: (_) => OptionReasonsScreen(
-              label: tally.label,
-              percent: tally.percent,
-              fraction: tally.fraction,
-              votes: tally.votes,
-              count: _count,
-              loadReasons: () => widget.loadReasons!(tally.id),
-              onReport: widget.onReport,
-              contentType: widget.contentType,
-              contentId: widget.contentId,
-            ),
-          ),
-        )
-        .then((_) => widget.onReturn?.call());
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OptionReasonsScreen(
+          label: tally.label,
+          percent: tally.percent,
+          fraction: tally.fraction,
+          votes: tally.votes,
+          count: _count,
+          loadReasons: () => widget.loadReasons!(tally.id),
+          onReport: widget.onReport,
+          contentType: widget.contentType,
+          contentId: widget.contentId,
+        ),
+      ),
+    );
   }
 
   @override
@@ -1854,64 +1862,6 @@ class _OwnOptionsRow extends StatelessWidget {
         color: YakkuPalette.purpleInk,
       ),
       onTap: _canOpen ? () => _open(context) : null,
-    );
-  }
-}
-
-/// Spend a Lite (or Love) ticket to open Ask Back on every reason of this card.
-class _TicketUnlockStrip extends StatelessWidget {
-  const _TicketUnlockStrip({
-    required this.access,
-    required this.onUnlock,
-  });
-
-  final AskBackAccess access;
-  final VoidCallback onUnlock;
-
-  String get _label {
-    final tickets = access.ticketsLeft;
-    if (tickets == null) return 'Unlock this card';
-    if (tickets == 1) return 'Unlock this card \u00B7 1 ticket left';
-    return 'Unlock this card \u00B7 $tickets tickets left';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: YakkuPalette.primary,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        key: const ValueKey('results-ticket-unlock'),
-        customBorder: const StadiumBorder(),
-        onTap: onUnlock,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.lock_open_rounded,
-                size: 18,
-                color: YakkuPalette.white,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  _label,
-                  style: const TextStyle(
-                    color: YakkuPalette.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: YakkuPalette.white,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

@@ -2,6 +2,8 @@
 /// person and ids of conversations and messages, never a user id.
 library;
 
+import '../plans/yakku_plan.dart';
+
 enum AskBackStatus {
   active,
   closed,
@@ -84,6 +86,49 @@ class AskBackContext {
   }
 }
 
+/// A one-off message pack the asker can buy for this conversation only
+/// (`topUpPlans` on the conversation detail). Never changes the user's plan.
+class AskBackTopUpOption {
+  const AskBackTopUpOption({
+    required this.planCode,
+    required this.planName,
+    required this.priceMinor,
+    required this.currency,
+    required this.messageCount,
+  });
+
+  final String planCode;
+  final String planName;
+
+  /// Price in the smallest currency unit (paise for INR).
+  final int priceMinor;
+  final String currency;
+
+  /// Messages added to this conversation.
+  final int messageCount;
+
+  factory AskBackTopUpOption.fromJson(Map<String, dynamic> json) {
+    return AskBackTopUpOption(
+      planCode: json['planCode'] as String? ?? '',
+      planName: json['planName'] as String? ?? '',
+      priceMinor: (json['priceMinor'] as num?)?.toInt() ?? 0,
+      currency: json['currency'] as String? ?? 'INR',
+      messageCount: (json['messageCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// The same pack as a catalog plan, so the plans sheet can render it.
+  YakkuPlan toPlan() {
+    return YakkuPlan(
+      code: planCode,
+      name: planName,
+      priceMinor: priceMinor,
+      currency: currency,
+      askBackMessageLimit: messageCount,
+    );
+  }
+}
+
 class AskBackConversation {
   const AskBackConversation({
     required this.id,
@@ -101,6 +146,9 @@ class AskBackConversation {
     this.messagesLeft,
     this.isPaused = false,
     this.waitingReplies,
+    this.canTopUp = false,
+    this.canUpgrade = false,
+    this.topUpPlans = const <AskBackTopUpOption>[],
   });
 
   final String id;
@@ -133,9 +181,20 @@ class AskBackConversation {
   /// Reasons still on the card; set when the free ask back is used up.
   final int? waitingReplies;
 
+  /// The asker can buy a top-up for this chat right now (budget used up, chat
+  /// open, not blocked). Only the asker ever gets true.
+  final bool canTopUp;
+
+  /// The asker can get a plan (Lite or Love) that adds more messages here.
+  final bool canUpgrade;
+
+  /// Top-up packs for this chat; empty unless [canTopUp].
+  final List<AskBackTopUpOption> topUpPlans;
+
   bool get isAsker => myRole == 'asker';
 
   factory AskBackConversation.fromJson(Map<String, dynamic> json) {
+    final rawTopUps = json['topUpPlans'];
     return AskBackConversation(
       id: json['id'] as String,
       voteId: json['voteId']?.toString(),
@@ -152,6 +211,18 @@ class AskBackConversation {
       messagesLeft: (json['messagesLeft'] as num?)?.toInt(),
       isPaused: json['isPaused'] as bool? ?? false,
       waitingReplies: (json['waitingReplies'] as num?)?.toInt(),
+      canTopUp: json['canTopUp'] as bool? ?? false,
+      canUpgrade: json['canUpgrade'] as bool? ?? false,
+      topUpPlans: rawTopUps is List
+          ? rawTopUps
+                .whereType<Map>()
+                .map(
+                  (item) => AskBackTopUpOption.fromJson(
+                    Map<String, dynamic>.from(item),
+                  ),
+                )
+                .toList()
+          : const <AskBackTopUpOption>[],
     );
   }
 
@@ -167,6 +238,9 @@ class AskBackConversation {
     int? waitingReplies,
     bool clearWaitingReplies = false,
     int? unreadCount,
+    bool? canTopUp,
+    bool? canUpgrade,
+    List<AskBackTopUpOption>? topUpPlans,
   }) {
     return AskBackConversation(
       id: id,
@@ -188,6 +262,9 @@ class AskBackConversation {
       waitingReplies: clearWaitingReplies
           ? null
           : (waitingReplies ?? this.waitingReplies),
+      canTopUp: canTopUp ?? this.canTopUp,
+      canUpgrade: canUpgrade ?? this.canUpgrade,
+      topUpPlans: topUpPlans ?? this.topUpPlans,
     );
   }
 }
@@ -208,7 +285,12 @@ class AskBackAccess {
     this.ticketsLeft,
     this.messageLimit,
     this.unlimitedMessages = false,
+    this.freeAskAvailable = false,
   });
+
+  /// The user still has their one free ask back (per account, not per card).
+  /// It works on an option's top reason; spending or buying anything clears it.
+  final bool freeAskAvailable;
 
   /// Every reason on the card can be asked back.
   final bool unlocked;
@@ -257,6 +339,7 @@ class AskBackAccess {
       canUnlock: json['canUnlock'] as bool? ?? false,
       messageLimit: (json['messageLimit'] as num?)?.toInt(),
       unlimitedMessages: json['unlimitedMessages'] as bool? ?? false,
+      freeAskAvailable: json['freeAskAvailable'] as bool? ?? false,
     );
   }
 }
@@ -296,6 +379,8 @@ class AskBackListItem {
     this.isPaused = false,
     this.messagesLeft,
     this.canUnblock = false,
+    this.canTopUp = false,
+    this.canUpgrade = false,
   });
 
   final String id;
@@ -313,6 +398,12 @@ class AskBackListItem {
 
   /// True when this chat is blocked and the caller is who blocked.
   final bool canUnblock;
+
+  /// Asker can buy messages for this chat (see [AskBackConversation.canTopUp]).
+  final bool canTopUp;
+
+  /// Asker can move to a plan that adds messages here.
+  final bool canUpgrade;
 
   bool get isAsker => myRole == 'asker';
 
@@ -350,6 +441,8 @@ class AskBackListItem {
       isPaused: json['isPaused'] as bool? ?? false,
       messagesLeft: (json['messagesLeft'] as num?)?.toInt(),
       canUnblock: json['canUnblock'] as bool? ?? false,
+      canTopUp: json['canTopUp'] as bool? ?? false,
+      canUpgrade: json['canUpgrade'] as bool? ?? false,
     );
   }
 
@@ -363,6 +456,8 @@ class AskBackListItem {
     bool? isPaused,
     AskBackContext? context,
     bool? canUnblock,
+    bool? canTopUp,
+    bool? canUpgrade,
   }) {
     return AskBackListItem(
       id: id,
@@ -378,6 +473,8 @@ class AskBackListItem {
       isPaused: isPaused ?? this.isPaused,
       messagesLeft: messagesLeft,
       canUnblock: canUnblock ?? this.canUnblock,
+      canTopUp: canTopUp ?? this.canTopUp,
+      canUpgrade: canUpgrade ?? this.canUpgrade,
     );
   }
 }

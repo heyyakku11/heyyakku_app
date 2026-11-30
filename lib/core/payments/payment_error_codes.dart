@@ -17,6 +17,10 @@ abstract final class PaymentErrorCodes {
   static const notFound = 'NOT_FOUND';
   static const conflict = 'CONFLICT';
 
+  /// The chat cannot take a top-up now: it still has messages, is blocked, or
+  /// is closed (reopen it first), or the user is not its asker.
+  static const askBackTopUpNotAvailable = 'ASK_BACK_TOP_UP_NOT_AVAILABLE';
+
   /// True when the backend rejected the purchase for a business rule (not a
   /// transient network/gateway failure).
   static bool isPurchaseRejected(String? code) {
@@ -24,6 +28,7 @@ abstract final class PaymentErrorCodes {
       planAlreadyActive ||
       planDowngradeNotAllowed ||
       cardAlreadyUnlocked ||
+      askBackTopUpNotAvailable ||
       validationError ||
       notFound => true,
       _ => false,
@@ -38,6 +43,8 @@ abstract final class PaymentErrorCodes {
       planDowngradeNotAllowed =>
         'You already have Yakku Love. Downgrading to Lite is not allowed.',
       cardAlreadyUnlocked => 'This card is already unlocked permanently.',
+      askBackTopUpNotAvailable =>
+        'Messages can only be added to an open chat that has used all its messages. Reopen the chat first if it was closed.',
       paymentProviderDisabled =>
         'Payments are temporarily unavailable. Please try again later.',
       paymentGatewayError =>

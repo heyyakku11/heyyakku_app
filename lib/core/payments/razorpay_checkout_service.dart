@@ -79,10 +79,10 @@ class RazorpayCheckoutOptions {
       'description': description,
       'order_id': razorpayOrderId.trim(),
       'theme': <String, dynamic>{'color': themeColor},
-      // UPI only: every other payment method is explicitly disabled.
+      // UPI, cards and netbanking are offered; wallet, EMI and pay later are disabled.
       'method': <String, dynamic>{
-        'netbanking': false,
-        'card': false,
+        'netbanking': true,
+        'card': true,
         'upi': true,
         'wallet': false,
         'emi': false,

@@ -18,14 +18,12 @@ PollReason reason(String id, String text, {bool hidden = false}) =>
 
 List<YakkuPlan> _sampleCatalog() => const [
   YakkuPlan(
-    id: 'free',
     code: YakkuPlan.freeCode,
     name: 'Free',
     priceMinor: 0,
     currency: 'INR',
   ),
   YakkuPlan(
-    id: 'card',
     code: YakkuPlan.thisCardCode,
     name: 'This card',
     priceMinor: 4900,
@@ -34,7 +32,6 @@ List<YakkuPlan> _sampleCatalog() => const [
     askBackMessageLimit: 1,
   ),
   YakkuPlan(
-    id: 'lite',
     code: YakkuPlan.liteCode,
     name: 'Yakku Lite',
     priceMinor: 9900,
@@ -44,7 +41,6 @@ List<YakkuPlan> _sampleCatalog() => const [
     askBackMessageLimit: 3,
   ),
   YakkuPlan(
-    id: 'love',
     code: YakkuPlan.loveCode,
     name: 'Yakku Love',
     priceMinor: 29900,

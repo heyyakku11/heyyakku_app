@@ -15,7 +15,6 @@ class _PlansUserRemote extends Fake implements UserRemoteDataSource {
   Future<List<YakkuPlan>> listPlans() async {
     return const [
       YakkuPlan(
-        id: 'lite',
         code: YakkuPlan.liteCode,
         name: 'Yakku Lite',
         priceMinor: 9900,
@@ -25,7 +24,6 @@ class _PlansUserRemote extends Fake implements UserRemoteDataSource {
         askBackMessageLimit: 3,
       ),
       YakkuPlan(
-        id: 'love',
         code: YakkuPlan.loveCode,
         name: 'Yakku Love',
         priceMinor: 29900,
@@ -128,6 +126,48 @@ void main() {
 
     expect(find.byIcon(Icons.lock_open_rounded), findsOneWidget);
     expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
+  });
+
+  testWidgets('free ask shows the "1 free" chip and no padlock', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AskBackButton(voteId: 'v1', compact: true, freeAsk: true),
+        ),
+      ),
+    );
+
+    expect(find.text('Ask back'), findsOneWidget);
+    expect(find.text('1 free'), findsOneWidget);
+    expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
+    expect(find.byIcon(Icons.lock_open_rounded), findsNothing);
+  });
+
+  testWidgets('without the free ask there is no chip', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AskBackButton(voteId: 'v1', locked: true, compact: true),
+        ),
+      ),
+    );
+
+    expect(find.text('1 free'), findsNothing);
+    expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+  });
+
+  test('AskBackAccess parses freeAskAvailable, false when missing', () {
+    final base = {
+      'unlocked': false,
+      'planCode': 'free',
+      'planName': 'Free',
+    };
+    expect(AskBackAccess.fromJson(base).freeAskAvailable, isFalse);
+    expect(
+      AskBackAccess.fromJson({...base, 'freeAskAvailable': true})
+          .freeAskAvailable,
+      isTrue,
+    );
   });
 
   testWidgets('tapping a locked ask back without tickets opens plans', (

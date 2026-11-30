@@ -73,6 +73,8 @@ class _OptionReasonsScreenState extends State<OptionReasonsScreen> {
   }
 
   Future<void> _load() async {
+    // Also called when a chat closes, by which time this screen may be gone.
+    if (!mounted) return;
     setState(() {
       _loading = true;
       _failed = false;
@@ -275,6 +277,8 @@ class _CustomAnswersScreenState extends State<CustomAnswersScreen> {
   }
 
   Future<void> _load() async {
+    // Also called when a chat closes, by which time this screen may be gone.
+    if (!mounted) return;
     setState(() {
       _loading = true;
       _failed = false;
@@ -947,6 +951,19 @@ class _ReasonFooter extends StatelessWidget {
   final String? contentId;
   final Future<void> Function()? onPurchaseFulfilled;
 
+  /// The user's one free ask back can be spent here: an unlocked-for-free top
+  /// reason (the server leaves `askBackLocked` false only for that) while the
+  /// free ask is unspent and the card is not already unlocked.
+  bool get _freeAsk {
+    final access = cardAccess;
+    if (access == null) return false;
+    final cardUnlocked = access.unlocked && !access.paused;
+    return canAskBack &&
+        !askBackLocked &&
+        access.freeAskAvailable &&
+        !cardUnlocked;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -959,10 +976,13 @@ class _ReasonFooter extends StatelessWidget {
             foreground: palette.accent,
             compact: true,
             locked: askBackLocked,
+            freeAsk: _freeAsk,
             cardAccess: cardAccess,
             contentType: contentType,
             contentId: contentId,
             onPurchaseFulfilled: onPurchaseFulfilled,
+            // Reloads access and reasons once the free ask is spent.
+            onStarted: _freeAsk ? onPurchaseFulfilled : null,
           )
         else
           const Expanded(

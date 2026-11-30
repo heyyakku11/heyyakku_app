@@ -9,7 +9,6 @@ YakkuPlan plan({
   int? unlockTickets,
 }) {
   return YakkuPlan(
-    id: code,
     code: code,
     name: name,
     priceMinor: priceMinor,

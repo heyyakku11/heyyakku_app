@@ -5,7 +5,6 @@ import 'package:yakku/data/models/user/user_profile_response.dart';
 import 'package:yakku/presentation/screens/profile/widgets/profile_plan_card.dart';
 
 YakkuPlan lite() => const YakkuPlan(
-  id: 'lite',
   code: YakkuPlan.liteCode,
   name: 'Yakku Lite',
   priceMinor: 9900,
@@ -15,7 +14,6 @@ YakkuPlan lite() => const YakkuPlan(
 );
 
 YakkuPlan love() => const YakkuPlan(
-  id: 'love',
   code: YakkuPlan.loveCode,
   name: 'Yakku Love',
   priceMinor: 29900,

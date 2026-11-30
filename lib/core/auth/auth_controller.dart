@@ -80,10 +80,10 @@ class AuthController extends ChangeNotifier {
     );
 
     await userPreferences.setIsUserLogged(true);
+    await userPreferences.setCommunityNotifyRequested(data.notifyToCommunity);
 
-    // The verify response carries tokens only. The name and plan come from
-    // `GET /api/v1/users` (loaded by the profile screen), so nothing from a
-    // previous account is kept here.
+    // The name and plan come from `GET /api/v1/users` (loaded by the profile
+    // screen), so nothing from a previous account is kept here.
     _displayName = null;
     _currentPlanCode = null;
     await userPreferences.clearProfileIdentity();
