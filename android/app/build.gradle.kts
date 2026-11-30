@@ -57,7 +57,7 @@ android {
         create("production") {
             dimension = "environment"
             resValue("string", "app_name", "YAKKU")
-            manifestPlaceholders["appLinkHost"] = "heyyakku.com"
+            manifestPlaceholders["appLinkHost"] = "heyyakku-web.vercel.app"
         }
     }
 
