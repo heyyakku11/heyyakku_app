@@ -14,10 +14,7 @@ class SectionTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: AppSectionTag(label),
-    );
+    return Align(alignment: Alignment.centerLeft, child: AppSectionTag(label));
   }
 }
 
@@ -80,6 +77,9 @@ class SubMirrorCheckCard extends StatelessWidget {
 
   static const double borderWidth = 2;
 
+  /// The question shows at most this many lines.
+  static const int _maxHeadlineLines = 3;
+
   final MirrorCheck check;
 
   /// The small uppercase check name above the question. Just-for-fun cards leave it out.
@@ -136,36 +136,60 @@ class SubMirrorCheckCard extends StatelessWidget {
                   const SizedBox(height: 12),
                 ],
                 Expanded(
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: Text(
-                      headline,
-                      maxLines: 2,
-                      softWrap: true,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.brand(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final style = AppTextStyles.brand(
                         fontSize: headingFontSize,
                         color: YakkuPalette.Ink,
-                      ),
-                    ),
+                      );
+                      // Up to 3 lines, fewer when the card is too short for
+                      // them at this font size, so the text never runs into
+                      // the buttons below.
+                      final lineHeight =
+                          MediaQuery.textScalerOf(
+                            context,
+                          ).scale(headingFontSize) *
+                          (style.height ?? 1.2);
+                      final fitLines = constraints.maxHeight.isFinite
+                          ? (constraints.maxHeight / lineHeight).floor()
+                          : _maxHeadlineLines;
+                      return SizedBox(
+                        width: double.infinity,
+                        child: Text(
+                          headline,
+                          maxLines: fitLines.clamp(1, _maxHeadlineLines),
+                          softWrap: true,
+                          overflow: TextOverflow.ellipsis,
+                          style: style,
+                        ),
+                      );
+                    },
                   ),
                 ),
-                Row(
-                  children: [
-                    _CardPill(
-                      label: 'Ask now',
-                      filled: true,
-                      compact: compact,
-                      onTap: () => openAskFriendsCheck(context, draft),
-                    ),
-                    SizedBox(width: compact ? 6 : 10),
-                    _CardPill(
-                      label: compact ? null : 'View',
-                      icon: Icons.visibility_outlined,
-                      compact: compact,
-                      onTap: () => showCheckPreviewDialog(context, draft),
-                    ),
-                  ],
+                // Always one row. FittedBox scales both buttons down together
+                // when "Ask now" + "View" are wider than the card, so they
+                // never wrap or overflow.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _CardPill(
+                        label: 'Ask now',
+                        filled: true,
+                        compact: compact,
+                        onTap: () => openAskFriendsCheck(context, draft),
+                      ),
+                      SizedBox(width: compact ? 6 : 10),
+                      _CardPill(
+                        label: compact ? null : 'View',
+                        icon: Icons.visibility_outlined,
+                        compact: compact,
+                        onTap: () => showCheckPreviewDialog(context, draft),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

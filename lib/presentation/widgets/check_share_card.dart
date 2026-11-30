@@ -97,10 +97,9 @@ class CheckShareCard extends StatelessWidget {
     final heading = _defaultInk;
     final questionFg = questionColor ?? heading;
     final accent = accentColor ?? _defaultAccent;
-    final stickerLabel =
-        (sticker != null && sticker!.trim().isNotEmpty)
-            ? sticker!.trim()
-            : kCheckSticker;
+    final stickerLabel = (sticker != null && sticker!.trim().isNotEmpty)
+        ? sticker!.trim()
+        : kCheckSticker;
     final stickerFg = stickerColor ?? accent;
     final optionBg = optionBackgroundColor ?? YakkuPalette.white;
     final optionFg = optionTextColor ?? _defaultInk;
@@ -133,42 +132,46 @@ class CheckShareCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 4),
-                    child: YakkuWordmark(fontSize: 24),
-                  ),
-                  const Spacer(),
-                  AppFramedSticker(
-                    stickerLabel,
-                    color: stickerFg,
-                    fontSize: 18,
-                    maxWidthFraction: 0.30,
-                  ),
-                ],
+              // Wordmark left, sticker right; if they don't fit side by side
+              // (narrow screen / large font) the sticker drops to a new line.
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.start,
+                  runSpacing: 4,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 4),
+                      child: YakkuWordmark(fontSize: 24),
+                    ),
+                    AppFramedSticker(
+                      stickerLabel,
+                      color: stickerFg,
+                      fontSize: 18,
+                      maxWidthFraction: 0.30,
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 0),
               if (showTitle) ...[
                 Text(
                   title,
-                  style: AppTextStyles.brand(
-                    fontSize: 28,
-                    color: heading,
-                  ),
+                  style: AppTextStyles.brand(fontSize: 28, color: heading),
                 ),
                 const SizedBox(height: 6),
               ],
               Text(
                 headline,
-                style: AppTextStyles.brand(
-                  fontSize: showTitle ? 20 : 22,
-                  color: questionFg,
-                ).copyWith(
-                  fontWeight: showTitle ? FontWeight.w800 : FontWeight.w800,
-                  height: 1.15,
-                ),
+                style:
+                    AppTextStyles.brand(
+                      fontSize: showTitle ? 20 : 22,
+                      color: questionFg,
+                    ).copyWith(
+                      fontWeight: showTitle ? FontWeight.w800 : FontWeight.w800,
+                      height: 1.15,
+                    ),
               ),
               const SizedBox(height: 14),
               for (var i = 0; i < options.length; i++) ...[
@@ -188,7 +191,12 @@ class CheckShareCard extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Container(
-                height: 48,
+                // 48 is the minimum; the pill grows if the label wraps.
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: YakkuPalette.Ink,
@@ -209,12 +217,15 @@ class CheckShareCard extends StatelessWidget {
                       color: YakkuPalette.white,
                     ),
                     SizedBox(width: 8),
-                    Text(
-                      'Answer anonymously',
-                      style: TextStyle(
-                        color: YakkuPalette.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                    Flexible(
+                      child: Text(
+                        'Answer anonymously',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: YakkuPalette.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ],
@@ -259,7 +270,8 @@ class _BlurredOption extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Color.lerp(accentColor, YakkuPalette.white, 0.75) ??
+              color:
+                  Color.lerp(accentColor, YakkuPalette.white, 0.75) ??
                   YakkuPalette.pinkWash,
             ),
             child: Text(
@@ -349,11 +361,7 @@ class _FriendsAddOption extends StatelessWidget {
               ),
             ),
           ),
-          Icon(
-            Icons.add_rounded,
-            size: 16,
-            color: accentColor,
-          ),
+          Icon(Icons.add_rounded, size: 16, color: accentColor),
         ],
       ),
     );
@@ -416,7 +424,8 @@ class CheckStoryCard extends StatelessWidget {
       width: 360,
       height: 640,
       child: ColoredBox(
-        color: Color.lerp(canvas, YakkuPalette.white, 0.35) ??
+        color:
+            Color.lerp(canvas, YakkuPalette.white, 0.35) ??
             YakkuPalette.pinkTintSoft,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

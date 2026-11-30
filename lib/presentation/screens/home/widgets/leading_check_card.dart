@@ -49,26 +49,25 @@ class LeadingCheckCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: AppDropBadge(eyebrow),
-                    ),
-                  ),
-                  if (check.sticker != null)
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: AppFramedSticker(
-                          check.sticker!,
-                          color: check.stickerColor ?? check.accentColor,
-                        ),
+              // Badge on the left, sticker on the right. When the two don't fit
+              // side by side (narrow screen / large font), the sticker drops
+              // to the next line instead of overflowing.
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.start,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    AppDropBadge(eyebrow),
+                    if (check.sticker != null)
+                      AppFramedSticker(
+                        check.sticker!,
+                        color: check.stickerColor ?? check.accentColor,
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 0),
               Text(
@@ -100,9 +99,7 @@ class LeadingCheckCard extends StatelessWidget {
                 if (i < displayOptions.length - 1) const SizedBox(height: 8),
               ],
               const SizedBox(height: 16),
-              _AskNowButton(
-                onTap: () => openAskFriendsCheck(context, draft),
-              ),
+              _AskNowButton(onTap: () => openAskFriendsCheck(context, draft)),
               const SizedBox(height: 12),
               const _PrivacyNote(label: _privacyNote),
             ],
@@ -256,8 +253,9 @@ class _LetteredOption extends StatelessWidget {
               style: AppTextStyles.bodyStrong.copyWith(
                 fontSize: 15,
                 color: outlined ? YakkuPalette.Ink : optionText,
-                fontWeight:
-                    outlined ? AppFontWeights.extrabold : AppFontWeights.bold,
+                fontWeight: outlined
+                    ? AppFontWeights.extrabold
+                    : AppFontWeights.bold,
               ),
             ),
           ),

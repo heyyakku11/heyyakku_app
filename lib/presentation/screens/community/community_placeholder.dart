@@ -558,7 +558,9 @@ class _NotifiedButton extends StatelessWidget {
       label: 'You will be notified when Community opens',
       child: Container(
         width: double.infinity,
-        height: AppButtonMetrics.height,
+        // Minimum height only, so the pill grows if the text wraps.
+        constraints: const BoxConstraints(minHeight: AppButtonMetrics.height),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: YakkuPalette.Ink,
@@ -570,12 +572,15 @@ class _NotifiedButton extends StatelessWidget {
           children: [
             Icon(Icons.check_rounded, size: 18, color: YakkuPalette.Gold),
             SizedBox(width: 8),
-            Text(
-              'You’ll be notified',
-              style: TextStyle(
-                color: YakkuPalette.Gold,
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
+            Flexible(
+              child: Text(
+                'You’ll be notified',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: YakkuPalette.Gold,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],

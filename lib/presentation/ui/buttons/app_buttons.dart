@@ -160,8 +160,10 @@ class AppFilledButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = tone.background;
     final fg = tone.foreground;
-    final labelStyle =
-        AppTextStyles.button.copyWith(color: fg, fontSize: fontSize);
+    final labelStyle = AppTextStyles.button.copyWith(
+      color: fg,
+      fontSize: fontSize,
+    );
 
     final Widget child;
     if (isLoading) {
@@ -171,7 +173,7 @@ class AppFilledButton extends StatelessWidget {
         child: CircularProgressIndicator(strokeWidth: 2.5, color: fg),
       );
     } else if (icon == null) {
-      child = Text(label, style: labelStyle);
+      child = Text(label, style: labelStyle, textAlign: TextAlign.center);
     } else {
       child = Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -179,13 +181,18 @@ class AppFilledButton extends StatelessWidget {
         children: [
           Icon(icon, size: 20, color: fg),
           const SizedBox(width: 8),
-          Text(label, style: labelStyle),
+          // Flexible: the label wraps to the next line when there isn't
+          // enough width (narrow screen / large font) instead of overflowing.
+          Flexible(
+            child: Text(label, style: labelStyle, textAlign: TextAlign.center),
+          ),
         ],
       );
     }
 
+    // The height is a minimum, not fixed, so the button grows with a wrapped
+    // label.
     return SizedBox(
-      height: AppButtonMetrics.height,
       width: expanded ? double.infinity : null,
       child: FilledButton(
         onPressed: isLoading ? null : onPressed,
@@ -195,7 +202,8 @@ class AppFilledButton extends StatelessWidget {
           disabledBackgroundColor: bg.withValues(alpha: 0.5),
           disabledForegroundColor: fg,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          minimumSize: const Size(0, AppButtonMetrics.height),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppButtonMetrics.radius),
           ),

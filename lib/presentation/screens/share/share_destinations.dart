@@ -109,6 +109,17 @@ class ShareOption extends StatelessWidget {
   final bool busy;
   final VoidCallback? onTap;
 
+  static const double _baseWidth = 66;
+  static const double _labelFontSize = 11;
+
+  /// Item width: 66, growing with the system font size so labels such as
+  /// "Facebook" keep fitting (capped so one item never gets huge).
+  static double widthFor(BuildContext context) {
+    final scale =
+        MediaQuery.textScalerOf(context).scale(_labelFontSize) / _labelFontSize;
+    return (_baseWidth * scale).clamp(_baseWidth, 110.0);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -118,7 +129,7 @@ class ShareOption extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: SizedBox(
-          width: 66,
+          width: widthFor(context),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -179,19 +190,49 @@ class ShareDestinationRow extends StatelessWidget {
   final SharePlatformAdapter? busy;
   final void Function(SharePlatformAdapter adapter)? onTap;
 
+  /// Smallest gap kept between two destinations.
+  static const double _minGap = 8;
+
   @override
   Widget build(BuildContext context) {
     final onTap = this.onTap;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        for (final destination in destinations)
-          ShareOption(
-            destination: destination,
-            busy: busy == destination.adapter,
-            onTap: onTap == null ? null : () => onTap(destination.adapter),
+    final options = [
+      for (final destination in destinations)
+        ShareOption(
+          destination: destination,
+          busy: busy == destination.adapter,
+          onTap: onTap == null ? null : () => onTap(destination.adapter),
+        ),
+    ];
+    final itemWidth = ShareOption.widthFor(context);
+    final neededWidth =
+        itemWidth * options.length + _minGap * (options.length - 1);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Enough room: spread the destinations across the full width.
+        if (constraints.maxWidth >= neededWidth) {
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: options,
+          );
+        }
+        // Narrow screen or large font: keep every destination at full size
+        // and let the row scroll sideways. The last item is cut off at the
+        // edge, which hints that there is more to scroll to.
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            children: [
+              for (var i = 0; i < options.length; i++) ...[
+                if (i > 0) const SizedBox(width: _minGap),
+                options[i],
+              ],
+            ],
           ),
-      ],
+        );
+      },
     );
   }
 }

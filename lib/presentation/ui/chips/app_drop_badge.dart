@@ -25,9 +25,13 @@ class AppDropBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return UnconstrainedBox(
-      constrainedAxis: Axis.vertical,
+    // Hugs its content but never grows past the width it is given (unlike an
+    // UnconstrainedBox, which let a long label overflow). A parent Wrap moves
+    // the badge to its own line when it doesn't fit next to a sibling.
+    return Align(
       alignment: Alignment.centerLeft,
+      widthFactor: 1,
+      heightFactor: 1,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
@@ -46,15 +50,17 @@ class AppDropBadge extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 7),
-            Text(
-              label.toUpperCase(),
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.eyebrow.copyWith(
-                color: textColor,
-                fontSize: 11,
-                letterSpacing: 0.6,
+            Flexible(
+              child: Text(
+                label.toUpperCase(),
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.eyebrow.copyWith(
+                  color: textColor,
+                  fontSize: 11,
+                  letterSpacing: 0.6,
+                ),
               ),
             ),
           ],

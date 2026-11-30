@@ -34,6 +34,8 @@ class _OtpScreenState extends State<OtpScreen> {
   /// How long the user waits before requesting another code: 1 minute.
   static const _resendSeconds = 60;
   static const _boxSize = Size(48, 56);
+  static const _boxGap = 10.0;
+  static const _pagePadding = EdgeInsets.fromLTRB(16, 8, 22, 16);
 
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
@@ -188,43 +190,57 @@ class _OtpScreenState extends State<OtpScreen> {
     return Scaffold(
       backgroundColor: YakkuPalette.cream,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 22, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              IconButton(
-                onPressed: _verifying ? null : _back,
-                tooltip: 'Back',
-                icon: const FaIcon(
-                  FontAwesomeIcons.chevronLeft,
-                  size: 16,
-                  color: YakkuPalette.Ink,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: _pagePadding,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: (constraints.maxHeight - _pagePadding.vertical)
+                      .clamp(0.0, double.infinity),
+                ),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      IconButton(
+                        onPressed: _verifying ? null : _back,
+                        tooltip: 'Back',
+                        icon: const FaIcon(
+                          FontAwesomeIcons.chevronLeft,
+                          size: 16,
+                          color: YakkuPalette.Ink,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 6),
+                            const AppText.h1('Enter the code'),
+                            const SizedBox(height: 12),
+                            _buildSentTo(),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 30),
+                      Center(child: _buildBoxes(constraints.maxWidth)),
+                      const SizedBox(height: 14),
+                      Center(child: _buildStatus()),
+                      const Spacer(),
+                      const SizedBox(height: 24),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: _buildContinue(canContinue),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 6),
-                    const AppText.h1('Enter the code'),
-                    const SizedBox(height: 12),
-                    _buildSentTo(),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 30),
-              Center(child: _buildBoxes()),
-              const SizedBox(height: 14),
-              Center(child: _buildStatus()),
-              const Spacer(),
-              Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: _buildContinue(canContinue),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -252,28 +268,84 @@ class _OtpScreenState extends State<OtpScreen> {
     );
   }
 
-  Widget _buildBoxes() {
+  /// [pageWidth] is the width inside the SafeArea, measured in [build]. It is
+  /// passed in rather than read with a LayoutBuilder here because this sits
+  /// inside an IntrinsicHeight, which can't measure a LayoutBuilder.
+  Widget _buildBoxes(double pageWidth) {
     final text = _controller.text;
     final hasError = _error != null;
+    final availableWidth = pageWidth - _pagePadding.horizontal;
+    return Builder(
+      builder: (context) {
+        const gap = _boxGap;
+        final fullWidth = _boxSize.width * _length + gap * (_length - 1);
+        // Not enough room for all six boxes on one line: use two lines, with
+        // 4 boxes on the first and the remaining 2 on the second.
+        final twoLines = availableWidth < fullWidth;
+
+        Widget box(int i, Size size) => _OtpBox(
+          size: size,
+          digit: i < text.length ? text[i] : null,
+          active: _focusNode.hasFocus && i == text.length,
+          hasError: hasError,
+        );
+
+        final double width;
+        final double height;
+        final Widget boxes;
+        if (!twoLines) {
+          width = fullWidth;
+          height = _boxSize.height;
+          boxes = Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [for (var i = 0; i < _length; i++) box(i, _boxSize)],
+          );
+        } else {
+          const firstLine = 4;
+          // Shrink the boxes only if even four don't fit.
+          final boxWidth =
+              ((availableWidth - gap * (firstLine - 1)) / firstLine).clamp(
+                24.0,
+                _boxSize.width,
+              );
+          final size = Size(boxWidth, _boxSize.height);
+          width = boxWidth * firstLine + gap * (firstLine - 1);
+          height = _boxSize.height * 2 + gap;
+          boxes = Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [for (var i = 0; i < firstLine; i++) box(i, size)],
+              ),
+              const SizedBox(height: gap),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = firstLine; i < _length; i++) ...[
+                    if (i > firstLine) const SizedBox(width: gap),
+                    box(i, size),
+                  ],
+                ],
+              ),
+            ],
+          );
+        }
+        return _buildBoxesStack(width: width, height: height, boxes: boxes);
+      },
+    );
+  }
+
+  Widget _buildBoxesStack({
+    required double width,
+    required double height,
+    required Widget boxes,
+  }) {
     return SizedBox(
-      width: _boxSize.width * _length + 10 * (_length - 1),
-      height: _boxSize.height,
+      width: width,
+      height: height,
       child: Stack(
         children: [
-          IgnorePointer(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                for (var i = 0; i < _length; i++)
-                  _OtpBox(
-                    size: _boxSize,
-                    digit: i < text.length ? text[i] : null,
-                    active: _focusNode.hasFocus && i == text.length,
-                    hasError: hasError,
-                  ),
-              ],
-            ),
-          ),
+          IgnorePointer(child: boxes),
           // The real input: invisible, but it receives taps, the keyboard and
           // paste (including SMS autofill) for the whole row.
           Positioned.fill(
@@ -398,10 +470,7 @@ class _OtpBox extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: border, width: 1.3),
       ),
-      child: AppText(
-        digit ?? '',
-        style: AppTextStyles.brand(fontSize: 22),
-      ),
+      child: AppText(digit ?? '', style: AppTextStyles.brand(fontSize: 22)),
     );
   }
 }

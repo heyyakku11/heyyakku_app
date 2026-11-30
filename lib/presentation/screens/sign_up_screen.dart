@@ -60,31 +60,50 @@ class _SignUpScreenState extends State<SignUpScreen> {
       child: Scaffold(
         backgroundColor: YakkuPalette.cream,
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const _Wordmark(),
-                const SizedBox(height: 28),
-                const AppText.h1('Sign up'),
-                const SizedBox(height: 22),
-                _buildBanner(),
-                const SizedBox(height: 28),
-                AppText(
-                  'Phone number',
-                  style: AppTextStyles.label.copyWith(fontSize: 14),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    // Subtract the vertical padding so the content fills the
+                    // screen exactly, without forcing a tiny scroll.
+                    minHeight: (constraints.maxHeight - 18 - 16).clamp(
+                      0.0,
+                      double.infinity,
+                    ),
+                  ),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _Wordmark(),
+                        const SizedBox(height: 28),
+                        const AppText.h1('Sign up'),
+                        const SizedBox(height: 22),
+                        _buildBanner(),
+                        const SizedBox(height: 28),
+                        AppText(
+                          'Phone number',
+                          style: AppTextStyles.label.copyWith(fontSize: 14),
+                        ),
+                        const SizedBox(height: 10),
+                        _buildPhoneRow(),
+                        const SizedBox(height: 18),
+                        _buildAgeCheck(),
+                        const Spacer(),
+                        const SizedBox(height: 24),
+                        _buildSendButton(),
+                        const SizedBox(height: 14),
+                        _buildTerms(),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 10),
-                _buildPhoneRow(),
-                const SizedBox(height: 18),
-                _buildAgeCheck(),
-                const Spacer(),
-                _buildSendButton(),
-                const SizedBox(height: 14),
-                _buildTerms(),
-              ],
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -100,10 +119,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
         borderRadius: BorderRadius.circular(16),
       ),
       child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           _ShieldOutline(size: 20, color: YakkuPalette.Success),
           SizedBox(width: 12),
-          AppText.bodyStrong('Private and anonymous. Always.'),
+          // Expanded gives the text a bounded width, so it wraps onto the
+          // next line on narrow screens or with a larger system font size.
+          Expanded(child: AppText.bodyStrong('Private and anonymous. Always.')),
         ],
       ),
     );
@@ -199,7 +221,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
               AppText(
                 "I'm 18 or older",
                 style: AppTextStyles.body.copyWith(
-                  fontWeight: AppFontWeights.extrabold,                ),
+                  fontWeight: AppFontWeights.extrabold,
+                ),
               ),
             ],
           ),

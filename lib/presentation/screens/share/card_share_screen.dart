@@ -201,12 +201,15 @@ class _StoryButton extends StatelessWidget {
         borderRadius: BorderRadius.all(Radius.circular(999)),
         boxShadow: [BoxShadow(color: YakkuPalette.Ink, offset: Offset(0, 4))],
       ),
+      // No fixed height: 54 is only the minimum, so the button grows when the
+      // label wraps to a second line (narrow screen / large font).
       child: SizedBox(
         width: double.infinity,
-        height: 54,
         child: FilledButton(
           onPressed: onPressed,
           style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(54),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             backgroundColor: YakkuPalette.Raspberry,
             disabledBackgroundColor: YakkuPalette.Raspberry.withValues(
               alpha: 0.6,
@@ -231,15 +234,20 @@ class _StoryButton extends StatelessWidget {
                   ),
                 )
               : const Row(
+                  mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     FaIcon(FontAwesomeIcons.instagram, size: 24),
                     SizedBox(width: 10),
-                    Text(
-                      'Share to Instagram Story',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                    // Flexible so the label wraps instead of overflowing.
+                    Flexible(
+                      child: Text(
+                        'Share to Instagram Story',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ],
