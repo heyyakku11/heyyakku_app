@@ -312,6 +312,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       store: widget.myCardsStore,
     );
     _home = HomeRepository(checkApi: _checkApi, store: widget.feedStore);
+    _checkApi.onMyCheckDeleted = _home.releaseConsumed;
 
     _payments = PaymentRemoteDataSourceImpl(authenticatedDio);
     _pendingPayments = PendingPaymentStore(secureStorage: secureStorage);

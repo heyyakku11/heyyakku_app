@@ -25,11 +25,15 @@ class SnapchatShareAdapter extends SharePlatformAdapter {
   const SnapchatShareAdapter({
     ExternalUrlLauncher launcher = _launchExternally,
     ClipboardWriter clipboard = _writeClipboard,
+    this.copyLink = true,
   }) : _launcher = launcher,
        _clipboard = clipboard;
 
   final ExternalUrlLauncher _launcher;
   final ClipboardWriter _clipboard;
+
+  /// When false, the public URL is not written to the clipboard.
+  final bool copyLink;
 
   static const _failure = ShareFailure(
     ShareFailureReason.launchFailed,
@@ -54,16 +58,20 @@ class SnapchatShareAdapter extends SharePlatformAdapter {
 
   @override
   Future<ShareResult> share(SharePayload payload) async {
-    try {
-      await _clipboard(payload.url.toString());
-    } catch (e) {
-      debugPrint('Snapchat share: clipboard failed: $e');
+    if (copyLink) {
+      try {
+        await _clipboard(payload.url.toString());
+      } catch (e) {
+        debugPrint('Snapchat share: clipboard failed: $e');
+      }
     }
     try {
       final opened = await _launcher(buildUri(payload));
       return opened
-          ? const ShareSuccess(
-              feedbackMessage: 'Link copied. Paste it in Snapchat if needed.',
+          ? ShareSuccess(
+              feedbackMessage: copyLink
+                  ? 'Link copied. Paste it in Snapchat if needed.'
+                  : null,
             )
           : _failure;
     } catch (e) {

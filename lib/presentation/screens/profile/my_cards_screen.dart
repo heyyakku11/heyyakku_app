@@ -273,13 +273,13 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
         );
       case CardAction.reshare:
         final reshared = await _run(
-          'Could not reshare the card',
+          'You cannot reshare card',
           (scope) => item.poll.isCheck
               ? scope.checkApi.reshareMyCheck(item.id)
               : scope.userRemote.resharePoll(item.id),
         );
         if (reshared && mounted) {
-          AppToast.show('Card reshared for 24 hours');
+          AppToast.show('Card re-activated for 24 hours');
         }
       case CardAction.delete:
         if (!await showDeleteCardDialog(context, item.question) || !mounted) {

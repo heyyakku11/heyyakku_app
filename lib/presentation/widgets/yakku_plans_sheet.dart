@@ -801,18 +801,7 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
           fontWeight: FontWeight.w500,
         ),
       ),
-      if (breakEven != null) ...[
-        const SizedBox(height: 3),
-        Text(
-          'Love works out cheaper than Lite from your ${_ordinal(breakEven)} card',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: YakkuPalette.textSecondary.withValues(alpha: 0.7),
-            fontSize: 11.5,
-            height: 1.3,
-          ),
-        ),
-      ],
+      
     ];
   }
 
@@ -976,8 +965,8 @@ class _PlanCard extends StatelessWidget {
         ? (selected ? YakkuPalette.Raspberry : YakkuPalette.roseBorder)
         : (plan.isLove && selected ? YakkuPalette.Gold : Colors.transparent);
     final borderWidth = white
-        ? (selected ? 2.0 : 1.2)
-        : (plan.isLove && selected ? 2.0 : 0.0);
+        ? (selected ? 1.2 : 1.2)
+        : (plan.isLove && selected ? 2.0 : 2.0);
 
     final pill = plan.isLove
         ? 'Best value'
@@ -986,9 +975,8 @@ class _PlanCard extends StatelessWidget {
               : null);
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 0),
       curve: Curves.easeOut,
-      margin: EdgeInsets.symmetric(vertical: selected ? 0 : 8),
       decoration: BoxDecoration(
         color: white ? YakkuPalette.white : null,
         gradient: gradient == null
@@ -1074,6 +1062,8 @@ class _PlanCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     if (pill != null)
                       Flexible(
@@ -1106,7 +1096,7 @@ class _PlanCard extends StatelessWidget {
                           fontSize: 12,
                         ),
                       ),
-                    const Spacer(),
+                    
                     _Radio(
                       selected: selected,
                       ring: white ? YakkuPalette.roseBorder : accent,

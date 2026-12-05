@@ -156,7 +156,7 @@ class _ActiveCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 poll.question,
-                maxLines: 3,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.brand(fontSize: 24).copyWith(fontWeight: FontWeight.w700),
               ),

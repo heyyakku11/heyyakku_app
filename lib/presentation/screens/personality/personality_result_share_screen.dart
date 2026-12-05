@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:yakku/core/constants/app_limits.dart';
 import 'package:yakku/core/share/share_payload.dart';
-import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/screens/share/card_share_screen.dart';
 import 'package:yakku/presentation/screens/share_result_screen.dart';
 
@@ -30,13 +29,14 @@ class PersonalityResultShareScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget poster() => ResultPoster(
+    Widget poster({double width = 310}) => ResultPoster(
       tag: 'Who you are',
       question: 'Describe me in 3 words',
       myLabel: mine.isEmpty ? '-' : mine.join('\n'),
       crowdLabel: circle.isEmpty ? '-' : circle.join('\n'),
       verdict: verdict,
       labelFontSize: 16,
+      width: width,
     );
 
     return CardShareScreen(
@@ -44,15 +44,7 @@ class PersonalityResultShareScreen extends StatelessWidget {
       minVotes: AppLimits.minVotesToReveal,
       buildPayload: () => SharePayload.personality(shareCode: shareCode),
       preview: poster(),
-      // The same poster on a 360x640 canvas for Instagram Stories.
-      story: SizedBox(
-        width: 360,
-        height: 640,
-        child: ColoredBox(
-          color: YakkuPalette.cream,
-          child: Center(child: Transform.scale(scale: 1.1, child: poster())),
-        ),
-      ),
+      story: ResultStoryCanvas(child: poster(width: double.infinity)),
     );
   }
 }

@@ -1,52 +1,75 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:yakku/core/network/internet_status.dart';
+import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/cubit/internet/internet_cubit.dart';
-import 'package:yakku/presentation/widgets/app_toast.dart';
 
-/// Listens for connectivity changes and shows toast popups.
-///
-/// Offline → "No internet connection" toast.
-/// Back online (after being offline) → "Internet connection restored".
-/// Does not block or reshape the app layout.
-class InternetStatusListener extends StatefulWidget {
+/// Pins a "No internet connection" bar to the top of every screen while the
+/// device is offline, and removes it once the connection is back.
+class InternetStatusListener extends StatelessWidget {
   const InternetStatusListener({super.key, required this.child});
 
   final Widget? child;
 
   @override
-  State<InternetStatusListener> createState() => _InternetStatusListenerState();
+  Widget build(BuildContext context) {
+    return BlocBuilder<InternetCubit, InternetStatus>(
+      builder: (context, status) {
+        final offline = status == InternetStatus.offline;
+        final screen = child ?? const SizedBox.shrink();
+        if (!offline) return screen;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _NoInternetBanner(),
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: screen,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
-class _InternetStatusListenerState extends State<InternetStatusListener> {
-  /// Avoids "restored" on cold start when the cubit boots as offline then
-  /// settles online after [InternetCubit.initialize].
-  bool _sawOfflineWhileMounted = false;
+/// Full-width header strip. Stays in place for as long as the device is offline.
+class _NoInternetBanner extends StatelessWidget {
+  const _NoInternetBanner();
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<InternetCubit, InternetStatus>(
-      listenWhen: (previous, current) => previous != current,
-      listener: (context, status) {
-        if (status == InternetStatus.offline) {
-          _sawOfflineWhileMounted = true;
-          AppToast.show(
-            'No internet connection',
-            detail: 'Please check your network connection.',
-          );
-          return;
-        }
-
-        if (!_sawOfflineWhileMounted || status != InternetStatus.online) {
-          return;
-        }
-
-        AppToast.show(
-          'Internet connection restored',
-          duration: const Duration(seconds: 2),
-        );
-      },
-      child: widget.child ?? const SizedBox.shrink(),
+    final top = MediaQuery.paddingOf(context).top;
+    return ColoredBox(
+      color: YakkuPalette.Error,
+      child: Padding(
+        padding: EdgeInsets.only(top: top),
+        child: const SizedBox(
+          height: 50,
+          width: double.infinity,
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'No internet connection',
+                maxLines: 1,
+                softWrap: false,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: YakkuPalette.white,
+                  fontSize: 13,
+                  height: 1,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

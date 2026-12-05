@@ -27,6 +27,10 @@ class CardShareScreen extends StatefulWidget {
     this.minVotes = AppLimits.minVotesToReveal,
     this.title,
     this.celebrate = false,
+    this.attachLink = true,
+    this.showStoryTip = true,
+    this.confirmAfterStory = true,
+    this.destinations = standardShareDestinations,
   });
 
   /// Plays a one-shot confetti burst when the screen opens. Only set for a
@@ -51,6 +55,21 @@ class CardShareScreen extends StatefulWidget {
   /// Instagram Stories.
   final Widget story;
 
+  /// Copies the public URL before opening Instagram. Off when the share is
+  /// the card image only, so nothing lands on the clipboard.
+  final bool attachLink;
+
+  /// Shows the "add a link sticker" sheet before Instagram Story. Off for a
+  /// result card, which has no link to paste.
+  final bool showStoryTip;
+
+  /// Opens the "votes are on the way" screen after Instagram Story. Off for a
+  /// finished result.
+  final bool confirmAfterStory;
+
+  /// Icons under the story button. A result share drops Copy link.
+  final List<ShareDestination> destinations;
+
   @override
   State<CardShareScreen> createState() => _CardShareScreenState();
 }
@@ -59,6 +78,7 @@ class _CardShareScreenState extends State<CardShareScreen> {
   final _storyImages = StoryImageService();
   late final SharePlatformAdapter _instagramStory = InstagramShareAdapter(
     InstagramDestination.story,
+    copyLink: widget.attachLink,
     // The Story image is this card, not the generic poll card.
     renderStoryImage: (_, _) => _storyImages.renderWidget(widget.story),
   );
@@ -70,19 +90,25 @@ class _CardShareScreenState extends State<CardShareScreen> {
   Future<void> _onStoryTap() async {
     if (_busy != null) return;
 
-    try {
-      final url = widget.buildPayload().url.toString();
-      await Clipboard.setData(ClipboardData(text: url));
-    } catch (_) {
-      // The share below copies it again and reports any real problem.
+    if (widget.attachLink) {
+      try {
+        final url = widget.buildPayload().url.toString();
+        await Clipboard.setData(ClipboardData(text: url));
+      } catch (_) {
+        // The share below copies it again and reports any real problem.
+      }
     }
     if (!mounted) return;
-    // Tip sheet returns true to proceed; skipped entirely after "Don't show again".
-    final open = await showInstagramStoryTipSheet(context);
-    if (!open || !mounted) return;
+    if (widget.showStoryTip) {
+      // Tip sheet returns true to proceed; skipped entirely after "Don't show again".
+      final open = await showInstagramStoryTipSheet(context);
+      if (!open || !mounted) return;
+    }
 
     final result = await _share(_instagramStory);
-    if (result is! ShareSuccess || !mounted) return;
+    if (result is! ShareSuccess || !mounted || !widget.confirmAfterStory) {
+      return;
+    }
     // Instagram has been opened with the card: confirm it on a "sent" screen.
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -174,6 +200,7 @@ class _CardShareScreenState extends State<CardShareScreen> {
                   const SizedBox(height: AppSpacing.xxl),
                   ShareDestinationRow(
                     busy: _busy,
+                    destinations: widget.destinations,
                     onTap: _busy == null ? _share : null,
                   ),
                 ],

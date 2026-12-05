@@ -15,7 +15,7 @@ import 'package:yakku/data/repositories/feed_store.dart';
 /// the background: making a card sets `consumedByUser` (the card leaves the
 /// feed at once; making itself still needs the server), and saving or unsaving
 /// a fun card is flagged `isSync == false` until the server has it.
-class HomeRepository {
+class HomeRepository extends ChangeNotifier {
   HomeRepository({required this._checkApi, required this._store});
 
   final CheckApiRepository _checkApi;
@@ -105,14 +105,37 @@ class HomeRepository {
     }
   }
 
+  /// The user made a card. [checkId] leaves the Home feed at once. A question
+  /// they wrote themselves has no feed card, so the feed is just reloaded.
+  Future<void> noteMade(String? checkId) async {
+    final id = checkId?.trim() ?? '';
+    if (id.isEmpty) {
+      notifyListeners();
+      return;
+    }
+    await markConsumed(id);
+  }
+
   /// The user made this card: it leaves the feed now. The server already knows
   /// (the make request just succeeded); the next refresh confirms it.
   Future<void> markConsumed(String checkId) async {
+    if (_store.isReady) {
+      try {
+        await _store.markConsumed(checkId);
+      } catch (error) {
+        _log('mark consumed failed: $error');
+      }
+    }
+    notifyListeners();
+  }
+
+  /// The made card was deleted, so a later refresh may show it again.
+  Future<void> releaseConsumed(String checkId) async {
     if (!_store.isReady) return;
     try {
-      await _store.markConsumed(checkId);
+      await _store.clearConsumed(checkId);
     } catch (error) {
-      _log('mark consumed failed: $error');
+      _log('clear consumed failed: $error');
     }
   }
 

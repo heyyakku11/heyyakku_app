@@ -79,7 +79,8 @@ class FeedStore {
 
   /// Stores the cards the server returned for [bucket]. Cards the server no
   /// longer lists are removed. The saved state of a card the user changed and
-  /// the server has not seen yet is kept; `consumedByUser` follows the server.
+  /// the server has not seen yet is kept. A card the user already made stays
+  /// consumed until that made card is deleted.
   Future<void> replaceBucket(String bucket, List<CheckResponse> checks) async {
     final isar = _requireOpen();
     await isar.writeTxn(() async {
@@ -107,6 +108,11 @@ class FeedStore {
           row
             ..isSaved = pendingSaved
             ..isSync = false;
+        }
+        // A card the user just made stays out of the feed even when this
+        // refresh still says it is unused. Deleting the made card clears it.
+        if (local != null && local.consumedByUser) {
+          row.consumedByUser = true;
         }
         toPut.add(row);
       }
@@ -167,6 +173,21 @@ class FeedStore {
         for (final row in orphans)
           if (!keepBuckets.contains(row.bucket)) row.id,
       ]);
+    });
+  }
+
+  /// The made card was deleted, so it can show in the feed again.
+  Future<void> clearConsumed(String checkId) async {
+    final isar = _requireOpen();
+    await isar.writeTxn(() async {
+      final rows = await isar.cachedFeedCards
+          .filter()
+          .checkIdEqualTo(checkId)
+          .findAll();
+      for (final row in rows) {
+        row.consumedByUser = false;
+      }
+      await isar.cachedFeedCards.putAll(rows);
     });
   }
 

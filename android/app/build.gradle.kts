@@ -18,7 +18,9 @@ dependencies {
 
 android {
     namespace = "com.yakku.app"
-    compileSdk = flutter.compileSdkVersion
+    // Android 16 is API 36. Stay on 36, or higher if the Flutter SDK
+    // already compiles against a newer platform.
+    compileSdk = maxOf(flutter.compileSdkVersion, 36)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -32,7 +34,9 @@ android {
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 33
-        targetSdk = flutter.targetSdkVersion
+        // Same floor as compileSdk: the app opts into Android 16 behavior
+        // and still installs on newer releases.
+        targetSdk = maxOf(flutter.targetSdkVersion, 36)
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

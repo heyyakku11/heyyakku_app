@@ -22,7 +22,6 @@ class AppToastBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final child = Container(
-      width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: YakkuPalette.accentGreen,

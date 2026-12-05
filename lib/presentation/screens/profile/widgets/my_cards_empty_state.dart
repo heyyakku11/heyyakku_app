@@ -41,7 +41,7 @@ class MyCardsEmptyState extends StatelessWidget {
       message:
           'Start a question and leave before sharing it, and it is saved here so you can finish it later.',
       icon: Icons.edit_outlined,
-      action: null,
+      action: 'Ask a question',
     ),
   };
 

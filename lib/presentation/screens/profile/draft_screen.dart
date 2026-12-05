@@ -3,6 +3,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/poll/draft_poll.dart';
 import 'package:yakku/presentation/app_scope.dart';
+import 'package:yakku/presentation/screens/create/create_screen.dart';
 import 'package:yakku/presentation/screens/profile/draft_detail_screen.dart';
 import 'package:yakku/presentation/screens/profile/widgets/my_cards_empty_state.dart';
 import 'package:yakku/presentation/screens/profile/draft_progress.dart';
@@ -66,10 +67,14 @@ class DraftScreen extends StatelessWidget {
                   child: !store.isReady
                       ? const Center(child: CircularProgressIndicator())
                       : drafts.isEmpty
-                      ? const Center(
-                          child: MyCardsEmptyState(
-                            kind: MyCardsEmptyKind.drafts,
-                          ),
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: [
+                            MyCardsEmptyState(
+                              kind: MyCardsEmptyKind.drafts,
+                              onAction: () => showCreatePollSheet(context),
+                            ),
+                          ],
                         )
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),

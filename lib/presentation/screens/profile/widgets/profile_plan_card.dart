@@ -419,7 +419,7 @@ class _FreeUpsellPlanCard extends StatelessWidget {
             ],
           ),
           // The plan cards add 16px above themselves for their top badges.
-          const SizedBox(height: 2),
+          const SizedBox(height: 8),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,

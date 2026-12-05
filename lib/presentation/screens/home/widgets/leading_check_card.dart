@@ -54,13 +54,12 @@ class LeadingCheckCard extends StatelessWidget {
               // to the next line instead of overflowing.
               SizedBox(
                 width: double.infinity,
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.start,
-                  spacing: 8,
-                  runSpacing: 8,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AppDropBadge(eyebrow),
+                
                     if (check.sticker != null)
                       AppFramedSticker(
                         check.sticker!,

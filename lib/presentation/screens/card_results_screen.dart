@@ -348,14 +348,14 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
       AppToast.show(
         _data()?.expiresAt == null
             ? 'Card is open again'
-            : 'Card reshared for 24 hours',
+            : 'Card re-activated for 24 hours',
       );
     } catch (error) {
       if (!mounted) return;
       AppToast.show(
         DioErrorMapper.map(
           error,
-          fallback: 'Could not reshare the card',
+          fallback: 'You cannot reshare card',
         ).message,
       );
     } finally {
@@ -639,9 +639,13 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
     return pollShareRoute((widget.poll ?? _loadedPoll)!);
   }
 
-  /// The card share screen. A closed card is not shareable; reshare has to clear `closedAt` first.
+  /// The card share screen. A closed card is not shareable until Re-Active
+  /// clears `closedAt`.
   Future<void> _openCardShare(Route<void> route) {
-    if (_data()?.isLive != true) return Future.value();
+    if (_data()?.isLive != true) {
+      AppToast.show('You cannot reshare card');
+      return Future.value();
+    }
     return Navigator.of(context).push(route);
   }
 

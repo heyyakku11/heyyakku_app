@@ -7,6 +7,7 @@ import 'package:yakku/presentation/ui/borders/app_border_styles.dart';
 import 'package:yakku/presentation/ui/buttons/app_buttons.dart';
 import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 import 'package:yakku/presentation/ui/text/yakku_wordmark.dart';
+import 'package:yakku/presentation/widgets/add_link_story_hint.dart';
 
 /// The shareable personality card: what a friend sees before answering. The
 /// traits are blurred so nothing about the owner's guess leaks.
@@ -117,7 +118,8 @@ class PersonalityShareCard extends StatelessWidget {
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                for (final name in names) _BlurChip(label: name),
+                                for (final name in names)
+                                  _BlurChip(label: name),
                               ],
                             ),
                           ),
@@ -129,7 +131,7 @@ class PersonalityShareCard extends StatelessWidget {
                         child: AppFilledButton.dark(
                           label: 'Answer anonymously',
                           icon: Icons.link,
-                          onPressed: () {}
+                          onPressed: () {},
                         ),
                       ),
                     ],
@@ -194,89 +196,9 @@ class PersonalityStoryCard extends StatelessWidget {
               child: PersonalityShareCard(traits: traits),
             ),
             const SizedBox(height: 28),
-            const _AddLinkSticker(),
+            const AddLinkStoryHint(),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// "ADD LINK" pill with three arrows underneath pointing up at it, so the
-/// sharer knows where to drop the Instagram link sticker.
-class _AddLinkSticker extends StatelessWidget {
-  const _AddLinkSticker();
-
-  static const Color _linkBlue = Color(0xFF2F80C8);
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-          decoration: BoxDecoration(
-            color: YakkuPalette.white,
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: const [
-              BoxShadow(
-                color: YakkuPalette.shadowInk10,
-                blurRadius: 12,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.link_rounded, size: 26, color: _linkBlue),
-              SizedBox(width: 6),
-              Text(
-                'add link',
-                style: TextStyle(
-                  color: _linkBlue,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
-                  height: 1.1,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        const Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            _PointerArrow(size: 22, angle: -0.25),
-            SizedBox(width: 18),
-            _PointerArrow(size: 28, angle: 0),
-            SizedBox(width: 18),
-            _PointerArrow(size: 22, angle: 0.25),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-
-class _PointerArrow extends StatelessWidget {
-  const _PointerArrow({required this.size, required this.angle});
-
-  final double size;
-  final double angle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: angle,
-      child: Icon(
-        Icons.arrow_upward_rounded,
-        size: size,
-        color: YakkuPalette.white,
       ),
     );
   }

@@ -32,7 +32,7 @@ abstract final class ApiConstants {
         return 'https://heyyakku-web-git-staging-heyyakku33-9072.vercel.app';
 
       case 'production':
-        return 'https://heyyakku-web.vercel.app';
+        return 'https://www.heyyakku.com';
 
       default:
         throw UnsupportedError(

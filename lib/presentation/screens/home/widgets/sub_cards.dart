@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/home/ask_friends_check.dart';
 import 'package:yakku/data/models/home/mirror_check.dart';
+import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/screens/home/widgets/check_preview_dialog.dart';
 import 'package:yakku/presentation/screens/home/widgets/feed_shared.dart';
 import 'package:yakku/presentation/ui/ui.dart';
+import 'package:yakku/presentation/widgets/app_toast.dart';
 
 /// Home feed section heading ("More checks", "Just for fun") — [AppSectionTag].
 class SectionTag extends StatelessWidget {
@@ -69,16 +71,16 @@ class SubMirrorCheckCard extends StatelessWidget {
     required this.check,
     this.showTitle = true,
     this.compact = false,
-    this.headingFontSize = 24,
+    this.headingFontSize = 22,
   });
 
   /// Height:width = 1:1.4 → Flutter aspectRatio = width/height = 1.4.
-  static const double aspectRatio = 1.4;
+  static const double aspectRatio = 1.6;
 
   static const double borderWidth = 2;
 
   /// The question shows at most this many lines.
-  static const int _maxHeadlineLines = 3;
+  static const int _maxHeadlineLines = 2;
 
   final MirrorCheck check;
 
@@ -99,6 +101,7 @@ class SubMirrorCheckCard extends StatelessWidget {
     final hasGradient = gradient != null && gradient.length >= 2;
     // API theme.labelColor → foregroundColor (not accentColor / primary red).
     final typeLabelColor = check.foregroundColor;
+    final checkId = check.id;
 
     return AspectRatio(
       aspectRatio: aspectRatio,
@@ -188,11 +191,123 @@ class SubMirrorCheckCard extends StatelessWidget {
                         compact: compact,
                         onTap: () => showCheckPreviewDialog(context, draft),
                       ),
+                      if (check.isFun && checkId != null)
+                        _FunCardSaveMarker(
+                          checkId: checkId,
+                          fromServer: check.isSaved,
+                          compact: compact,
+                        ),
                     ],
                   ),
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bookmark next to View, only while this fun card is saved. Tapping it
+/// unsaves the card and the button goes away. Its tap does not open the card.
+class _FunCardSaveMarker extends StatefulWidget {
+  const _FunCardSaveMarker({
+    required this.checkId,
+    required this.fromServer,
+    required this.compact,
+  });
+
+  final String checkId;
+  final bool fromServer;
+  final bool compact;
+
+  @override
+  State<_FunCardSaveMarker> createState() => _FunCardSaveMarkerState();
+}
+
+class _FunCardSaveMarkerState extends State<_FunCardSaveMarker> {
+  bool? _saved;
+  bool _busy = false;
+  ValueNotifier<int>? _savedChanges;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final changes = AppScope.of(context).checkApi.savedChanges;
+    if (!identical(_savedChanges, changes)) {
+      _savedChanges?.removeListener(_onSavedChanged);
+      _savedChanges = changes;
+      _savedChanges!.addListener(_onSavedChanged);
+    }
+    // This session's saves win over the value the list was loaded with.
+    _saved ??= AppScope.of(
+      context,
+    ).checkApi.isFunCardSaved(widget.checkId, fromServer: widget.fromServer);
+  }
+
+  @override
+  void didUpdateWidget(covariant _FunCardSaveMarker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.checkId != widget.checkId ||
+        oldWidget.fromServer != widget.fromServer) {
+      _saved = AppScope.of(
+        context,
+      ).checkApi.isFunCardSaved(widget.checkId, fromServer: widget.fromServer);
+    }
+  }
+
+  @override
+  void dispose() {
+    _savedChanges?.removeListener(_onSavedChanged);
+    super.dispose();
+  }
+
+  void _onSavedChanged() {
+    if (!mounted || _busy) return;
+    final next = AppScope.of(
+      context,
+    ).checkApi.isFunCardSaved(widget.checkId, fromServer: widget.fromServer);
+    if (next == _saved) return;
+    setState(() => _saved = next);
+  }
+
+  bool get _isSaved => _saved ?? widget.fromServer;
+
+  Future<void> _toggle() async {
+    if (_busy || !_isSaved) return;
+    final before = _isSaved;
+    setState(() {
+      _saved = !before;
+      _busy = true;
+    });
+    try {
+      await AppScope.of(
+        context,
+      ).home.setFunCardSaved(widget.checkId, saved: !before);
+      AppToast.show('Removed from saved');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saved = before);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_isSaved) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.only(left: widget.compact ? 6 : 10),
+      child: GestureDetector(
+        onTap: _toggle,
+        behavior: HitTestBehavior.opaque,
+        child: Tooltip(
+          message: 'Remove from saved',
+          child: Icon(
+            Icons.bookmark_rounded,
+            size: 28,
+            color: YakkuPalette.Ink,
           ),
         ),
       ),

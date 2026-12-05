@@ -196,6 +196,7 @@ void openAskFriendsInCreateForm(BuildContext context, AskFriendsCheck check) {
     original: OriginalQuestion(
       question: question,
       options: check.answerableLabels,
+      checkId: check.checkId,
     ),
   );
 }
