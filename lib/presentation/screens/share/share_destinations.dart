@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:yakku/core/share/adapters/copy_link_share_adapter.dart';
@@ -5,6 +7,7 @@ import 'package:yakku/core/share/adapters/facebook_share_adapter.dart';
 import 'package:yakku/core/share/adapters/instagram_share_adapter.dart';
 import 'package:yakku/core/share/adapters/snapchat_share_adapter.dart';
 import 'package:yakku/core/share/adapters/whatsapp_share_adapter.dart';
+import 'package:yakku/core/share/card_share_tracking.dart';
 import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/share/share_platform_adapter.dart';
 import 'package:yakku/core/share/share_result.dart';
@@ -29,6 +32,7 @@ Future<ShareResult?> runShare(
   final result = await adapter.share(payload);
   switch (result) {
     case ShareSuccess(:final feedbackMessage):
+      CardShareTracking.record(adapter.id, payload.shareCode);
       if (feedbackMessage != null) AppToast.show(feedbackMessage);
     case ShareFailure(:final userMessage):
       AppToast.show(userMessage);
@@ -80,6 +84,46 @@ const List<ShareDestination> standardShareDestinations = [
   ),
 ];
 
+/// Destinations for a finished result. Every destination shares the same
+/// poster PNG ([renderPoster]); there is no Copy link and no vote URL.
+List<ShareDestination> resultShareDestinations({
+  required Future<File> Function() renderPoster,
+}) => [
+  ShareDestination(
+    adapter: InstagramShareAdapter(
+      InstagramDestination.inbox,
+      copyLink: false,
+      renderPoster: renderPoster,
+    ),
+    icon: FontAwesomeIcons.instagram,
+    label: 'Instagram',
+    gradient: const LinearGradient(
+      begin: Alignment.bottomLeft,
+      end: Alignment.topRight,
+      colors: [Color(0xFFFEDA75), Color(0xFFD62976), Color(0xFF4F5BD5)],
+    ),
+  ),
+  ShareDestination(
+    adapter: WhatsAppShareAdapter(renderPoster: renderPoster),
+    icon: FontAwesomeIcons.whatsapp,
+    label: 'WhatsApp',
+    color: YakkuPalette.whatsappGreen,
+  ),
+  ShareDestination(
+    adapter: SnapchatShareAdapter(copyLink: false, renderPoster: renderPoster),
+    icon: FontAwesomeIcons.snapchat,
+    label: 'Snapchat',
+    color: YakkuPalette.snapchatYellow,
+    iconColor: YakkuPalette.black,
+  ),
+  ShareDestination(
+    adapter: FacebookShareAdapter(renderPoster: renderPoster),
+    icon: FontAwesomeIcons.facebookF,
+    label: 'Facebook',
+    color: const Color(0xFF1877F2),
+  ),
+];
+
 class ShareDestination {
   const ShareDestination({
     required this.adapter,
@@ -109,15 +153,15 @@ class ShareOption extends StatelessWidget {
   final bool busy;
   final VoidCallback? onTap;
 
-  static const double _baseWidth = 66;
+  static const double _baseWidth = 64;
   static const double _labelFontSize = 11;
 
-  /// Item width: 66, growing with the system font size so labels such as
+  /// Item width: 58, growing with the system font size so labels such as
   /// "Facebook" keep fitting (capped so one item never gets huge).
   static double widthFor(BuildContext context) {
     final scale =
         MediaQuery.textScalerOf(context).scale(_labelFontSize) / _labelFontSize;
-    return (_baseWidth * scale).clamp(_baseWidth, 110.0);
+    return (_baseWidth * scale).clamp(_baseWidth, 100.0);
   }
 
   @override
@@ -190,8 +234,8 @@ class ShareDestinationRow extends StatelessWidget {
   final SharePlatformAdapter? busy;
   final void Function(SharePlatformAdapter adapter)? onTap;
 
-  /// Smallest gap kept between two destinations.
-  static const double _minGap = 8;
+  /// Gap between destinations. Kept tight so the row reads as one group.
+  static const double _gap = 12;
 
   @override
   Widget build(BuildContext context) {
@@ -205,17 +249,23 @@ class ShareDestinationRow extends StatelessWidget {
         ),
     ];
     final itemWidth = ShareOption.widthFor(context);
-    final neededWidth =
-        itemWidth * options.length + _minGap * (options.length - 1);
+    final neededWidth = itemWidth * options.length + _gap * (options.length - 1);
+
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < options.length; i++) ...[
+          if (i > 0) const SizedBox(width: _gap),
+          options[i],
+        ],
+      ],
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Enough room: spread the destinations across the full width.
+        // Enough room: keep a fixed gap and centre the group.
         if (constraints.maxWidth >= neededWidth) {
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: options,
-          );
+          return Center(child: row);
         }
         // Narrow screen or large font: keep every destination at full size
         // and let the row scroll sideways. The last item is cut off at the
@@ -223,14 +273,7 @@ class ShareDestinationRow extends StatelessWidget {
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: [
-              for (var i = 0; i < options.length; i++) ...[
-                if (i > 0) const SizedBox(width: _minGap),
-                options[i],
-              ],
-            ],
-          ),
+          child: row,
         );
       },
     );

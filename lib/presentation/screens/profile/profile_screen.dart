@@ -304,20 +304,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           showDivider: true,
                           onTap: () => _openWhenLoggedIn(const MyCardsScreen()),
                         ),
-                        if (drafts.drafts.isNotEmpty)
-                          ProfileOptionTile(
-                            icon: Icons.description_outlined,
-                            label: 'Drafts',
-                            badgeCount: drafts.drafts.length,
-                            showDivider: true,
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (context) => const DraftScreen(),
-                                ),
-                              );
-                            },
-                          ),
+                        ProfileOptionTile(
+                          icon: Icons.description_outlined,
+                          label: 'Drafts',
+                          badgeCount: drafts.drafts.length,
+                          showDivider: true,
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (context) => const DraftScreen(),
+                              ),
+                            );
+                          },
+                        ),
                         ProfileOptionTile(
                           icon: Icons.undo,
                           label: 'My ask backs',

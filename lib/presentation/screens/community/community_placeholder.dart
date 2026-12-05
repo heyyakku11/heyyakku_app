@@ -490,13 +490,13 @@ class _NotifyCard extends StatelessWidget {
               const AppFramedSticker(
                 'No judgement.',
                 color: YakkuPalette.Raspberry,
-                fontSize: 16,
+                fontSize: 18,
                 borderColor: YakkuPalette.Ink,
                 shadowOffset: Offset(0, 3),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 4),
           Text(
             'Ask the community what you can’t ask your friends',
             style: AppTextStyles.brand(

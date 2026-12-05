@@ -66,6 +66,10 @@
 		<key>LSApplicationQueriesSchemes</key>
 		<array>
 			<string>instagram-stories</string>
+			<string>instagram</string>
+			<string>whatsapp</string>
+			<string>snapchat</string>
+			<string>fb</string>
 			<string>tez</string>
 			<string>phonepe</string>
 			<string>paytmmp</string>

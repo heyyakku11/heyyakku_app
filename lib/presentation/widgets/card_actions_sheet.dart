@@ -107,7 +107,7 @@ class _CardActionsSheet extends StatelessWidget {
               else
                 _ActionRow(
                   icon: Icons.replay_rounded,
-                  title: 'Reshare card',
+                  title: 'Re-Active card',
                   subtitle: 'Open it again for 24 hours.',
                   onTap: () => Navigator.of(context).pop(CardAction.reshare),
                 ),

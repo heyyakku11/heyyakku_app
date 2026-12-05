@@ -152,6 +152,33 @@ void main() {
     expect(find.text('You can ask again once they reply.'), findsOneWidget);
   });
 
+  testWidgets('freeFlow keeps the composer open after send with no waiting UI', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      current: conversation(
+        freeFlow: true,
+        turn: AskBackTurn.me,
+        canSend: true,
+      ),
+      history: [message(1, mine: true)],
+    );
+
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Waiting for their reply'), findsNothing);
+    expect(find.text('You can ask again once they reply.'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'Another Love message');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pump();
+
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Waiting for their reply'), findsNothing);
+    expect(find.text('You can ask again once they reply.'), findsNothing);
+  });
+
   testWidgets('the thread starts at the top, not above the composer', (
     tester,
   ) async {

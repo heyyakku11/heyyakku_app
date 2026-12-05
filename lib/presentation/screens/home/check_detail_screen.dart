@@ -133,6 +133,7 @@ class _CheckDetailScreenState extends State<CheckDetailScreen>
       );
       shareCode = poll.shareCode;
       minVotes = poll.minVotes;
+      await scope.home.noteMade(null);
     }
 
     return CardShareScreen(

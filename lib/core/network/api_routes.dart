@@ -65,6 +65,9 @@ abstract final class ApiRoutes {
   // Shared content (polls and checks, resolved by share code)
   static String sharedContent(String shareCode) => '/api/v1/shares/$shareCode';
 
+  /// Owner share tracking: `POST { shareCode, shareRoute }` (Instagram=0 … Facebook=3).
+  static const String trackCardShare = '/api/v1/card-shares/track';
+
   /// App user voting (Bearer JWT). Web guests use POST /api/v1/guest/votes instead.
   static const String castVote = '/api/v1/votes';
 

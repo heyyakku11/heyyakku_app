@@ -204,6 +204,12 @@ class _CreatePollSheetState extends State<CreatePollSheet>
   /// Save is available once the question and the minimum options are filled.
   bool get _canSave => _formReady;
 
+  /// Create reveals this after the first option is typed. Editing a prebuilt
+  /// card shows it whenever there is room, including once only two remain.
+  bool get _canAddOption =>
+      _optionControllers.length < AppLimits.maxOptions &&
+      (widget.original != null || _showAddOption);
+
   bool get _hasSavableContent {
     if (_questionController.text.trim().isNotEmpty) return true;
     if (_optionControllers.any(
@@ -253,11 +259,24 @@ class _CreatePollSheetState extends State<CreatePollSheet>
       controller.addListener(_onOptionListen);
     }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      FocusManager.instance.primaryFocus?.unfocus();
-      _questionFocus.unfocus();
-    });
+    if (widget.original != null) {
+      // The sheet animation steals focus, so place the cursor after it settles.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Future<void>.delayed(const Duration(milliseconds: 280), () {
+          if (!mounted) return;
+          _questionFocus.requestFocus();
+          _questionController.selection = TextSelection.collapsed(
+            offset: _questionController.text.length,
+          );
+        });
+      });
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        FocusManager.instance.primaryFocus?.unfocus();
+        _questionFocus.unfocus();
+      });
+    }
   }
 
   @override
@@ -384,6 +403,24 @@ class _CreatePollSheetState extends State<CreatePollSheet>
     });
   }
 
+  void _removeOption(int index) {
+    if (widget.original == null) return;
+    if (index < 0 || index >= _optionControllers.length) return;
+    if (_optionControllers.length <= 1) return;
+
+    final controller = _optionControllers[index];
+    final node = _optionFocusNodes[index];
+    controller.removeListener(_onOptionListen);
+    setState(() {
+      _optionControllers.removeAt(index);
+      _optionFocusNodes.removeAt(index);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.dispose();
+      node.dispose();
+    });
+  }
+
   void _resetOptionFields({bool clearText = true}) {
     for (final node in _optionFocusNodes) {
       if (node.hasFocus) node.unfocus();
@@ -491,6 +528,10 @@ class _CreatePollSheetState extends State<CreatePollSheet>
       ),
     );
     if (poll == null || !mounted) return;
+    // The source card leaves Home now, including a fun card that was edited
+    // before it was asked. A question written from scratch just reloads Home.
+    await AppScope.of(context).home.noteMade(widget.original?.checkId);
+    if (!mounted) return;
     _finishWithPoll(poll);
   }
 
@@ -601,6 +642,7 @@ class _CreatePollSheetState extends State<CreatePollSheet>
                               _QuestionCard(
                                 controller: _questionController,
                                 focusNode: _questionFocus,
+                                autofocus: widget.original != null,
                                 highlightError: _showErrors && !_hasQuestion,
                                 stopPlaceholder: _stopPlaceholder,
                                 examples: _questionPlaceholderPhrases,
@@ -632,8 +674,8 @@ class _CreatePollSheetState extends State<CreatePollSheet>
                                                     i++
                                                   )
                                                     _StaggerReveal(
-                                                      key: ValueKey(
-                                                        'option-reveal-$i',
+                                                      key: ObjectKey(
+                                                        _optionFocusNodes[i],
                                                       ),
                                                       index: i,
                                                       child: Padding(
@@ -661,6 +703,17 @@ class _CreatePollSheetState extends State<CreatePollSheet>
                                                                   .text
                                                                   .trim()
                                                                   .isEmpty,
+                                                          onRemove:
+                                                              widget.original !=
+                                                                      null &&
+                                                                  _optionControllers
+                                                                          .length >
+                                                                      1
+                                                              ? () =>
+                                                                    _removeOption(
+                                                                      i,
+                                                                    )
+                                                              : null,
                                                           onSubmitted: () =>
                                                               _moveFocusFromOption(
                                                                 i,
@@ -674,14 +727,9 @@ class _CreatePollSheetState extends State<CreatePollSheet>
                                                     ),
                                                     index: _optionControllers
                                                         .length,
-                                                    child: Padding(
+                                                      child: Padding(
                                                       padding: EdgeInsets.only(
-                                                        bottom:
-                                                            _showAddOption &&
-                                                                _optionControllers
-                                                                        .length <
-                                                                    AppLimits
-                                                                        .maxOptions
+                                                        bottom: _canAddOption
                                                             ? AppSpacing.sm
                                                             : 0,
                                                       ),
@@ -693,12 +741,7 @@ class _CreatePollSheetState extends State<CreatePollSheet>
                                                         curve: Curves.easeOut,
                                                         alignment:
                                                             Alignment.topCenter,
-                                                        child:
-                                                            _showAddOption &&
-                                                                _optionControllers
-                                                                        .length <
-                                                                    AppLimits
-                                                                        .maxOptions
+                                                        child: _canAddOption
                                                             ? _AddOptionButton(
                                                                 onPressed:
                                                                     _addOption,
@@ -835,6 +878,7 @@ class _QuestionCard extends StatelessWidget {
     required this.examples,
     required this.onSubmitted,
     this.highlightError = false,
+    this.autofocus = false,
   });
 
   /// Red border: the question is mandatory and still empty.
@@ -845,6 +889,10 @@ class _QuestionCard extends StatelessWidget {
   final bool stopPlaceholder;
   final List<String> examples;
   final VoidCallback onSubmitted;
+
+  /// Opens the keyboard with the cursor in the question. Used when editing a
+  /// prebuilt card.
+  final bool autofocus;
 
   bool get _nearLimit =>
       controller.text.length >= (AppLimits.maxQuestionLength * 0.85).floor();
@@ -871,7 +919,7 @@ class _QuestionCard extends StatelessWidget {
           TextField(
             controller: controller,
             focusNode: focusNode,
-            autofocus: false,
+            autofocus: autofocus,
             maxLines: null,
             minLines: 3,
             maxLength: AppLimits.maxQuestionLength,
@@ -1069,6 +1117,7 @@ class _OptionRow extends StatefulWidget {
     required this.controller,
     required this.focusNode,
     required this.onSubmitted,
+    this.onRemove,
     this.errorText,
     this.highlightError = false,
   });
@@ -1077,6 +1126,9 @@ class _OptionRow extends StatefulWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onSubmitted;
+
+  /// Trailing remove control. Set while editing a prebuilt card.
+  final VoidCallback? onRemove;
   final String? errorText;
 
   /// Red border: this option is mandatory and still empty.
@@ -1200,6 +1252,22 @@ class _OptionRowState extends State<_OptionRow> {
                   ),
                 ),
               ),
+              if (widget.onRemove != null)
+                IconButton(
+                  onPressed: widget.onRemove,
+                  tooltip: 'Remove option',
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 32,
+                    height: 32,
+                  ),
+                  icon: const Icon(
+                    Icons.close,
+                    size: 18,
+                    color: YakkuPalette.textSecondary,
+                  ),
+                ),
             ],
           ),
         ),

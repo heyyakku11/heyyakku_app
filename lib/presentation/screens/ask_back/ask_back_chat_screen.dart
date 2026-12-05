@@ -202,9 +202,12 @@ class _AskBackChatScreenState extends State<AskBackChatScreen>
     final chat = _chat;
     if (chat == null) return;
     final text = _text.text;
-    // Clear and unfocus first so the composer cannot look "still active"
-    // for a frame after the turn flips to waiting.
-    FocusScope.of(context).unfocus();
+    final freeFlow = chat.conversation?.freeFlow ?? false;
+    // Turn-based: unfocus so the composer cannot look "still active" for a
+    // frame after the turn flips to waiting. Free-flow (Love) keeps focus.
+    if (!freeFlow) {
+      FocusScope.of(context).unfocus();
+    }
     if (!chat.send(text)) return;
     _text.clear();
     if (_scroll.hasClients) {
@@ -385,6 +388,8 @@ class _AskBackChatScreenState extends State<AskBackChatScreen>
     if (chat.canSend && chat.turn == AskBackTurn.me && !last.isMine) {
       return spaced(const YourTurnPill());
     }
+    // Yakku Love free-flow has no waiting turn — never show the pill.
+    if (conversation.freeFlow) return null;
     final waiting =
         !chat.canSend &&
         chat.turn == AskBackTurn.them &&
@@ -475,6 +480,11 @@ class _AskBackChatScreenState extends State<AskBackChatScreen>
     }
     if (chat.turn == AskBackTurn.done) {
       return const ChatStatusBar(text: 'Chat ended');
+    }
+    // Free-flow (Love) never uses the waiting bar; keep a quiet locked look
+    // only if canSend briefly disagrees with freeFlow (should be rare).
+    if (conversation.freeFlow) {
+      return const SizedBox.shrink();
     }
     return const ChatStatusBar(text: 'Waiting for their reply');
   }

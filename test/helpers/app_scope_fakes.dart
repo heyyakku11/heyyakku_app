@@ -18,6 +18,7 @@ import 'package:yakku/data/datasources/user_remote_data_source.dart';
 import 'package:yakku/data/models/plans/yakku_plan.dart';
 import 'package:yakku/data/models/user/user_profile_response.dart';
 import 'package:yakku/data/repositories/activity_poll_repository.dart';
+import 'package:yakku/data/repositories/card_share_api_repository.dart';
 import 'package:yakku/data/repositories/check_api_repository.dart';
 import 'package:yakku/data/repositories/draft_poll_store.dart';
 import 'package:yakku/data/repositories/mock_poll_repository.dart';
@@ -64,6 +65,7 @@ Widget testAppScope({
     polls: _PollsFake(),
     pollApi: _PollApiFake(),
     checkApi: checkApi ?? _CheckApiFake(),
+    cardShareApi: _CardShareApiFake(),
     activityPolls: _ActivityFake(),
     myCards: _MyCardsFake(),
     home: _HomeFake(),
@@ -189,6 +191,8 @@ class _PollsFake extends Fake implements MockPollRepository {}
 class _PollApiFake extends Fake implements PollApiRepository {}
 
 class _CheckApiFake extends Fake implements CheckApiRepository {}
+
+class _CardShareApiFake extends Fake implements CardShareApiRepository {}
 
 class _ActivityFake extends Fake implements ActivityPollRepository {}
 

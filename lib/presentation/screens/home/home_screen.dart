@@ -34,7 +34,11 @@ class _HomeScreenState extends State<HomeScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = AppScope.of(context);
-    _home = scope.home;
+    final home = scope.home;
+    if (!identical(_home, home)) {
+      _home?.removeListener(_load);
+      _home = home..addListener(_load);
+    }
 
     if (!identical(_checkApi, scope.checkApi)) {
       _checkApi?.removeListener(_load);
@@ -52,6 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _checkApi?.removeListener(_load);
+    _home?.removeListener(_load);
     _pageController.dispose();
     super.dispose();
   }
@@ -91,15 +96,14 @@ class _HomeScreenState extends State<HomeScreen> {
     if (home == null) return;
 
     // Show what is already on the device right away, then refresh from the API.
-    if (_checks.isEmpty && _funGroups.isEmpty) {
-      final cached = await home.cachedHome();
-      if (!mounted) return;
-      if (cached != null) {
-        setState(() {
-          _apply(cached);
-          _loading = false;
-        });
-      }
+    // This is also how a card the user just made leaves the feed at once.
+    final cached = await home.cachedHome();
+    if (!mounted) return;
+    if (cached != null) {
+      setState(() {
+        _apply(cached);
+        _loading = false;
+      });
     }
 
     try {

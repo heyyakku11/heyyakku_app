@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:yakku/core/share/adapters/whatsapp_share_adapter.dart'
+    show PosterImageRenderer;
+import 'package:yakku/core/share/image_share_channel.dart';
 import 'package:yakku/core/share/instagram_story_channel.dart';
 import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/share/share_platform_adapter.dart';
@@ -24,6 +27,32 @@ typedef InstagramStorySharer =
       required String linkText,
     });
 
+/// Opens Instagram's send / Direct inbox with [text] ready to paste.
+/// True when Instagram opened.
+typedef InstagramDirectOpener = Future<bool> Function(String text);
+
+typedef ImageSharer =
+    Future<ImageShareOutcome> Function({
+      required String imagePath,
+      required ImageShareTarget target,
+    });
+
+const MethodChannel _instagramChannel = MethodChannel(
+  'com.yakku.app/instagram_story',
+);
+
+Future<bool> _openDirectNatively(String text) async {
+  try {
+    final value = await _instagramChannel.invokeMethod<String>('openDirect', {
+      'text': text,
+    });
+    return value == 'opened';
+  } catch (e) {
+    debugPrint('Instagram direct: $e');
+    return false;
+  }
+}
+
 Future<bool> _launchExternally(Uri uri) =>
     launchUrl(uri, mode: LaunchMode.externalApplication);
 
@@ -43,9 +72,14 @@ Future<InstagramStoryOutcome> _shareStoryNatively({
   linkText: linkText,
 );
 
+Future<ImageShareOutcome> _shareImageNatively({
+  required String imagePath,
+  required ImageShareTarget target,
+}) => const ImageShareChannel().shareImage(imagePath: imagePath, target: target);
+
 /// Where inside Instagram the user lands.
 enum InstagramDestination {
-  /// Direct-message inbox, to pick a friend and paste the link.
+  /// The send-a-message screen (Direct inbox), to pick a friend and paste the link.
   inbox,
 
   /// Story composer, preloaded with the Yakku card image.
@@ -59,6 +93,9 @@ enum InstagramDestination {
 /// For [InstagramDestination.story] the Yakku card is rendered to a 1080x1920
 /// PNG and passed to Instagram's Story composer. The copied link is *not*
 /// turned into a Link sticker automatically; the user adds one and pastes it.
+///
+/// When [renderPoster] is set on inbox, the finished-result poster PNG is
+/// shared into Instagram instead of a text/URL Direct open.
 class InstagramShareAdapter extends SharePlatformAdapter {
   const InstagramShareAdapter(
     this.destination, {
@@ -66,16 +103,32 @@ class InstagramShareAdapter extends SharePlatformAdapter {
     ClipboardWriter clipboard = _writeClipboard,
     StoryImageRenderer renderStoryImage = _defaultRenderStoryImage,
     InstagramStorySharer storySharer = _shareStoryNatively,
+    InstagramDirectOpener openDirect = _openDirectNatively,
+    ImageSharer imageSharer = _shareImageNatively,
+    this.copyLink = true,
+    this.renderPoster,
   }) : _launcher = launcher,
        _clipboard = clipboard,
        _renderStoryImage = renderStoryImage,
-       _storySharer = storySharer;
+       _storySharer = storySharer,
+       _openDirect = openDirect,
+       _imageSharer = imageSharer;
 
   final InstagramDestination destination;
+
+  /// When false, the public URL is not written to the clipboard or the story
+  /// pasteboard. Used when the shared thing is the card image itself.
+  final bool copyLink;
+
+  /// When set on [InstagramDestination.inbox], shares this poster PNG instead
+  /// of opening Direct with a link.
+  final PosterImageRenderer? renderPoster;
   final ExternalUrlLauncher _launcher;
   final ClipboardWriter _clipboard;
   final StoryImageRenderer _renderStoryImage;
   final InstagramStorySharer _storySharer;
+  final InstagramDirectOpener _openDirect;
+  final ImageSharer _imageSharer;
 
   @override
   SharePlatformId get id => destination == InstagramDestination.inbox
@@ -104,11 +157,60 @@ class InstagramShareAdapter extends SharePlatformAdapter {
 
   @override
   Future<ShareResult> share(SharePayload payload) async {
-    await _copyLink(payload);
     if (destination == InstagramDestination.story) {
+      if (copyLink) await _copyLink(payload);
       return _shareStory(payload);
     }
+    final render = renderPoster;
+    if (render != null) {
+      return _sharePoster(render);
+    }
+    if (copyLink) await _copyLink(payload);
+    if (await _openDirect(payload.url.toString())) {
+      return ShareSuccess(
+        feedbackMessage: copyLink
+            ? 'Link copied. Paste it in Instagram.'
+            : 'Opened in Instagram.',
+      );
+    }
     return _openInstagram();
+  }
+
+  Future<ShareResult> _sharePoster(PosterImageRenderer render) async {
+    try {
+      final image = await render();
+      final outcome = await _imageSharer(
+        imagePath: image.path,
+        target: ImageShareTarget.instagram,
+      );
+      return switch (outcome) {
+        ImageShareOutcome.opened => const ShareSuccess(
+          feedbackMessage: 'Opened in Instagram.',
+        ),
+        ImageShareOutcome.notInstalled => const ShareFailure(
+          ShareFailureReason.launchFailed,
+          userMessage: "Instagram isn't installed.",
+        ),
+      };
+    } on StoryImageException catch (e, st) {
+      debugPrint('Instagram share: poster failed: $e\n$st');
+      return const ShareFailure(
+        ShareFailureReason.unknown,
+        userMessage: "Couldn't create the share image.",
+      );
+    } on PlatformException catch (e, st) {
+      debugPrint('Instagram share: poster native failed ${e.code}\n$st');
+      return ShareFailure(
+        ShareFailureReason.launchFailed,
+        userMessage: "Couldn't open Instagram (${e.code}).",
+      );
+    } catch (e, st) {
+      debugPrint('Instagram share: poster unexpected: $e\n$st');
+      return const ShareFailure(
+        ShareFailureReason.unknown,
+        userMessage: "Couldn't open Instagram.",
+      );
+    }
   }
 
   Future<void> _copyLink(SharePayload payload) async {
@@ -123,8 +225,10 @@ class InstagramShareAdapter extends SharePlatformAdapter {
     for (final uri in _targets) {
       try {
         if (await _launcher(uri)) {
-          return const ShareSuccess(
-            feedbackMessage: 'Link copied. Paste it in Instagram.',
+          return ShareSuccess(
+            feedbackMessage: copyLink
+                ? 'Link copied. Paste it in Instagram.'
+                : 'Opened in Instagram.',
           );
         }
       } catch (e) {
@@ -154,25 +258,30 @@ class InstagramShareAdapter extends SharePlatformAdapter {
       // after the intent launches. The next render clears stale files.
       final outcome = await _storySharer(
         imagePath: image.path,
-        linkText: payload.url.toString(),
+        linkText: copyLink ? payload.url.toString() : '',
       );
       debugPrint('Instagram share: native outcome=$outcome');
       return switch (outcome) {
-        InstagramStoryOutcome.opened => const ShareSuccess(
-          feedbackMessage: 'Link copied. Add a Link sticker to your story.',
+        InstagramStoryOutcome.opened => ShareSuccess(
+          feedbackMessage: copyLink
+              ? 'Link copied. Add a Link sticker to your story.'
+              : 'Opened in Instagram.',
         ),
-        InstagramStoryOutcome.notInstalled => const ShareFailure(
+        InstagramStoryOutcome.notInstalled => ShareFailure(
           ShareFailureReason.launchFailed,
-          userMessage:
-              "Instagram isn't installed. The link is copied, "
-              'so you can paste it anywhere.',
+          userMessage: copyLink
+              ? "Instagram isn't installed. The link is copied, "
+                    'so you can paste it anywhere.'
+              : "Instagram isn't installed.",
         ),
       };
     } on StoryImageException catch (e, st) {
       debugPrint('Instagram share: story image failed: $e\n$st');
-      return const ShareFailure(
+      return ShareFailure(
         ShareFailureReason.unknown,
-        userMessage: "Couldn't create the story image. The link is copied.",
+        userMessage: copyLink
+            ? "Couldn't create the story image. The link is copied."
+            : "Couldn't create the story image.",
       );
     } on PlatformException catch (e, st) {
       debugPrint(
@@ -181,15 +290,18 @@ class InstagramShareAdapter extends SharePlatformAdapter {
       );
       return ShareFailure(
         ShareFailureReason.launchFailed,
-        userMessage:
-            "Couldn't open the Instagram Story (${e.code}). "
-            'The link is copied.',
+        userMessage: copyLink
+            ? "Couldn't open the Instagram Story (${e.code}). "
+                  'The link is copied.'
+            : "Couldn't open the Instagram Story (${e.code}).",
       );
     } catch (e, st) {
       debugPrint('Instagram share: unexpected failure: $e\n$st');
-      return const ShareFailure(
+      return ShareFailure(
         ShareFailureReason.unknown,
-        userMessage: "Couldn't open the Instagram Story. The link is copied.",
+        userMessage: copyLink
+            ? "Couldn't open the Instagram Story. The link is copied."
+            : "Couldn't open the Instagram Story.",
       );
     }
   }

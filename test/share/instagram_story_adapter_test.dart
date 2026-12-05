@@ -67,13 +67,15 @@ void main() {
   test(
     'copies the share URL, renders with options, passes the image to native',
     () async {
-      final result = await adapter().share(_payload());
+      final payload = _payload();
+      final result = await adapter().share(payload);
+      final url = payload.url.toString();
 
       expect(result, isA<ShareSuccess>());
       expect(calls, [
-        'clip:$_url',
+        'clip:$url',
         'render:Pizza or tacos?|Pizza,Tacos',
-        'native:${image.path}|$_url',
+        'native:${image.path}|$url',
       ]);
       expect(
         image.existsSync(),
@@ -82,6 +84,27 @@ void main() {
       );
     },
   );
+
+  test('a card-only story does not copy the URL', () async {
+    final result = await InstagramShareAdapter(
+      InstagramDestination.story,
+      copyLink: false,
+      clipboard: (text) async => calls.add('clip:$text'),
+      renderStoryImage: (q, o) async {
+        calls.add('render:$q|${o.join(',')}');
+        return image;
+      },
+      storySharer: ({required imagePath, required linkText}) async {
+        calls.add('native:$imagePath|$linkText');
+        return InstagramStoryOutcome.opened;
+      },
+    ).share(_payload());
+
+    expect(result, isA<ShareSuccess>());
+    expect((result as ShareSuccess).feedbackMessage, 'Opened in Instagram.');
+    expect(calls.any((c) => c.startsWith('clip:')), isFalse);
+    expect(calls.last, 'native:${image.path}|');
+  });
 
   test('success message does not claim a Link sticker was created', () async {
     final result = await adapter().share(_payload()) as ShareSuccess;
@@ -115,19 +138,26 @@ void main() {
     ).share(_payload());
 
     expect(result, isA<ShareFailure>());
-    expect(calls, ['clip:$_url']);
+    expect(calls, ['clip:${_payload().url}']);
   });
 
-  test('inbox destination is unchanged and never renders an image', () async {
-    final result = await adapter(
-      destination: InstagramDestination.inbox,
-    ).share(_payload());
+  test('inbox destination opens Direct and never renders an image', () async {
+    final payload = _payload();
+    final result = await InstagramShareAdapter(
+      InstagramDestination.inbox,
+      clipboard: (text) async => calls.add('clip:$text'),
+      launcher: (uri) async {
+        calls.add('launch:$uri');
+        return true;
+      },
+      openDirect: (text) async {
+        calls.add('direct:$text');
+        return true;
+      },
+    ).share(payload);
 
     expect(result, isA<ShareSuccess>());
-    expect(calls, [
-      'clip:$_url',
-      'launch:https://www.instagram.com/direct/inbox/',
-    ]);
+    expect(calls, ['clip:${payload.url}', 'direct:${payload.url}']);
   });
 
   testWidgets(

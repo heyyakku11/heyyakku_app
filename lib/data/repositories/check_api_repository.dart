@@ -98,9 +98,14 @@ class CheckApiRepository extends ChangeNotifier {
     return updated;
   }
 
+  /// Clears the local "already made" flag before listeners reload Home, so a
+  /// deleted card can come back into the feed.
+  Future<void> Function(String id)? onMyCheckDeleted;
+
   /// Deleting frees the underlying check, so it can be made again.
   Future<void> deleteMyCheck(String id) async {
     await _remote.deleteMyCheck(id);
+    await onMyCheckDeleted?.call(id);
     notifyListeners();
   }
 

@@ -14,12 +14,13 @@ class AppFramedSticker extends StatelessWidget {
     this.label, {
     super.key,
     this.color = YakkuPalette.Raspberry,
-    this.fontSize = 20,
+    this.fontSize = 24,
     this.fill = YakkuPalette.white,
     this.borderColor = YakkuPalette.Ink,
     this.borderWidth = 2,
     this.shadowOffset = const Offset(0, 3),
     this.maxWidthFraction = 1,
+    this.labelWidth = 100,
   });
 
   final String label;
@@ -33,6 +34,9 @@ class AppFramedSticker extends StatelessWidget {
 
   /// Max sticker width as a fraction of the parent width (default 20%).
   final double maxWidthFraction;
+
+  /// Width of the label. The plate grows with this, up to [maxWidthFraction].
+  final double labelWidth;
 
   /// Fixed design tilt: +4°.
   static const double tiltDegrees = 4;
@@ -63,11 +67,20 @@ class AppFramedSticker extends StatelessWidget {
           parentW * maxWidthFraction - clearance.horizontal,
         );
 
-        final labelText = Text(
-          label,
-          textAlign: TextAlign.center,
-          softWrap: true,
-          style: textStyle,
+        // final labelText = Text(
+        //   label,
+        //   textAlign: TextAlign.center,
+        //   softWrap: true,
+        //   style: textStyle,
+        // );
+        final labelText = SizedBox(
+          width: labelWidth,
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            softWrap: true,
+            style: textStyle,
+          ),
         );
 
         final plate = Container(

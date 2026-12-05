@@ -7,8 +7,9 @@ import 'package:yakku/presentation/screens/share/card_share_screen.dart';
 import 'package:yakku/presentation/ui/ui.dart';
 
 /// "Share your result": the poster of an ended card (the check, the question
-/// and You vs Your circle, no names, counts or reasons) with the usual share
-/// destinations underneath.
+/// and You vs Your circle, no names, counts or reasons). Friends receive the
+/// result card itself. The URL is not copied, Copy link is hidden, and
+/// Instagram Story opens straight away with no link-sticker sheet.
 class ShareResultScreen extends StatelessWidget {
   const ShareResultScreen({
     super.key,
@@ -48,18 +49,23 @@ class ShareResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget poster() => ResultPoster(
+    Widget poster({double width = 310}) => ResultPoster(
       tag: tag,
       question: question,
       myLabel: myLabel,
       crowdLabel: crowdLabel,
       crowdPercent: crowdPercent,
       verdict: verdict,
+      width: width,
     );
 
     return CardShareScreen(
       title: 'Share your result',
       minVotes: minVotes,
+      attachLink: false,
+      showStoryTip: false,
+      confirmAfterStory: false,
+      sharePosterImage: true,
       buildPayload: () => SharePayload.create(
         shareCode: shareCode,
         question: question,
@@ -69,13 +75,30 @@ class ShareResultScreen extends StatelessWidget {
         query: pickLabel == null ? null : {'you': pickLabel!},
       ),
       preview: poster(),
-      // The same poster on a 360x640 canvas for Instagram Stories.
-      story: SizedBox(
-        width: 360,
-        height: 640,
-        child: ColoredBox(
-          color: YakkuPalette.cream,
-          child: Center(child: Transform.scale(scale: 1.1, child: poster())),
+      // Same 360x640 story canvas as a check card: the poster keeps its own
+      // height and sits in the middle, instead of stretching to the frame.
+      story: ResultStoryCanvas(child: poster(width: double.infinity)),
+    );
+  }
+}
+
+/// 360x640 Instagram Story frame. The result card keeps its own height and is
+/// centered, matching a shared check card rather than filling the story.
+class ResultStoryCanvas extends StatelessWidget {
+  const ResultStoryCanvas({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 360,
+      height: 640,
+      child: ColoredBox(
+        color: YakkuPalette.cream,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Center(child: child),
         ),
       ),
     );
@@ -93,6 +116,7 @@ class ResultPoster extends StatelessWidget {
     this.crowdPercent,
     this.verdict,
     this.labelFontSize = 20,
+    this.width = 310,
   });
 
   /// Size of the answers inside the two panels; smaller for several lines.
@@ -109,6 +133,10 @@ class ResultPoster extends StatelessWidget {
   final int? crowdPercent;
   final String? verdict;
 
+  /// Card width. The on-screen preview uses 310; the story canvas fills the
+  /// padded frame so it matches a shared check card.
+  final double width;
+
   static const _night = Color(0xFF1F191C);
 
   @override
@@ -119,7 +147,7 @@ class ResultPoster extends StatelessWidget {
       child: Transform.rotate(
         angle: -4 * math.pi / 180,
         child: Container(
-          width: 310,
+          width: width,
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
           decoration: BoxDecoration(
             color: YakkuPalette.pinkTint,
@@ -127,6 +155,7 @@ class ResultPoster extends StatelessWidget {
             border: Border.all(color: _night, width: 1.5),
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               YakkuWordmark(

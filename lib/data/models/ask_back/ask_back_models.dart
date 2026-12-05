@@ -143,6 +143,7 @@ class AskBackConversation {
     required this.canUnblock,
     this.voteId,
     this.turn = AskBackTurn.them,
+    this.freeFlow = false,
     this.messagesLeft,
     this.isPaused = false,
     this.waitingReplies,
@@ -171,6 +172,9 @@ class AskBackConversation {
   /// True only for the person who blocked, so only they see "blocked".
   final bool canUnblock;
   final AskBackTurn turn;
+
+  /// Asker is on Yakku Love: no one-by-one turns; either person may send in a row.
+  final bool freeFlow;
 
   /// Messages I can still send; null when there is no limit.
   final int? messagesLeft;
@@ -208,6 +212,7 @@ class AskBackConversation {
       canReopen: json['canReopen'] as bool? ?? false,
       canUnblock: json['canUnblock'] as bool? ?? false,
       turn: AskBackTurn.parse(json['turn']),
+      freeFlow: json['freeFlow'] as bool? ?? false,
       messagesLeft: (json['messagesLeft'] as num?)?.toInt(),
       isPaused: json['isPaused'] as bool? ?? false,
       waitingReplies: (json['waitingReplies'] as num?)?.toInt(),
@@ -232,6 +237,7 @@ class AskBackConversation {
     bool? canReopen,
     bool? canUnblock,
     AskBackTurn? turn,
+    bool? freeFlow,
     int? messagesLeft,
     bool clearMessagesLeft = false,
     bool? isPaused,
@@ -255,6 +261,7 @@ class AskBackConversation {
       canReopen: canReopen ?? this.canReopen,
       canUnblock: canUnblock ?? this.canUnblock,
       turn: turn ?? this.turn,
+      freeFlow: freeFlow ?? this.freeFlow,
       messagesLeft: clearMessagesLeft
           ? null
           : (messagesLeft ?? this.messagesLeft),
@@ -375,6 +382,7 @@ class AskBackListItem {
     required this.unreadCount,
     this.context = const AskBackContext(contentType: 'poll'),
     this.turn = AskBackTurn.them,
+    this.freeFlow = false,
     this.canSend = false,
     this.isPaused = false,
     this.messagesLeft,
@@ -392,6 +400,9 @@ class AskBackListItem {
   final DateTime lastActivityAt;
   final int unreadCount;
   final AskBackTurn turn;
+
+  /// Asker is on Yakku Love: no one-by-one turns.
+  final bool freeFlow;
   final bool canSend;
   final bool isPaused;
   final int? messagesLeft;
@@ -437,6 +448,7 @@ class AskBackListItem {
       lastActivityAt: DateTime.parse(json['lastActivityAt'] as String),
       unreadCount: (json['unreadCount'] as num?)?.toInt() ?? 0,
       turn: AskBackTurn.parse(json['turn']),
+      freeFlow: json['freeFlow'] as bool? ?? false,
       canSend: json['canSend'] as bool? ?? false,
       isPaused: json['isPaused'] as bool? ?? false,
       messagesLeft: (json['messagesLeft'] as num?)?.toInt(),
@@ -452,6 +464,7 @@ class AskBackListItem {
     DateTime? lastActivityAt,
     int? unreadCount,
     AskBackTurn? turn,
+    bool? freeFlow,
     bool? canSend,
     bool? isPaused,
     AskBackContext? context,
@@ -469,6 +482,7 @@ class AskBackListItem {
       lastActivityAt: lastActivityAt ?? this.lastActivityAt,
       unreadCount: unreadCount ?? this.unreadCount,
       turn: turn ?? this.turn,
+      freeFlow: freeFlow ?? this.freeFlow,
       canSend: canSend ?? this.canSend,
       isPaused: isPaused ?? this.isPaused,
       messagesLeft: messagesLeft,

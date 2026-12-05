@@ -54,7 +54,11 @@ class _FunCardsScreenState extends State<FunCardsScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = AppScope.of(context);
-    _home = scope.home;
+    final home = scope.home;
+    if (!identical(_home, home)) {
+      _home?.removeListener(_reload);
+      _home = home..addListener(_reload);
+    }
     final api = scope.checkApi;
     if (!identical(_api, api)) {
       _api?.removeListener(_reload);
@@ -66,10 +70,9 @@ class _FunCardsScreenState extends State<FunCardsScreen> {
   @override
   void dispose() {
     _api?.removeListener(_reload);
+    _home?.removeListener(_reload);
     super.dispose();
   }
-
-  bool _paintedCache = false;
 
   List<MirrorCheck> _unmade(List<CheckResponse> cards) => [
     for (final card in cards)
@@ -80,13 +83,11 @@ class _FunCardsScreenState extends State<FunCardsScreen> {
     final home = _home;
     if (home == null) return;
 
-    // The first time, show the full list stored on the device before asking the API.
-    if (!_paintedCache) {
-      _paintedCache = true;
-      final cached = await home.cachedFunList(widget.typeId);
-      if (!mounted) return;
-      if (cached.isNotEmpty) setState(() => _cards = _unmade(cached));
-    }
+    // Show the list stored on the device before asking the API, so a card the
+    // user just made drops out before the refresh returns.
+    final cached = await home.cachedFunList(widget.typeId);
+    if (!mounted) return;
+    if (cached.isNotEmpty) setState(() => _cards = _unmade(cached));
 
     try {
       final cards = await home.refreshFunList(widget.typeId);
