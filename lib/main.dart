@@ -41,8 +41,11 @@ import 'package:yakku/data/datasources/activity_poll_remote_data_source_impl.dar
 import 'package:yakku/data/datasources/auth_remote_data_source.dart';
 import 'package:yakku/data/datasources/auth_remote_data_source_impl.dart';
 import 'package:yakku/data/datasources/device_remote_data_source_impl.dart';
+import 'package:yakku/data/datasources/card_share_remote_data_source_impl.dart';
 import 'package:yakku/data/datasources/check_remote_data_source_impl.dart';
 import 'package:yakku/data/datasources/poll_remote_data_source_impl.dart';
+import 'package:yakku/core/share/card_share_tracking.dart';
+import 'package:yakku/data/repositories/card_share_api_repository.dart';
 import 'package:yakku/data/repositories/check_api_repository.dart';
 import 'package:yakku/data/datasources/notification_remote_data_source.dart';
 import 'package:yakku/data/datasources/notification_remote_data_source_impl.dart';
@@ -216,6 +219,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   late final AppRemoteDataSource _appRemote;
   late final PollApiRepository _pollApi;
   late final CheckApiRepository _checkApi;
+  late final CardShareApiRepository _cardShareApi;
   late final ActivityPollRepository _activityPolls;
   late final MyCardsRepository _myCards;
   late final HomeRepository _home;
@@ -294,6 +298,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         PollApiRepository(PollRemoteDataSourceImpl(authenticatedDio));
 
     _checkApi = CheckApiRepository(CheckRemoteDataSourceImpl(authenticatedDio));
+
+    _cardShareApi = CardShareApiRepository(
+      CardShareRemoteDataSourceImpl(authenticatedDio),
+    );
+    CardShareTracking.bind(_cardShareApi);
 
     _activityPolls =
         widget.activityPollRepository ??
@@ -553,6 +562,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         polls: _polls,
         pollApi: _pollApi,
         checkApi: _checkApi,
+        cardShareApi: _cardShareApi,
         activityPolls: _activityPolls,
         myCards: _myCards,
         home: _home,

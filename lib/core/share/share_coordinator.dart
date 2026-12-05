@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:yakku/core/share/card_share_tracking.dart';
 import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/share/share_platform_adapter.dart';
 import 'package:yakku/core/share/share_platform_registry.dart';
@@ -27,7 +28,11 @@ class ShareCoordinator {
       if (!await adapter.isAvailable(payload)) {
         return const ShareUnsupported('This share option is not available.');
       }
-      return await adapter.share(payload);
+      final result = await adapter.share(payload);
+      if (result is ShareSuccess) {
+        CardShareTracking.record(platform, payload.shareCode);
+      }
+      return result;
     } catch (e, st) {
       debugPrint('Share via $platform failed: $e\n$st');
       return const ShareFailure(

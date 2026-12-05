@@ -42,6 +42,10 @@ class PersonalityResultShareScreen extends StatelessWidget {
     return CardShareScreen(
       title: 'Share your result',
       minVotes: AppLimits.minVotesToReveal,
+      attachLink: false,
+      showStoryTip: false,
+      confirmAfterStory: false,
+      sharePosterImage: true,
       buildPayload: () => SharePayload.personality(shareCode: shareCode),
       preview: poster(),
       story: ResultStoryCanvas(child: poster(width: double.infinity)),

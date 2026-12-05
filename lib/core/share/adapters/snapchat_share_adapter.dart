@@ -1,13 +1,24 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
-import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:yakku/core/share/adapters/whatsapp_share_adapter.dart'
+    show PosterImageRenderer;
+import 'package:yakku/core/share/image_share_channel.dart';
 import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/share/share_platform_adapter.dart';
 import 'package:yakku/core/share/share_result.dart';
+import 'package:yakku/core/share/story_image_service.dart';
+import 'package:yakku/core/theme/yakku_palette.dart';
 
 typedef ExternalUrlLauncher = Future<bool> Function(Uri uri);
 typedef ClipboardWriter = Future<void> Function(String text);
+typedef ImageSharer =
+    Future<ImageShareOutcome> Function({
+      required String imagePath,
+      required ImageShareTarget target,
+    });
 
 Future<bool> _launchExternally(Uri uri) =>
     launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -15,25 +26,32 @@ Future<bool> _launchExternally(Uri uri) =>
 Future<void> _writeClipboard(String text) =>
     Clipboard.setData(ClipboardData(text: text));
 
-/// Opens Snapchat's camera with the public poll link attached as a link
-/// sticker. The link is also copied to the clipboard as a backup. Nothing is
-/// posted or sent here.
-///
-/// Uses `https://www.snapchat.com/scan?attachmentUrl=`: opens the Snapchat app
-/// when installed and falls back to the Snapchat web page in the browser.
+Future<ImageShareOutcome> _shareImageNatively({
+  required String imagePath,
+  required ImageShareTarget target,
+}) => const ImageShareChannel().shareImage(imagePath: imagePath, target: target);
+
+/// Opens Snapchat with a link sticker (live cards) or the result poster PNG.
 class SnapchatShareAdapter extends SharePlatformAdapter {
   const SnapchatShareAdapter({
     ExternalUrlLauncher launcher = _launchExternally,
     ClipboardWriter clipboard = _writeClipboard,
     this.copyLink = true,
+    this.renderPoster,
+    ImageSharer imageSharer = _shareImageNatively,
   }) : _launcher = launcher,
-       _clipboard = clipboard;
+       _clipboard = clipboard,
+       _imageSharer = imageSharer;
 
   final ExternalUrlLauncher _launcher;
   final ClipboardWriter _clipboard;
+  final ImageSharer _imageSharer;
 
   /// When false, the public URL is not written to the clipboard.
   final bool copyLink;
+
+  /// When set, shares the rendered poster image instead of the vote URL.
+  final PosterImageRenderer? renderPoster;
 
   static const _failure = ShareFailure(
     ShareFailureReason.launchFailed,
@@ -58,6 +76,10 @@ class SnapchatShareAdapter extends SharePlatformAdapter {
 
   @override
   Future<ShareResult> share(SharePayload payload) async {
+    final render = renderPoster;
+    if (render != null) {
+      return _sharePoster(render);
+    }
     if (copyLink) {
       try {
         await _clipboard(payload.url.toString());
@@ -76,6 +98,38 @@ class SnapchatShareAdapter extends SharePlatformAdapter {
           : _failure;
     } catch (e) {
       debugPrint('Snapchat share failed: $e');
+      return _failure;
+    }
+  }
+
+  Future<ShareResult> _sharePoster(PosterImageRenderer render) async {
+    try {
+      final image = await render();
+      final outcome = await _imageSharer(
+        imagePath: image.path,
+        target: ImageShareTarget.snapchat,
+      );
+      return switch (outcome) {
+        ImageShareOutcome.opened => const ShareSuccess(),
+        ImageShareOutcome.notInstalled => const ShareFailure(
+          ShareFailureReason.launchFailed,
+          userMessage: "Snapchat isn't installed.",
+        ),
+      };
+    } on StoryImageException catch (e, st) {
+      debugPrint('Snapchat share: poster failed: $e\n$st');
+      return const ShareFailure(
+        ShareFailureReason.unknown,
+        userMessage: "Couldn't create the share image.",
+      );
+    } on PlatformException catch (e, st) {
+      debugPrint('Snapchat share: native failed ${e.code}\n$st');
+      return ShareFailure(
+        ShareFailureReason.launchFailed,
+        userMessage: "Couldn't open Snapchat (${e.code}).",
+      );
+    } catch (e, st) {
+      debugPrint('Snapchat share: unexpected: $e\n$st');
       return _failure;
     }
   }

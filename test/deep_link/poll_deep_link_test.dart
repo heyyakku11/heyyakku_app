@@ -25,6 +25,7 @@ import 'package:yakku/data/models/auth/token_response.dart';
 import 'package:yakku/data/models/auth/verify_otp_data.dart';
 import 'package:yakku/data/models/auth/verify_otp_request_model.dart';
 import 'package:yakku/data/models/checks/check_response.dart';
+import 'package:yakku/data/repositories/card_share_api_repository.dart';
 import 'package:yakku/data/repositories/check_api_repository.dart';
 import 'package:yakku/data/repositories/activity_poll_repository.dart';
 import 'package:yakku/data/repositories/draft_poll_store.dart';
@@ -220,6 +221,7 @@ class _Scope extends StatelessWidget {
       polls: _F7(),
       pollApi: pollApi,
       checkApi: _F14(),
+      cardShareApi: _FCardShare(),
       activityPolls: _F9(),
       myCards: _FMyCards(),
       home: _FHome(),
@@ -293,6 +295,8 @@ class _FCheckout extends Fake implements RazorpayCheckoutService {
 class _F14 extends CheckApiRepository {
   _F14() : super(_FakeCheckRemote());
 }
+
+class _FCardShare extends Fake implements CardShareApiRepository {}
 
 class _FakeCheckRemote extends Fake implements CheckRemoteDataSource {
   @override

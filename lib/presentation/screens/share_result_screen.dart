@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/screens/share/card_share_screen.dart';
-import 'package:yakku/presentation/screens/share/share_destinations.dart';
 import 'package:yakku/presentation/ui/ui.dart';
 
 /// "Share your result": the poster of an ended card (the check, the question
@@ -66,7 +65,7 @@ class ShareResultScreen extends StatelessWidget {
       attachLink: false,
       showStoryTip: false,
       confirmAfterStory: false,
-      destinations: resultShareDestinations,
+      sharePosterImage: true,
       buildPayload: () => SharePayload.create(
         shareCode: shareCode,
         question: question,

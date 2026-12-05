@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:yakku/core/share/adapters/copy_link_share_adapter.dart';
@@ -5,6 +7,7 @@ import 'package:yakku/core/share/adapters/facebook_share_adapter.dart';
 import 'package:yakku/core/share/adapters/instagram_share_adapter.dart';
 import 'package:yakku/core/share/adapters/snapchat_share_adapter.dart';
 import 'package:yakku/core/share/adapters/whatsapp_share_adapter.dart';
+import 'package:yakku/core/share/card_share_tracking.dart';
 import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/share/share_platform_adapter.dart';
 import 'package:yakku/core/share/share_result.dart';
@@ -29,6 +32,7 @@ Future<ShareResult?> runShare(
   final result = await adapter.share(payload);
   switch (result) {
     case ShareSuccess(:final feedbackMessage):
+      CardShareTracking.record(adapter.id, payload.shareCode);
       if (feedbackMessage != null) AppToast.show(feedbackMessage);
     case ShareFailure(:final userMessage):
       AppToast.show(userMessage);
@@ -80,38 +84,43 @@ const List<ShareDestination> standardShareDestinations = [
   ),
 ];
 
-/// Destinations for a finished result. The thing being shared is the result
-/// card image, so there is no Copy link button and nothing writes the URL
-/// onto the clipboard.
-const List<ShareDestination> resultShareDestinations = [
+/// Destinations for a finished result. Every destination shares the same
+/// poster PNG ([renderPoster]); there is no Copy link and no vote URL.
+List<ShareDestination> resultShareDestinations({
+  required Future<File> Function() renderPoster,
+}) => [
   ShareDestination(
-    adapter: InstagramShareAdapter(InstagramDestination.inbox, copyLink: false),
+    adapter: InstagramShareAdapter(
+      InstagramDestination.inbox,
+      copyLink: false,
+      renderPoster: renderPoster,
+    ),
     icon: FontAwesomeIcons.instagram,
     label: 'Instagram',
-    gradient: LinearGradient(
+    gradient: const LinearGradient(
       begin: Alignment.bottomLeft,
       end: Alignment.topRight,
       colors: [Color(0xFFFEDA75), Color(0xFFD62976), Color(0xFF4F5BD5)],
     ),
   ),
   ShareDestination(
-    adapter: WhatsAppShareAdapter(),
+    adapter: WhatsAppShareAdapter(renderPoster: renderPoster),
     icon: FontAwesomeIcons.whatsapp,
     label: 'WhatsApp',
     color: YakkuPalette.whatsappGreen,
   ),
   ShareDestination(
-    adapter: SnapchatShareAdapter(copyLink: false),
+    adapter: SnapchatShareAdapter(copyLink: false, renderPoster: renderPoster),
     icon: FontAwesomeIcons.snapchat,
     label: 'Snapchat',
     color: YakkuPalette.snapchatYellow,
     iconColor: YakkuPalette.black,
   ),
   ShareDestination(
-    adapter: FacebookShareAdapter(),
+    adapter: FacebookShareAdapter(renderPoster: renderPoster),
     icon: FontAwesomeIcons.facebookF,
     label: 'Facebook',
-    color: Color(0xFF1877F2),
+    color: const Color(0xFF1877F2),
   ),
 ];
 

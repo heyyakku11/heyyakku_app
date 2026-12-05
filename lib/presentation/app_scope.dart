@@ -15,6 +15,7 @@ import 'package:yakku/core/theme/theme_controller.dart';
 import 'package:yakku/data/datasources/notification_remote_data_source.dart';
 import 'package:yakku/data/datasources/user_remote_data_source.dart';
 import 'package:yakku/data/repositories/activity_poll_repository.dart';
+import 'package:yakku/data/repositories/card_share_api_repository.dart';
 import 'package:yakku/data/repositories/check_api_repository.dart';
 import 'package:yakku/data/repositories/draft_poll_store.dart';
 import 'package:yakku/data/repositories/mock_poll_repository.dart';
@@ -37,6 +38,7 @@ class AppScope extends InheritedWidget {
     required this.polls,
     required this.pollApi,
     required this.checkApi,
+    required this.cardShareApi,
     required this.activityPolls,
     required this.myCards,
     required this.home,
@@ -66,6 +68,9 @@ class AppScope extends InheritedWidget {
   final MockPollRepository polls;
   final PollApiRepository pollApi;
   final CheckApiRepository checkApi;
+
+  /// Owner share-destination counters (`POST /api/v1/card-shares/track`).
+  final CardShareApiRepository cardShareApi;
   final ActivityPollRepository activityPolls;
 
   /// The My cards list: kept on the device, refreshed from the API, delete-safe offline.
@@ -116,6 +121,7 @@ class AppScope extends InheritedWidget {
         polls != oldWidget.polls ||
         pollApi != oldWidget.pollApi ||
         checkApi != oldWidget.checkApi ||
+        cardShareApi != oldWidget.cardShareApi ||
         activityPolls != oldWidget.activityPolls ||
         myCards != oldWidget.myCards ||
         home != oldWidget.home ||

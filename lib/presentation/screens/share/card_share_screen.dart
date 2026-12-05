@@ -30,6 +30,7 @@ class CardShareScreen extends StatefulWidget {
     this.attachLink = true,
     this.showStoryTip = true,
     this.confirmAfterStory = true,
+    this.sharePosterImage = false,
     this.destinations = standardShareDestinations,
   });
 
@@ -67,7 +68,11 @@ class CardShareScreen extends StatefulWidget {
   /// finished result.
   final bool confirmAfterStory;
 
-  /// Icons under the story button. A result share drops Copy link.
+  /// When true, destination icons share the story poster PNG (result cards)
+  /// instead of the vote URL. Builds [resultShareDestinations] from [story].
+  final bool sharePosterImage;
+
+  /// Icons under the story button. Ignored when [sharePosterImage] is true.
   final List<ShareDestination> destinations;
 
   @override
@@ -82,6 +87,11 @@ class _CardShareScreenState extends State<CardShareScreen> {
     // The Story image is this card, not the generic poll card.
     renderStoryImage: (_, _) => _storyImages.renderWidget(widget.story),
   );
+  late final List<ShareDestination> _destinations = widget.sharePosterImage
+      ? resultShareDestinations(
+          renderPoster: () => _storyImages.renderWidget(widget.story),
+        )
+      : widget.destinations;
 
   SharePlatformAdapter? _busy;
 
@@ -200,7 +210,7 @@ class _CardShareScreenState extends State<CardShareScreen> {
                   const SizedBox(height: AppSpacing.xxl),
                   ShareDestinationRow(
                     busy: _busy,
-                    destinations: widget.destinations,
+                    destinations: _destinations,
                     onTap: _busy == null ? _share : null,
                   ),
                 ],

@@ -89,10 +89,17 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
-        <!-- Package visibility (Android 11+) for the Instagram Story share. -->
+        <!-- Package visibility (Android 11+) for Story / result image shares. -->
         <package android:name="com.instagram.android"/>
+        <package android:name="com.whatsapp"/>
+        <package android:name="com.snapchat.android"/>
+        <package android:name="com.facebook.katana"/>
         <intent>
             <action android:name="com.instagram.share.ADD_TO_STORY"/>
+            <data android:mimeType="image/png"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND"/>
             <data android:mimeType="image/png"/>
         </intent>
         <intent>
