@@ -16,6 +16,7 @@ AskBackConversation conversation({
   AskBackStatus status = AskBackStatus.active,
   bool canSend = true,
   AskBackTurn turn = AskBackTurn.me,
+  bool freeFlow = false,
   int? messagesLeft,
   bool isPaused = false,
   bool canReopen = false,
@@ -42,6 +43,7 @@ AskBackConversation conversation({
     canReopen: canReopen,
     canUnblock: false,
     turn: turn,
+    freeFlow: freeFlow,
     messagesLeft: messagesLeft,
     isPaused: isPaused,
     waitingReplies: waitingReplies,
@@ -148,12 +150,15 @@ class FakeRemote implements AskBackRemoteDataSource {
     );
     stored.add(saved);
     // Mirror server turn / asker quota after a successful send.
-    final left = current.messagesLeft;
-    current = current.copyWith(
-      canSend: false,
-      turn: AskBackTurn.them,
-      messagesLeft: left == null ? null : (left - 1).clamp(0, left),
-    );
+    // Yakku Love free-flow keeps canSend / turn open for both people.
+    if (!current.freeFlow) {
+      final left = current.messagesLeft;
+      current = current.copyWith(
+        canSend: false,
+        turn: AskBackTurn.them,
+        messagesLeft: left == null ? null : (left - 1).clamp(0, left),
+      );
+    }
     return saved;
   }
 
@@ -414,6 +419,50 @@ void main() {
       slowChat.dispose();
     },
   );
+
+  test('freeFlow keeps canSend and turn open while a send is in flight', () async {
+    await open([message(1)]);
+    remote.current = conversation(
+      freeFlow: true,
+      turn: AskBackTurn.me,
+      canSend: true,
+      messagesLeft: null,
+    );
+    await chat.refreshConversation();
+
+    final completer = Completer<AskBackMessage>();
+    final slow = _SlowRemote(remote, completer);
+    final slowChat = AskBackChatController(
+      conversationId: conversationId,
+      remote: slow,
+      realtime: realtime,
+      inbox: inbox,
+    );
+    await slowChat.init();
+    await pumpEventQueue();
+    slow.current = conversation(
+      freeFlow: true,
+      turn: AskBackTurn.me,
+      canSend: true,
+    );
+    await slowChat.refreshConversation();
+
+    expect(slowChat.send('love message'), isTrue);
+    expect(slowChat.canSend, isTrue);
+    expect(slowChat.turn, AskBackTurn.me);
+    expect(slowChat.messagesLeft, isNull);
+
+    // Stale GET with freeFlow must not apply the turn-based waiting lock.
+    await slowChat.refreshConversation();
+    expect(slowChat.canSend, isTrue);
+    expect(slowChat.turn, AskBackTurn.me);
+
+    completer.complete(message(50, mine: true, clientId: slow.lastClientId));
+    await pumpEventQueue();
+    expect(slowChat.canSend, isTrue);
+    expect(slowChat.turn, AskBackTurn.me);
+    slowChat.dispose();
+  });
 
   test('a failed send restores messages left until the user retries', () async {
     await open([message(1)]);
@@ -786,6 +835,7 @@ void main() {
       });
 
       expect(parsed.turn, AskBackTurn.done);
+      expect(parsed.freeFlow, isFalse);
       expect(parsed.messagesLeft, isNull);
       expect(parsed.isPaused, isTrue);
       expect(parsed.status, AskBackStatus.blocked);
@@ -807,8 +857,39 @@ void main() {
       });
 
       expect(parsed.turn, AskBackTurn.them);
+      expect(parsed.freeFlow, isFalse);
       expect(parsed.messagesLeft, isNull);
       expect(parsed.isPaused, isFalse);
+    });
+
+    test('freeFlow parses on conversation and list item', () {
+      final conversation = AskBackConversation.fromJson({
+        'id': 'x',
+        'status': 'active',
+        'myRole': 'asker',
+        'other': {'anonymousName': 'Quiet Fox'},
+        'context': {'contentType': 'poll'},
+        'createdAt': '2026-10-30T09:00:00Z',
+        'canSend': true,
+        'turn': 'me',
+        'freeFlow': true,
+        'messagesLeft': null,
+      });
+      expect(conversation.freeFlow, isTrue);
+
+      final item = AskBackListItem.fromJson({
+        'id': 'x',
+        'status': 'active',
+        'myRole': 'voter',
+        'other': {'anonymousName': 'Quiet Fox'},
+        'context': {'contentType': 'poll'},
+        'lastActivityAt': '2026-10-30T09:00:00Z',
+        'unreadCount': 0,
+        'turn': 'me',
+        'freeFlow': true,
+        'canSend': true,
+      });
+      expect(item.freeFlow, isTrue);
     });
 
     test('access JSON parses a plan with tickets and an expiry', () {

@@ -125,6 +125,7 @@ class AskBackInboxController extends ChangeNotifier {
     _items[index] = _items[index].copyWith(
       status: conversation.status,
       turn: conversation.turn,
+      freeFlow: conversation.freeFlow,
       canSend: conversation.canSend,
       isPaused: conversation.isPaused,
       context: conversation.context,

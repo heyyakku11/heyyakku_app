@@ -102,19 +102,23 @@ class AskBackChatController extends ChangeNotifier {
   bool get hasMoreOlder => _hasMoreOlder;
   bool get otherTyping => _otherTyping;
 
-  /// True while a send is still in flight — composer must close immediately.
+  /// True while a send is still in flight — composer must close immediately
+  /// on turn-based chats (not Yakku Love free-flow).
   bool get _hasSending =>
       _pending.any((message) => message.state == ChatMessageState.sending);
 
-  /// Composer / send gate. Closed as soon as a send is queued, not after the
-  /// network round-trip (a refresh must not reopen the field mid-send).
+  bool get _freeFlow => _conversation?.freeFlow ?? false;
+
+  /// Composer / send gate. On turn-based chats, closed as soon as a send is
+  /// queued so a refresh cannot reopen the field mid-send. Free-flow (Love)
+  /// keeps the server gate so the input stays mounted.
   bool get canSend {
-    if (_hasSending) return false;
+    if (_hasSending && !_freeFlow) return false;
     return _conversation?.canSend ?? false;
   }
 
   AskBackTurn get turn {
-    if (_hasSending) return AskBackTurn.them;
+    if (_hasSending && !_freeFlow) return AskBackTurn.them;
     return _conversation?.turn ?? AskBackTurn.them;
   }
 
@@ -263,9 +267,10 @@ class AskBackChatController extends ChangeNotifier {
   Future<void> refreshConversation() async {
     try {
       final next = await _remote.get(conversationId);
-      // A GET that still says "your turn" while we are delivering must not
-      // reopen the composer — keep the optimistic waiting lock.
-      if (_hasSending && next.canSend) {
+      // Turn-based only: a GET that still says "your turn" while we are
+      // delivering must not reopen the composer — keep the optimistic lock.
+      // Free-flow (Love) never uses that lock.
+      if (_hasSending && next.canSend && !next.freeFlow) {
         _conversation = next.copyWith(
           canSend: false,
           turn: AskBackTurn.them,
@@ -349,10 +354,11 @@ class AskBackChatController extends ChangeNotifier {
   }
 
   /// Flip turn / messages-left as soon as we queue a send so the caption and
-  /// composer do not wait on the network.
+  /// composer do not wait on the network. Skipped for Yakku Love free-flow so
+  /// the input stays open and focused while the send is in flight.
   void _applyLocalSendEffects() {
     final current = _conversation;
-    if (current == null || !current.canSend) return;
+    if (current == null || !current.canSend || current.freeFlow) return;
     final left = current.messagesLeft;
     _conversation = current.copyWith(
       canSend: false,
