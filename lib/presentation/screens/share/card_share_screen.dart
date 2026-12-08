@@ -202,6 +202,8 @@ class _CardShareScreenState extends State<CardShareScreen> {
                             busy: _busy == _instagramStory,
                             onPressed: _busy == null ? _onStoryTap : null,
                           ),
+                          const SizedBox(height: AppSpacing.md),
+                          const StoryPrivacyNote(),
                         ],
                       ),
                     ),
@@ -290,6 +292,32 @@ class _StoryButton extends StatelessWidget {
                   ],
                 ),
         ),
+      ),
+    );
+  }
+}
+
+/// "🔒 Only you see your guess."
+class StoryPrivacyNote extends StatelessWidget {
+  const StoryPrivacyNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.lock_outline_rounded, size: 14, color: YakkuPalette.Ink),
+          SizedBox(width: 6),
+          Text(
+            'Friends see the question. Never your guess.',
+            style: TextStyle(
+              color: YakkuPalette.Ink,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
       ),
     );
   }
