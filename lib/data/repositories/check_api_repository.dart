@@ -72,6 +72,10 @@ class CheckApiRepository extends ChangeNotifier {
   Future<UserCheckResponse> getMyCheckById(String id) =>
       _remote.getMyCheckById(id);
 
+  /// Only the owner's pick changes, so no list needs to reload.
+  Future<UserCheckResponse> updateMyCheckAnswer(String id, String optionId) =>
+      _remote.updateMyCheckAnswer(id, optionId);
+
   Future<PollReasonList> getOptionReasons(String id, String optionId) =>
       _remote.getCheckOptionReasons(id, optionId);
 

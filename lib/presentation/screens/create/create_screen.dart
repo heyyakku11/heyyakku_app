@@ -10,11 +10,9 @@ import 'package:yakku/core/constants/app_spacing.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/poll/draft_poll.dart';
 import 'package:yakku/data/models/poll/original_question.dart';
-import 'package:yakku/data/models/poll/poll_response.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/auth/open_sign_up.dart';
 import 'package:yakku/presentation/screens/create/create_poll_claim_screen.dart';
-import 'package:yakku/presentation/screens/share/open_card_share.dart';
 import 'package:yakku/presentation/widgets/app_alert.dart';
 
 String _capitalizeOption(String value) {
@@ -77,6 +75,9 @@ class _CreatePollSheetState extends State<CreatePollSheet>
   final _questionFocus = FocusNode();
   late List<TextEditingController> _optionControllers;
   late List<FocusNode> _optionFocusNodes;
+
+  /// The poll made from this sheet, kept while the user moves back and forth.
+  final _flow = PollFlow();
 
   bool _isCreating = false;
   bool _isClosing = false;
@@ -339,7 +340,9 @@ class _CreatePollSheetState extends State<CreatePollSheet>
       Navigator.of(context).pop();
       return;
     }
-    if (!_hasSavableContent) {
+    // Nothing to keep when empty, or when this exact text is already a poll.
+    if (!_hasSavableContent ||
+        _flow.matches(_questionController.text.trim(), _options)) {
       _leaveSheet();
       return;
     }
@@ -383,6 +386,12 @@ class _CreatePollSheetState extends State<CreatePollSheet>
       Navigator.of(context).pop();
     });
   }
+
+  /// The filled-in options, as they are sent to the server.
+  List<String> get _options => [
+    for (final controller in _optionControllers)
+      if (controller.text.trim().isNotEmpty) _capitalizeOption(controller.text),
+  ];
 
   void _showMessage(String message) {
     AppToast.show(message);
@@ -497,11 +506,7 @@ class _CreatePollSheetState extends State<CreatePollSheet>
       return;
     }
 
-    final options = [
-      for (final controller in _optionControllers)
-        if (controller.text.trim().isNotEmpty)
-          _capitalizeOption(controller.text),
-    ];
+    final options = _options;
     if (options.any((option) => option.length > AppLimits.maxOptionLength)) {
       _showMessage(
         'Each option must be at most ${AppLimits.maxOptionLength} characters.',
@@ -518,38 +523,28 @@ class _CreatePollSheetState extends State<CreatePollSheet>
 
     FocusScope.of(context).unfocus();
     setState(() => _showErrors = false);
-    final poll = await Navigator.of(context).push<PollResponse>(
+    // This sheet stays underneath, so the user can come back and edit.
+    final home = AppScope.of(context).home;
+    final sheet = ModalRoute.of(context);
+    final navigator = Navigator.of(context);
+    await navigator.push<void>(
       MaterialPageRoute(
         fullscreenDialog: true,
         builder: (_) => CreatePollClaimScreen(
           question: question,
           options: options,
+          flow: _flow,
         ),
       ),
     );
-    if (poll == null || !mounted) return;
+    if (_flow.poll == null) return;
+    // Once shared there is nothing left to edit here.
+    if (_flow.shared && sheet != null && sheet.isActive) {
+      navigator.removeRoute(sheet);
+    }
     // The source card leaves Home now, including a fun card that was edited
     // before it was asked. A question written from scratch just reloads Home.
-    await AppScope.of(context).home.noteMade(widget.original?.checkId);
-    if (!mounted) return;
-    _finishWithPoll(poll);
-  }
-
-  /// Closes this sheet and opens the share screen for the new poll.
-  void _finishWithPoll(PollResponse poll) {
-    setState(() => _allowPop = true);
-    // A card was just created: the share screen opens with the confetti.
-    final route = pollShareRoute(poll, celebrate: true);
-    final sheetNavigator = Navigator.of(context);
-    final rootNavigator = Navigator.of(context, rootNavigator: true);
-    if (identical(sheetNavigator, rootNavigator)) {
-      unawaited(sheetNavigator.pushReplacement(route));
-    } else {
-      // Sheet lives in a nested navigator; the poll screen must still cover
-      // the whole app, so close the sheet and push on the root navigator.
-      sheetNavigator.pop();
-      unawaited(rootNavigator.push(route));
-    }
+    await home.noteMade(widget.original?.checkId);
   }
 
   void _moveFocusFromQuestion() {

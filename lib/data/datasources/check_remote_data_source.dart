@@ -30,6 +30,10 @@ abstract class CheckRemoteDataSource {
   /// The mine list is summary-only (empty options); use this for results.
   Future<UserCheckResponse> getMyCheckById(String id);
 
+  /// Changes the caller's own answer on a made check that has not been shared
+  /// yet. The server rejects it (409) once the check is shared.
+  Future<UserCheckResponse> updateMyCheckAnswer(String id, String optionId);
+
   /// Closes one of the caller's made checks so it stops taking answers.
   /// Returns the card with `closedAt` set.
   Future<UserCheckResponse> closeMyCheck(String id);

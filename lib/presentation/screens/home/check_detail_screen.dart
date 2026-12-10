@@ -6,6 +6,7 @@ import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/checks/make_check_request.dart';
 import 'package:yakku/data/models/home/ask_friends_check.dart';
+import 'package:yakku/data/models/poll/poll_response.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/auth/open_sign_up.dart';
 import 'package:yakku/presentation/screens/share/card_share_screen.dart';
@@ -16,6 +17,9 @@ import 'package:yakku/presentation/widgets/guess_flow_widgets.dart';
 /// A check, in two steps: (1) the user picks their own answer first ("you
 /// guess first"), then (2) "Ask now" makes the check and opens the share
 /// screen so friends can answer it too.
+///
+/// This screen stays under the share screen, so the user can go back and change
+/// their answer until the card is shared. Once shared it closes too.
 class CheckDetailScreen extends StatefulWidget {
   const CheckDetailScreen({super.key, required this.check});
 
@@ -35,6 +39,20 @@ class _CheckDetailScreenState extends State<CheckDetailScreen>
 
   int? _selectedIndex;
   bool _sending = false;
+
+  /// The card "Ask now" made; null until then. Exactly one of `userCheckId` and
+  /// `poll` is set. `answer` is the index of the owner's saved pick.
+  ({
+    String? userCheckId,
+    PollResponse? poll,
+    String shareCode,
+    int minVotes,
+    int answer,
+  })?
+  _made;
+
+  /// Set once the card is shared. It is live then and can't be edited.
+  bool _shared = false;
 
   AskFriendsCheck get check => widget.check;
 
@@ -83,36 +101,45 @@ class _CheckDetailScreenState extends State<CheckDetailScreen>
     final options = [for (final option in answers) option.label.trim()];
 
     setState(() => _sending = true);
+    final first = _made == null;
     try {
-      final next = await _create(scope, answers[selected], selected, options);
-      if (!mounted) return;
-      // Replace this screen so Back from the share screen doesn't return to a
-      // check that has already been sent.
-      await Navigator.of(
-        context,
-      ).pushReplacement(MaterialPageRoute<void>(builder: (_) => next));
+      if (first) {
+        await _create(scope, answers[selected], selected, options);
+      } else if (selected != _made!.answer) {
+        await _changeAnswer(scope, answers[selected], selected);
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() => _sending = false);
       AppToast.show(_errorMessage(error));
+      return;
     }
+    if (!mounted) return;
+    setState(() => _sending = false);
+
+    final route = ModalRoute.of(context);
+    final navigator = Navigator.of(context);
+    await navigator.push<void>(
+      // Confetti only for a card that was just made.
+      MaterialPageRoute<void>(
+        builder: (_) => _shareScreen(options, celebrate: first),
+      ),
+    );
+    // Shared cards can't be edited, so don't stop here on the way back.
+    if (_shared && mounted && (route?.isCurrent ?? false)) navigator.pop();
   }
 
   /// Makes the check (or a poll, for a question that is not a stored check)
-  /// with the user's own answer, and returns the share screen for it. Uses
-  /// the passed [scope] so it still works after this screen has been replaced.
-  Future<Widget> _create(
+  /// with the user's own answer.
+  Future<void> _create(
     AppScope scope,
     AskFriendsOption answer,
     int selected,
     List<String> options,
   ) async {
-    final question = _question;
     final checkId = check.checkId;
     final optionId = answer.id;
 
-    final String shareCode;
-    final int minVotes;
     if (checkId != null && optionId != null) {
       final made = await scope.checkApi.makeCheck(
         MakeCheckRequest(
@@ -121,27 +148,65 @@ class _CheckDetailScreenState extends State<CheckDetailScreen>
           fun: check.isFun,
         ),
       );
-      shareCode = made.shareCode;
-      minVotes = made.minVotes;
+      _made = (
+        userCheckId: made.id,
+        poll: null,
+        shareCode: made.shareCode,
+        minVotes: made.minVotes,
+        answer: selected,
+      );
       // The card leaves the Home feed at once, even before the next refresh.
       await scope.home.markConsumed(checkId);
     } else {
       final poll = await scope.pollApi.createTextPoll(
-        question: question,
+        question: _question,
         options: options,
         selectedOptionIndex: selected,
       );
-      shareCode = poll.shareCode;
-      minVotes = poll.minVotes;
+      _made = (
+        userCheckId: null,
+        poll: poll,
+        shareCode: poll.shareCode,
+        minVotes: poll.minVotes,
+        answer: selected,
+      );
       await scope.home.noteMade(null);
     }
+  }
 
+  /// Saves a different pick on the card already made.
+  Future<void> _changeAnswer(
+    AppScope scope,
+    AskFriendsOption answer,
+    int selected,
+  ) async {
+    final made = _made!;
+    final poll = made.poll;
+    if (poll == null) {
+      await scope.checkApi.updateMyCheckAnswer(made.userCheckId!, answer.id!);
+    } else {
+      final options = [...poll.options]
+        ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      await scope.pollApi.setMyAnswer(poll.id, options[selected].id);
+    }
+    _made = (
+      userCheckId: made.userCheckId,
+      poll: poll,
+      shareCode: made.shareCode,
+      minVotes: made.minVotes,
+      answer: selected,
+    );
+  }
+
+  Widget _shareScreen(List<String> options, {required bool celebrate}) {
+    final made = _made!;
+    final question = _question;
     return CardShareScreen(
-      // The check was just made: celebrate once on the share screen.
-      celebrate: true,
-      minVotes: minVotes,
+      celebrate: celebrate,
+      minVotes: made.minVotes,
+      onShared: () => _shared = true,
       buildPayload: () => SharePayload.create(
-        shareCode: shareCode,
+        shareCode: made.shareCode,
         question: question,
         options: options,
       ),

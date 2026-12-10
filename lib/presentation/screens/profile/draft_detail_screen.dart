@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/poll/draft_poll.dart';
-import 'package:yakku/data/models/poll/poll_response.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/auth/open_sign_up.dart';
 import 'package:yakku/presentation/screens/create/create_poll_claim_screen.dart';
 import 'package:yakku/presentation/screens/create/create_screen.dart';
-import 'package:yakku/presentation/screens/share/open_card_share.dart';
 import 'package:yakku/presentation/screens/profile/draft_progress.dart';
 import 'package:yakku/presentation/screens/profile/draft_screen.dart';
 import 'package:yakku/presentation/screens/profile/widgets/my_card_menu.dart';
@@ -62,24 +60,26 @@ class _DraftDetailState extends State<_DraftDetail> {
       return;
     }
 
-    final poll = await Navigator.of(context).push<PollResponse>(
+    final store = scope.draftPolls;
+    final draftId = widget.draft.id;
+    final screen = ModalRoute.of(context);
+    final navigator = Navigator.of(context);
+    final flow = PollFlow();
+    await navigator.push<void>(
       MaterialPageRoute(
         fullscreenDialog: true,
         builder: (_) => CreatePollClaimScreen(
           question: _progress.question,
           options: _progress.options,
+          flow: flow,
         ),
       ),
     );
-    if (poll == null || !mounted) return;
+    if (flow.poll == null) return;
 
-    // Sharing it moves it from Drafts to My cards.
-    await scope.draftPolls.delete(widget.draft.id);
-    if (!mounted) return;
-    // The draft just became a real card: celebrate on the share screen.
-    await Navigator.of(
-      context,
-    ).pushReplacement(pollShareRoute(poll, celebrate: true));
+    // It is a real card now, so it moves from Drafts to My cards.
+    if (screen != null && screen.isActive) navigator.removeRoute(screen);
+    await store.delete(draftId);
   }
 
   /// Reopens the write screen with this draft. The draft is saved again when

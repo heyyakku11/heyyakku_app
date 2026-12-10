@@ -20,6 +20,8 @@ import 'package:yakku/presentation/screens/share_result_screen.dart';
 import 'package:yakku/presentation/widgets/app_alert.dart';
 import 'package:yakku/presentation/widgets/card_actions_sheet.dart';
 import 'package:yakku/presentation/widgets/card_top_bar.dart';
+import 'package:yakku/presentation/widgets/edit_check_answer_sheet.dart';
+import 'package:yakku/presentation/widgets/edit_poll_sheet.dart';
 import 'package:yakku/presentation/widgets/report_reason_sheet.dart';
 import 'package:yakku/presentation/ui/components/app_plan_chip.dart';
 import 'package:yakku/presentation/ui/stickers/app_sticker.dart';
@@ -131,7 +133,7 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
     try {
       final access = await AppScope.of(
         context,
-      ).askBack.getCardAccess(check != null ? 'check' : 'poll', contentId);
+      ).askBack.getCardAccess(_contentType, contentId);
       if (!mounted) return;
       setState(() => _access = access);
     } catch (_) {
@@ -144,19 +146,21 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
   bool get _canSeeReasons =>
       widget.pollId != null || (widget.check?.isOwner ?? false);
 
+  /// `poll`, `check` or `funcard`, as the API names this card.
+  String get _contentType => widget.check?.contentType ?? 'poll';
+
   /// The owner is looking at the results, so the "new answer" notifications for
   /// this card count as read: they leave the Activity badge and are not repeated
   /// in the 30-minute digest push. Best effort; a failure changes nothing here.
   Future<void> _markCardNotificationsRead() async {
     if (!mounted) return;
     final check = widget.check;
-    final contentType = check != null ? 'check' : 'poll';
     final contentId = check?.id ?? widget.pollId;
     if (contentId == null) return;
     try {
       await AppScope.of(
         context,
-      ).notifications.markContentRead(contentType, contentId);
+      ).notifications.markContentRead(_contentType, contentId);
     } catch (_) {
       // They stay unread and are marked read the next time the card is opened.
     }
@@ -241,6 +245,51 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
         _error = "Couldn't load the results.";
         _loading = false;
       });
+    }
+  }
+
+  /// Reloads the made check without the loading skeleton. A failure keeps what
+  /// is on screen.
+  Future<void> _refreshCheck() async {
+    final id = widget.check?.id;
+    if (id == null || !mounted) return;
+    try {
+      final check = await AppScope.of(context).checkApi.getMyCheckById(id);
+      if (!mounted) return;
+      setState(() => _latestCheck = check);
+    } catch (_) {
+      // The server still rejects an edit that is no longer allowed.
+    }
+  }
+
+  Future<void> _editAnswer(UserCheckResponse check) async {
+    final updated = await showEditCheckAnswerSheet(context, check);
+    if (!mounted) return;
+    if (updated != null) {
+      setState(() => _latestCheck = updated);
+    } else {
+      // Closed without saving, possibly because the check was shared meanwhile.
+      await _refreshCheck();
+    }
+  }
+
+  Future<void> _editPoll(PollResponse poll) async {
+    await showEditPollSheet(context, poll);
+    await _refreshPoll();
+  }
+
+  /// Like [_refreshCheck], for a poll opened by id.
+  Future<void> _refreshPoll() async {
+    final id = widget.pollId;
+    if (id == null || !mounted) return;
+    try {
+      final poll = await AppScope.of(context).pollApi.getPollById(id);
+      if (!mounted) return;
+      // The lists show the question, so they reload after an edit.
+      if (poll.question != _loadedPoll?.question) _changed = true;
+      setState(() => _loadedPoll = poll);
+    } catch (_) {
+      // The server still rejects an edit that is no longer allowed.
     }
   }
 
@@ -554,7 +603,14 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
             : null,
         onShareAgain: celebrating || !live
             ? null
-            : () => _openCardShare(checkShareRoute(check)),
+            : () async {
+                await _openCardShare(checkShareRoute(check));
+                // Sharing locks the answer, so the edit button must go.
+                await _refreshCheck();
+              },
+        onEdit: !celebrating && live && check.canEditAnswer
+            ? () => _editAnswer(check)
+            : null,
       );
     }
 
@@ -586,7 +642,20 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
           : null,
       onShareAgain: celebrating || !live
           ? null
-          : () => _openCardShare(pollShareRoute(poll)),
+          : () async {
+              await _openCardShare(pollShareRoute(poll));
+              // Sharing locks the card, so the edit button must go.
+              await _refreshPoll();
+            },
+      // Only the owner's own view (opened by id) of a poll not shared yet.
+      onEdit:
+          !celebrating &&
+              live &&
+              widget.pollId != null &&
+              poll.status.toLowerCase() == 'draft'
+          ? () => _editPoll(poll)
+          : null,
+      editLabel: 'Edit card',
     );
   }
 
@@ -791,7 +860,7 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
               top: i == 0 && tallies[i].votes > 0,
               loadReasons: _canSeeReasons ? _loadReasons : null,
               onReport: _reportReason,
-              contentType: widget.check != null ? 'check' : 'poll',
+              contentType: _contentType,
               contentId: widget.check?.id ?? widget.pollId,
             ),
             const SizedBox(height: 10),
@@ -801,7 +870,7 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
             total: data.voters,
             loadAnswers: _canSeeReasons ? _loadCustomAnswers : null,
             onReport: _reportReason,
-            contentType: widget.check != null ? 'check' : 'poll',
+            contentType: _contentType,
             contentId: widget.check?.id ?? widget.pollId,
           ),
           if (!data.isLive) ...[

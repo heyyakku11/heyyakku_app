@@ -33,6 +33,8 @@ class CachedCard {
 
   bool isActive = false;
 
+  bool isDraft = false;
+
   List<String> optionTexts = [];
 
   int totalVoteCount = 0;
@@ -74,6 +76,7 @@ class CachedCard {
       ..shareCode = poll.shareCode
       ..question = poll.question
       ..isActive = poll.status.isActive
+      ..isDraft = poll.status.isDraft
       ..optionTexts = [for (final option in poll.options) option.text ?? '']
       ..totalVoteCount = poll.totalVoteCount
       ..expiresAt = poll.expiresAt
@@ -93,7 +96,11 @@ class CachedCard {
       question: question,
       answerType: PollAnswerType.singleChoice,
       allowCustomOption: false,
-      status: isActive ? PollStatus.active : PollStatus.inactive,
+      status: isDraft
+          ? PollStatus.draft
+          : isActive
+          ? PollStatus.active
+          : PollStatus.inactive,
       options: List<PollOptionModel>.unmodifiable([
         for (var i = 0; i < optionTexts.length; i++)
           PollOptionModel(

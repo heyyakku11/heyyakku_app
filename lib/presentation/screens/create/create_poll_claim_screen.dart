@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:yakku/core/network/api_exception.dart';
@@ -5,25 +6,52 @@ import 'package:yakku/core/network/dio_error_mapper.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/poll/poll_response.dart';
 import 'package:yakku/presentation/app_scope.dart';
+import 'package:yakku/presentation/screens/share/open_card_share.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/presentation/widgets/guess_flow_widgets.dart';
 
+/// What one pass through write → claim → share has done so far. The screens
+/// stay stacked, so the user can go back and this keeps them on the same poll.
+class PollFlow {
+  /// The poll on the server; null until "Ask now" succeeds.
+  PollResponse? poll;
+
+  String _question = '';
+  List<String> _options = const [];
+
+  /// The index of the owner's own pick on [poll].
+  int? myAnswer;
+
+  /// Set once the card is shared. It is live then and can't be edited.
+  bool shared = false;
+
+  /// True when [poll] was made from exactly this text.
+  bool matches(String question, List<String> options) =>
+      poll != null && question == _question && listEquals(options, _options);
+}
+
 /// Step two of creating a poll: the user picks their own answer first
-/// ("you guess first"), then "Ask now" creates the poll.
+/// ("you guess first"), then "Ask now" creates the poll and opens the share
+/// screen on top of this one.
 ///
-/// Pops the created [PollResponse], or `null` when the user went back without
-/// creating it.
+/// Coming back here keeps the pick. If the card text was changed in between,
+/// the old pick no longer counts and the user has to pick again.
+///
+/// Closes itself once the card has been shared.
 class CreatePollClaimScreen extends StatefulWidget {
   const CreatePollClaimScreen({
     super.key,
     required this.question,
     required this.options,
+    required this.flow,
   });
 
   final String question;
 
   /// The filled-in options, in order; the picked index refers to this list.
   final List<String> options;
+
+  final PollFlow flow;
 
   @override
   State<CreatePollClaimScreen> createState() => _CreatePollClaimScreenState();
@@ -37,7 +65,9 @@ class _CreatePollClaimScreenState extends State<CreatePollClaimScreen>
     duration: const Duration(milliseconds: 240),
   );
 
-  int? _selected;
+  late int? _selected = widget.flow.matches(widget.question, widget.options)
+      ? widget.flow.myAnswer
+      : null;
   bool _submitting = false;
 
   @override
@@ -64,26 +94,67 @@ class _CreatePollClaimScreenState extends State<CreatePollClaimScreen>
     if (picked == null || _submitting) return;
 
     setState(() => _submitting = true);
+    final scope = AppScope.of(context);
+    final flow = widget.flow;
+    final unchanged = flow.matches(widget.question, widget.options);
     try {
-      final poll = await AppScope.of(context).pollApi.createTextPoll(
-        question: widget.question,
-        options: widget.options,
-        selectedOptionIndex: picked,
-      );
-      if (!mounted) return;
-      // The create screen takes it from here and opens the share screen.
-      Navigator.of(context).pop(poll);
+      if (!unchanged) {
+        final old = flow.poll;
+        final poll = await scope.pollApi.createTextPoll(
+          question: widget.question,
+          options: widget.options,
+          selectedOptionIndex: picked,
+        );
+        flow
+          ..poll = poll
+          .._question = widget.question
+          .._options = [...widget.options]
+          ..myAnswer = picked;
+        // The card text changed: the new poll replaces the one made earlier.
+        if (old != null) {
+          try {
+            await scope.myCards.delete(id: old.id, isCheck: false);
+          } catch (_) {
+            // It stays under "Others" in My cards, where it can be deleted.
+          }
+        }
+      } else if (picked != flow.myAnswer) {
+        final options = [...flow.poll!.options]
+          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+        await scope.pollApi.setMyAnswer(flow.poll!.id, options[picked].id);
+        flow.myAnswer = picked;
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() => _submitting = false);
       AppToast.show(_errorMessage(error));
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _submitting = false);
+
+    final route = ModalRoute.of(context);
+    final navigator = Navigator.of(context);
+    await Navigator.of(context, rootNavigator: true).push(
+      pollShareRoute(
+        flow.poll!,
+        // Confetti only for a card that was just made.
+        celebrate: !unchanged,
+        onShared: () => flow.shared = true,
+      ),
+    );
+    // Shared cards can't be edited, so don't stop here on the way back.
+    if (flow.shared && mounted && (route?.isCurrent ?? false)) {
+      navigator.pop();
     }
   }
 
   String _errorMessage(Object error) {
     final api = DioErrorMapper.map(
       error,
-      fallback: 'Could not create your poll. Please try again.',
+      fallback: widget.flow.poll == null
+          ? 'Could not create your poll. Please try again.'
+          : 'Could not save your answer. Please try again.',
     );
     return switch (api.kind) {
       ApiErrorKind.connection ||
