@@ -18,11 +18,15 @@ class StorySharedScreen extends StatefulWidget {
     required this.buildPayload,
     this.minVotes = AppLimits.minVotesToReveal,
     this.closesIn = const Duration(hours: 24),
+    this.destinations = standardShareDestinations,
   });
 
   final SharePayload Function() buildPayload;
   final int minVotes;
   final Duration closesIn;
+
+  /// The "Share with more friends" buttons.
+  final List<ShareDestination> destinations;
 
   @override
   State<StorySharedScreen> createState() => _StorySharedScreenState();
@@ -251,6 +255,7 @@ class _StorySharedScreenState extends State<StorySharedScreen> {
               const SizedBox(height: 16),
 
               ShareDestinationRow(
+                destinations: widget.destinations,
                 busy: _busy,
                 onTap: _busy == null ? _share : null,
               ),

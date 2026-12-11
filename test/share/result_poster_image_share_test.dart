@@ -18,6 +18,27 @@ SharePayload _payload() => SharePayload.create(
 );
 
 void main() {
+  test('WhatsApp sends a live card with its link and copies the link', () async {
+    String? caption;
+    String? clipboard;
+    final adapter = WhatsAppShareAdapter(
+      renderCard: () async => File('card.png'),
+      copyLink: (text) async => clipboard = text,
+      captionedImageSharer:
+          ({required imagePath, required target, required text}) async {
+            caption = text;
+            return ImageShareOutcome.opened;
+          },
+    );
+    final payload = _payload();
+
+    final result = await adapter.share(payload);
+
+    expect(result, isA<ShareSuccess>());
+    expect(clipboard, payload.url.toString());
+    expect(caption, WhatsAppShareAdapter.formatMessage(payload));
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late File image;

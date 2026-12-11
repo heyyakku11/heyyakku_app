@@ -37,7 +37,7 @@ class MainActivity : FlutterActivity() {
                             result.error("bad_args", "imagePath and target are required", null)
                             return@setMethodCallHandler
                         }
-                        shareImageToApp(imagePath, target, result)
+                        shareImageToApp(imagePath, target, call.argument<String>("text"), result)
                     }
                     else -> result.notImplemented()
                 }
@@ -129,10 +129,12 @@ class MainActivity : FlutterActivity() {
     /**
      * Shares a PNG to a specific installed app via ACTION_SEND + FileProvider.
      * [target] is one of: instagram, whatsapp, snapchat, facebook.
+     * [text], when present, is sent along as the image caption.
      */
     private fun shareImageToApp(
         imagePath: String,
         target: String,
+        text: String?,
         result: MethodChannel.Result,
     ) {
         try {
@@ -154,6 +156,7 @@ class MainActivity : FlutterActivity() {
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)
+                if (!text.isNullOrEmpty()) putExtra(Intent.EXTRA_TEXT, text)
                 setPackage(targetPackage)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 clipData = android.content.ClipData.newUri(contentResolver, "yakku", uri)
