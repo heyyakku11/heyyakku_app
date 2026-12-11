@@ -15,6 +15,7 @@ import 'package:yakku/core/auth/login_auth_service.dart';
 import 'package:yakku/core/auth/token_refresh_service.dart';
 import 'package:yakku/core/auth/user_preferences.dart';
 import 'package:yakku/core/background/background_api_worker.dart';
+import 'package:yakku/core/constants/api_constants.dart';
 import 'package:yakku/core/device/device_registration_service.dart';
 import 'package:yakku/core/device/installation_id_store.dart';
 import 'package:yakku/core/device/notification_permission_service.dart';
@@ -88,7 +89,14 @@ Future<void> main() async {
     DeviceOrientation.portraitUp,
   ]);
 
-  const environment = String.fromEnvironment('ENV');
+  const environment = ApiConstants.environment;
+  // A flavor must never talk to another environment's backend or Firebase.
+  if (appFlavor != null && appFlavor != environment) {
+    throw StateError(
+      'Flavor "$appFlavor" was built with ENV="$environment". '
+      'Pass --dart-define=ENV=$appFlavor.',
+    );
+  }
 
   final firebaseOptions = switch (environment) {
     'dev' => DefaultFirebaseOptionsDev.currentPlatform,

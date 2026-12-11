@@ -10,7 +10,7 @@ import 'package:yakku/core/share/share_result.dart';
 import 'package:yakku/core/share/story_image_service.dart';
 
 const _code = 'aB3dE5gH7k';
-const _url = 'https://heyyakku-web.vercel.app/vote/$_code';
+const _url = 'https://www.heyyakku.com/vote/$_code';
 
 SharePayload _payload() => SharePayload.create(
   shareCode: _code,

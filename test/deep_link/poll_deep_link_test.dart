@@ -308,7 +308,7 @@ void main() {
     test('accepts the canonical URL and keeps the case of the code', () {
       expect(
         PollDeepLink.shareCodeFromUrl(
-          Uri.parse('https://heyyakku-web.vercel.app/vote/$_id'),
+          Uri.parse('https://www.heyyakku.com/vote/$_id'),
         ),
         _id,
       );
@@ -317,21 +317,21 @@ void main() {
     test('ignores query and fragment', () {
       expect(
         PollDeepLink.shareCodeFromUrl(
-          Uri.parse('https://heyyakku-web.vercel.app/vote/$_id?admin=1#x'),
+          Uri.parse('https://www.heyyakku.com/vote/$_id?admin=1#x'),
         ),
         _id,
       );
     });
 
     for (final bad in [
-      'http://heyyakku-web.vercel.app/vote/$_id',
+      'http://www.heyyakku.com/vote/$_id',
       'https://evil.example.com/vote/$_id',
-      'https://heyyakku-web.vercel.app.evil.com/vote/$_id',
-      'https://heyyakku-web.vercel.app/poll/$_id',
-      'https://heyyakku-web.vercel.app/vote/',
-      'https://heyyakku-web.vercel.app/vote/not-a-code',
-      'https://heyyakku-web.vercel.app/vote/$_id/extra',
-      'https://heyyakku-web.vercel.app/',
+      'https://www.heyyakku.com.evil.com/vote/$_id',
+      'https://www.heyyakku.com/poll/$_id',
+      'https://www.heyyakku.com/vote/',
+      'https://www.heyyakku.com/vote/not-a-code',
+      'https://www.heyyakku.com/vote/$_id/extra',
+      'https://www.heyyakku.com/',
       'yakku://vote/$_id',
     ]) {
       test('rejects $bad', () {

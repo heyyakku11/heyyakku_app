@@ -72,12 +72,22 @@ when that Firebase project exists. Real config files are gitignored.
 
 Dart-side Firebase options live under `lib/firebase/`.
 
-Analyze and test:
+`ENV` has no default, and it must match the flavor.
+
+Analyze and test (the link and share tests expect the production web host):
 
 ```bash
 flutter analyze
-flutter test
+flutter test --dart-define=ENV=production
 ```
+
+## Release signing (Android)
+
+Release builds of every flavor are signed with the upload key described in
+`android/key.properties` (copy `android/key.properties.example`). The build
+fails if it is missing or invalid; it never falls back to the debug key.
+Debug builds need no setup. Neither the keystore nor `key.properties` may be
+committed.
 
 ## Project structure
 

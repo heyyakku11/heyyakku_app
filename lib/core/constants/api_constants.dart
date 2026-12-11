@@ -1,9 +1,7 @@
 abstract final class ApiConstants {
   /// Build with `--dart-define=ENV=dev|staging|production` (matches Android flavors).
-  static const String environment = String.fromEnvironment(
-    'ENV',
-    defaultValue: 'dev',
-  );
+  /// There is deliberately no default: a build without it must not fall back to dev.
+  static const String environment = String.fromEnvironment('ENV');
 
   static String get backendBaseUrl {
     switch (environment) {
