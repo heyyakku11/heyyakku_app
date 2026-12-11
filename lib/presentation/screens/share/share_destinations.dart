@@ -140,6 +140,16 @@ class ShareDestination {
   final Color? color;
   final Gradient? gradient;
   final Color iconColor;
+
+  /// The same button, running [adapter] instead.
+  ShareDestination withAdapter(SharePlatformAdapter adapter) => ShareDestination(
+    adapter: adapter,
+    icon: icon,
+    label: label,
+    color: color,
+    gradient: gradient,
+    iconColor: iconColor,
+  );
 }
 
 class ShareOption extends StatelessWidget {

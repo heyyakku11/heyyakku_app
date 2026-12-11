@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:yakku/core/share/adapters/instagram_share_adapter.dart';
+import 'package:yakku/core/share/adapters/whatsapp_share_adapter.dart';
 import 'package:yakku/core/share/card_share_tracking.dart';
 import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/share/share_platform_adapter.dart';
@@ -58,7 +59,7 @@ class CardShareScreen extends StatefulWidget {
   final Widget preview;
 
   /// The same card laid out on a 360x640 canvas, rendered to an image for
-  /// Instagram Stories.
+  /// Instagram Stories and WhatsApp.
   final Widget story;
 
   /// Copies the public URL before opening Instagram. Off when the share is
@@ -96,6 +97,18 @@ class _CardShareScreenState extends State<CardShareScreen> {
       ? resultShareDestinations(
           renderPoster: () => _storyImages.renderWidget(widget.story),
         )
+      : widget.attachLink
+      ? [
+          for (final destination in widget.destinations)
+            // WhatsApp gets the card image and the link, like the Story.
+            destination.adapter is WhatsAppShareAdapter
+                ? destination.withAdapter(
+                    WhatsAppShareAdapter(
+                      renderCard: () => _storyImages.renderWidget(widget.story),
+                    ),
+                  )
+                : destination,
+        ]
       : widget.destinations;
 
   SharePlatformAdapter? _busy;
@@ -130,6 +143,7 @@ class _CardShareScreenState extends State<CardShareScreen> {
         builder: (_) => StorySharedScreen(
           buildPayload: widget.buildPayload,
           minVotes: widget.minVotes,
+          destinations: _destinations,
         ),
       ),
     );

@@ -33,13 +33,16 @@ class ImageShareChannel {
     'com.yakku.app/instagram_story',
   );
 
+  /// [text], when given, is sent along as the image caption (Android only).
   Future<ImageShareOutcome> shareImage({
     required String imagePath,
     required ImageShareTarget target,
+    String? text,
   }) async {
     final status = await _channel.invokeMethod<String>('shareImage', {
       'imagePath': imagePath,
       'target': target.wireValue,
+      if (text != null) 'text': text,
     });
     return switch (status) {
       'opened' => ImageShareOutcome.opened,
