@@ -16,7 +16,7 @@ import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/presentation/widgets/skeleton.dart';
 import 'package:yakku/presentation/widgets/yakku_screen_header.dart';
 
-enum _Tab { all, live, closed }
+enum _Tab { all, live, closed, others }
 
 /// One card the user made: a question poll or a card made from a fun card.
 class _Item {
@@ -33,13 +33,16 @@ class _Item {
     this.urgent = false,
   });
 
+  /// Made but not shared yet.
+  bool get draft => poll.status.isDraft;
+
   final String id;
   final String question;
   final String label;
   final Color color;
   final bool live;
 
-  /// "Live · 18h left", "Closes in 2h", "Closed 3d ago".
+  /// "Live · 18h left", "Closes in 2h", "Closed 3d ago". Not shown for drafts.
   final String chip;
   final bool urgent;
 
@@ -52,8 +55,8 @@ class _Item {
   final PollModel poll;
 }
 
-/// The user's cards: the ones they made (live and closed), with a "..." menu on
-/// each to close or delete.
+/// The user's cards: the ones they made (live, closed and others, meaning not
+/// shared yet), with a "..." menu on each to close or delete.
 class MyCardsScreen extends StatefulWidget {
   const MyCardsScreen({super.key});
 
@@ -80,7 +83,11 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
   ];
   List<_Item> get _closed => [
     for (final i in _items)
-      if (!i.live) i,
+      if (!i.live && !i.draft) i,
+  ];
+  List<_Item> get _drafts => [
+    for (final i in _items)
+      if (i.draft) i,
   ];
 
   Future<void> _load() async {
@@ -136,7 +143,10 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
     } catch (error) {
       if (!mounted) return;
       AppToast.show(
-        DioErrorMapper.map(error, fallback: 'Could not delete the card').message,
+        DioErrorMapper.map(
+          error,
+          fallback: 'Could not delete the card',
+        ).message,
       );
       return;
     }
@@ -244,6 +254,8 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
     } finally {
       _openingShare = false;
     }
+    // Sharing a draft makes it live.
+    if (item.draft && mounted) await _load();
   }
 
   Future<void> _menu(_Item item) async {
@@ -252,6 +264,7 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
       question: item.question,
       subtitle: item.statusLine,
       isLive: item.live,
+      isDraft: item.draft,
     );
     if (action == null || !mounted) return;
 
@@ -311,6 +324,7 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
   Widget build(BuildContext context) {
     final live = _live;
     final closed = _closed;
+    final drafts = _drafts;
     return Scaffold(
       backgroundColor: YakkuPalette.cream,
       body: SafeArea(
@@ -329,11 +343,13 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
                         _Tab.all => 'All',
                         _Tab.live => 'Live',
                         _Tab.closed => 'Closed',
+                        _Tab.others => 'Others',
                       },
                       count: switch (t) {
-                        _Tab.all => live.length + closed.length,
+                        _Tab.all => _items.length,
                         _Tab.live => live.length,
                         _Tab.closed => closed.length,
+                        _Tab.others => drafts.length,
                       },
                       selected: _tab == t,
                       onTap: () => setState(() => _tab = t),
@@ -344,14 +360,14 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            Expanded(child: _body(live, closed)),
+            Expanded(child: _body(live, closed, drafts)),
           ],
         ),
       ),
     );
   }
 
-  Widget _body(List<_Item> live, List<_Item> closed) {
+  Widget _body(List<_Item> live, List<_Item> closed, List<_Item> drafts) {
     if (_loading) return const _MyCardsSkeleton();
     if (_error != null) {
       return Center(
@@ -368,6 +384,7 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
     final sections = <(String, List<_Item>)>[
       if (_tab == _Tab.all || _tab == _Tab.live) ('LIVE', live),
       if (_tab == _Tab.all || _tab == _Tab.closed) ('CLOSED', closed),
+      if (_tab == _Tab.all || _tab == _Tab.others) ('OTHERS', drafts),
     ].where((s) => s.$2.isNotEmpty).toList();
 
     return RefreshIndicator(
@@ -381,6 +398,7 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
                     _Tab.all => MyCardsEmptyKind.all,
                     _Tab.live => MyCardsEmptyKind.live,
                     _Tab.closed => MyCardsEmptyKind.closed,
+                    _Tab.others => MyCardsEmptyKind.others,
                   },
                   onAction: () => showCreatePollSheet(context),
                 ),
@@ -408,7 +426,9 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
                       item: item,
                       onTap: () => _open(item),
                       onMenu: () => _menu(item),
-                      onShare: item.live ? () => _share(item) : null,
+                      onShare: item.live || item.draft
+                          ? () => _share(item)
+                          : null,
                     ),
                     const SizedBox(height: 14),
                   ],
@@ -565,15 +585,14 @@ class _CardTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                color: text,
-                fontSize: 12,
-                height: 1.15,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.5,
-              ),
-          
+                      color: text,
+                      fontSize: 12,
+                      height: 1.15,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5,
+                    ),
                   ),
-                ),  
+                ),
                 if (onMenu != null)
                   GestureDetector(
                     onTap: onMenu,
@@ -593,15 +612,17 @@ class _CardTile extends StatelessWidget {
             Text(
               item.question,
               style: AppTextStyles.brand(
-                      fontSize: 20,
-                      color: YakkuPalette.Ink,
-                    ).copyWith(fontWeight: FontWeight.w700),
+                fontSize: 20,
+                color: YakkuPalette.Ink,
+              ).copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
             Row(
               children: [
-                _Chip(item: item),
-                const SizedBox(width: 10),
+                if (!item.draft) ...[
+                  _Chip(item: item),
+                  const SizedBox(width: 10),
+                ],
                 Expanded(
                   child: Text(
                     item.meta,
@@ -664,7 +685,7 @@ class _Chip extends StatelessWidget {
               height: 6,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color(0xFF2E9E5B),
+                color: Color(0xFF2E9E4F),
               ),
             ),
           if (urgent || item.live) const SizedBox(width: 5),

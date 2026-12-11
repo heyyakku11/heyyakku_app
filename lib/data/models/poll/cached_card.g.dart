@@ -45,42 +45,43 @@ const CachedCardSchema = CollectionSchema(
       name: r'isDeleted',
       type: IsarType.bool,
     ),
-    r'isSync': PropertySchema(id: 8, name: r'isSync', type: IsarType.bool),
-    r'minVotes': PropertySchema(id: 9, name: r'minVotes', type: IsarType.long),
+    r'isDraft': PropertySchema(id: 8, name: r'isDraft', type: IsarType.bool),
+    r'isSync': PropertySchema(id: 9, name: r'isSync', type: IsarType.bool),
+    r'minVotes': PropertySchema(id: 10, name: r'minVotes', type: IsarType.long),
     r'optionTexts': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'optionTexts',
       type: IsarType.stringList,
     ),
-    r'position': PropertySchema(id: 11, name: r'position', type: IsarType.long),
+    r'position': PropertySchema(id: 12, name: r'position', type: IsarType.long),
     r'question': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'question',
       type: IsarType.string,
     ),
     r'resultsUnlocked': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'resultsUnlocked',
       type: IsarType.bool,
     ),
     r'shareCode': PropertySchema(
-      id: 14,
+      id: 15,
       name: r'shareCode',
       type: IsarType.string,
     ),
     r'totalVoteCount': PropertySchema(
-      id: 15,
+      id: 16,
       name: r'totalVoteCount',
       type: IsarType.long,
     ),
-    r'uid': PropertySchema(id: 16, name: r'uid', type: IsarType.string),
+    r'uid': PropertySchema(id: 17, name: r'uid', type: IsarType.string),
     r'updatedAt': PropertySchema(
-      id: 17,
+      id: 18,
       name: r'updatedAt',
       type: IsarType.dateTime,
     ),
     r'voteProgress': PropertySchema(
-      id: 18,
+      id: 19,
       name: r'voteProgress',
       type: IsarType.long,
     ),
@@ -161,17 +162,18 @@ void _cachedCardSerialize(
   writer.writeBool(offsets[5], object.isActive);
   writer.writeBool(offsets[6], object.isCheck);
   writer.writeBool(offsets[7], object.isDeleted);
-  writer.writeBool(offsets[8], object.isSync);
-  writer.writeLong(offsets[9], object.minVotes);
-  writer.writeStringList(offsets[10], object.optionTexts);
-  writer.writeLong(offsets[11], object.position);
-  writer.writeString(offsets[12], object.question);
-  writer.writeBool(offsets[13], object.resultsUnlocked);
-  writer.writeString(offsets[14], object.shareCode);
-  writer.writeLong(offsets[15], object.totalVoteCount);
-  writer.writeString(offsets[16], object.uid);
-  writer.writeDateTime(offsets[17], object.updatedAt);
-  writer.writeLong(offsets[18], object.voteProgress);
+  writer.writeBool(offsets[8], object.isDraft);
+  writer.writeBool(offsets[9], object.isSync);
+  writer.writeLong(offsets[10], object.minVotes);
+  writer.writeStringList(offsets[11], object.optionTexts);
+  writer.writeLong(offsets[12], object.position);
+  writer.writeString(offsets[13], object.question);
+  writer.writeBool(offsets[14], object.resultsUnlocked);
+  writer.writeString(offsets[15], object.shareCode);
+  writer.writeLong(offsets[16], object.totalVoteCount);
+  writer.writeString(offsets[17], object.uid);
+  writer.writeDateTime(offsets[18], object.updatedAt);
+  writer.writeLong(offsets[19], object.voteProgress);
 }
 
 CachedCard _cachedCardDeserialize(
@@ -190,17 +192,18 @@ CachedCard _cachedCardDeserialize(
   object.isActive = reader.readBool(offsets[5]);
   object.isCheck = reader.readBool(offsets[6]);
   object.isDeleted = reader.readBool(offsets[7]);
-  object.isSync = reader.readBool(offsets[8]);
-  object.minVotes = reader.readLong(offsets[9]);
-  object.optionTexts = reader.readStringList(offsets[10]) ?? [];
-  object.position = reader.readLong(offsets[11]);
-  object.question = reader.readString(offsets[12]);
-  object.resultsUnlocked = reader.readBool(offsets[13]);
-  object.shareCode = reader.readString(offsets[14]);
-  object.totalVoteCount = reader.readLong(offsets[15]);
-  object.uid = reader.readString(offsets[16]);
-  object.updatedAt = reader.readDateTime(offsets[17]);
-  object.voteProgress = reader.readLong(offsets[18]);
+  object.isDraft = reader.readBool(offsets[8]);
+  object.isSync = reader.readBool(offsets[9]);
+  object.minVotes = reader.readLong(offsets[10]);
+  object.optionTexts = reader.readStringList(offsets[11]) ?? [];
+  object.position = reader.readLong(offsets[12]);
+  object.question = reader.readString(offsets[13]);
+  object.resultsUnlocked = reader.readBool(offsets[14]);
+  object.shareCode = reader.readString(offsets[15]);
+  object.totalVoteCount = reader.readLong(offsets[16]);
+  object.uid = reader.readString(offsets[17]);
+  object.updatedAt = reader.readDateTime(offsets[18]);
+  object.voteProgress = reader.readLong(offsets[19]);
   return object;
 }
 
@@ -230,24 +233,26 @@ P _cachedCardDeserializeProp<P>(
     case 8:
       return (reader.readBool(offset)) as P;
     case 9:
-      return (reader.readLong(offset)) as P;
-    case 10:
-      return (reader.readStringList(offset) ?? []) as P;
-    case 11:
-      return (reader.readLong(offset)) as P;
-    case 12:
-      return (reader.readString(offset)) as P;
-    case 13:
       return (reader.readBool(offset)) as P;
-    case 14:
-      return (reader.readString(offset)) as P;
-    case 15:
+    case 10:
       return (reader.readLong(offset)) as P;
-    case 16:
+    case 11:
+      return (reader.readStringList(offset) ?? []) as P;
+    case 12:
+      return (reader.readLong(offset)) as P;
+    case 13:
       return (reader.readString(offset)) as P;
+    case 14:
+      return (reader.readBool(offset)) as P;
+    case 15:
+      return (reader.readString(offset)) as P;
+    case 16:
+      return (reader.readLong(offset)) as P;
     case 17:
-      return (reader.readDateTime(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 18:
+      return (reader.readDateTime(offset)) as P;
+    case 19:
       return (reader.readLong(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1161,6 +1166,16 @@ extension CachedCardQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'isDeleted', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<CachedCard, CachedCard, QAfterFilterCondition> isDraftEqualTo(
+    bool value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'isDraft', value: value),
       );
     });
   }
@@ -2204,6 +2219,18 @@ extension CachedCardQuerySortBy
     });
   }
 
+  QueryBuilder<CachedCard, CachedCard, QAfterSortBy> sortByIsDraft() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isDraft', Sort.asc);
+    });
+  }
+
+  QueryBuilder<CachedCard, CachedCard, QAfterSortBy> sortByIsDraftDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isDraft', Sort.desc);
+    });
+  }
+
   QueryBuilder<CachedCard, CachedCard, QAfterSortBy> sortByIsSync() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isSync', Sort.asc);
@@ -2437,6 +2464,18 @@ extension CachedCardQuerySortThenBy
     });
   }
 
+  QueryBuilder<CachedCard, CachedCard, QAfterSortBy> thenByIsDraft() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isDraft', Sort.asc);
+    });
+  }
+
+  QueryBuilder<CachedCard, CachedCard, QAfterSortBy> thenByIsDraftDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isDraft', Sort.desc);
+    });
+  }
+
   QueryBuilder<CachedCard, CachedCard, QAfterSortBy> thenByIsSync() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isSync', Sort.asc);
@@ -2616,6 +2655,12 @@ extension CachedCardQueryWhereDistinct
     });
   }
 
+  QueryBuilder<CachedCard, CachedCard, QDistinct> distinctByIsDraft() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isDraft');
+    });
+  }
+
   QueryBuilder<CachedCard, CachedCard, QDistinct> distinctByIsSync() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isSync');
@@ -2742,6 +2787,12 @@ extension CachedCardQueryProperty
   QueryBuilder<CachedCard, bool, QQueryOperations> isDeletedProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'isDeleted');
+    });
+  }
+
+  QueryBuilder<CachedCard, bool, QQueryOperations> isDraftProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isDraft');
     });
   }
 

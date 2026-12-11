@@ -72,6 +72,10 @@ class CheckApiRepository extends ChangeNotifier {
   Future<UserCheckResponse> getMyCheckById(String id) =>
       _remote.getMyCheckById(id);
 
+  /// Only the owner's pick changes, so no list needs to reload.
+  Future<UserCheckResponse> updateMyCheckAnswer(String id, String optionId) =>
+      _remote.updateMyCheckAnswer(id, optionId);
+
   Future<PollReasonList> getOptionReasons(String id, String optionId) =>
       _remote.getCheckOptionReasons(id, optionId);
 
@@ -83,7 +87,8 @@ class CheckApiRepository extends ChangeNotifier {
     String id,
     String reasonId, {
     required String reason,
-  }) => _remote.reportCheckReason(id, reasonId, reason: reason);
+    bool block = false,
+  }) => _remote.reportCheckReason(id, reasonId, reason: reason, block: block);
 
   Future<UserCheckResponse> closeMyCheck(String id) async {
     final updated = await _remote.closeMyCheck(id);

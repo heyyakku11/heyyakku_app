@@ -10,6 +10,7 @@ import 'package:yakku/core/router/app_routes.dart';
 import 'package:yakku/core/theme/app_fonts.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/app_scope.dart';
+import 'package:yakku/presentation/ui/text/yakku_logo.dart';
 import 'package:yakku/presentation/ui/ui.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -26,7 +27,7 @@ double _ramp(double t, double a, double b) =>
 class _OnboardingScreenState extends State<OnboardingScreen>
     with SingleTickerProviderStateMixin {
   static const _slideCount = 3;
-  static const _stepLabels = ['Ask', 'Guess', 'Share', 'Compare'];
+  static const _stepLabels = ['Ask', 'Guess', 'Share', 'Result'];
   static const _pageDuration = Duration(milliseconds: 320);
   static const _stepDuration = Duration(milliseconds: 3000); // 3s
 
@@ -136,7 +137,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const _Wordmark(),
+              const YakkuLogo(),
               TextButton(
                 onPressed: _finishOnboarding,
                 style: TextButton.styleFrom(
@@ -173,10 +174,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           const SizedBox(height: 12),
           _PageDots(count: _slideCount, index: _page, onSelected: _goToPage),
           const SizedBox(height: 12),
-          AppPrimaryButton(
-            label: _buttonLabel,
-            onPressed: _onPrimaryPressed,
-          ),
+          AppPrimaryButton(label: _buttonLabel, onPressed: _onPrimaryPressed),
           const SizedBox(height: 4),
         ],
       ),
@@ -343,7 +341,7 @@ class _SlideHowItWorks extends StatelessWidget {
         t: t,
       ),
       2 => _ShareStepCard(key: const ValueKey('share-step'), t: t),
-      _ => _CompareStepCard(key: const ValueKey('compare-step'), t: t),
+      _ => _CompareStepCard(key: const ValueKey('result-step'), t: t),
     };
   }
 
@@ -377,10 +375,7 @@ class _SlideHowItWorks extends StatelessWidget {
               final t = progress.value;
               return _fadeFromCenter(
                 t: t,
-                child: SizedBox(
-                  width: double.infinity,
-                  child: _stepBody(t),
-                ),
+                child: SizedBox(width: double.infinity, child: _stepBody(t)),
               );
             },
           ),
@@ -400,9 +395,7 @@ class _SlideHowItWorks extends StatelessWidget {
                     alignment: Alignment.bottomLeft,
                     child: SizedBox(
                       width: 340,
-                      child: _Headline(
-                        spans: [TextSpan(text: _titles[step])],
-                      ),
+                      child: _Headline(spans: [TextSpan(text: _titles[step])]),
                     ),
                   ),
                 ),
@@ -446,8 +439,9 @@ class _StepTab extends StatelessWidget {
               maxLines: 1,
               softWrap: false,
               style: TextStyle(
-                color:
-                    selected ? YakkuPalette.white : YakkuPalette.textSecondary,
+                color: selected
+                    ? YakkuPalette.white
+                    : YakkuPalette.textSecondary,
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
               ),
@@ -678,7 +672,7 @@ class _ShareStepCard extends StatelessWidget {
                           // Same Bricolage brand face as Guess tab title.
                           style: AppTextStyles.brand(
                             fontSize: 22,
-            
+
                             color: YakkuPalette.white,
                           ),
                         ),
@@ -777,10 +771,7 @@ class _ShareStepCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Yakku.',
-                style: AppTextStyles.brand(fontSize: 18),
-              ),
+              Text('Yakku.', style: AppTextStyles.brand(fontSize: 18)),
               const Text(
                 'Vibe Check',
                 style: TextStyle(
@@ -851,10 +842,7 @@ class _ShareStepCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadii.md),
                     border: Border.all(color: YakkuPalette.Ink, width: 1),
                     boxShadow: const [
-                      BoxShadow(
-                        color: YakkuPalette.Ink,
-                        offset: Offset(0, 3),
-                      ),
+                      BoxShadow(color: YakkuPalette.Ink, offset: Offset(0, 3)),
                     ],
                   ),
                   child: Text(
@@ -1207,10 +1195,7 @@ class _VersusTile extends StatelessWidget {
                 ),
             ],
           ),
-          Text(
-            answer,
-            style: AppTextStyles.brand(fontSize: 22),
-          ),
+          Text(answer, style: AppTextStyles.brand(fontSize: 22)),
         ],
       ),
     );
@@ -1406,8 +1391,9 @@ class _SlideCommunity extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: YakkuPalette.white,
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadii.md),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadii.md,
+                                  ),
                                   border: Border.all(
                                     color: YakkuPalette.Ink,
                                     width: 1,
@@ -1448,16 +1434,16 @@ class _SlideCommunity extends StatelessWidget {
                   angle: 0.01,
                   text: 'Talk to him alone first. Not in front of her.',
                 ),
-                const SizedBox(height: 15),
+                const SizedBox(height: 8),
                 const _AnswerBubble(
                   angle: -0.04,
                   text: 'Ask her how she feels before you say anything to him.',
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
                 Text(
                   "Ask the community what you can\'t ask your friends.",
-                        style: AppTextStyles.brand(fontSize: 36),
-                      ),
+                  style: AppTextStyles.brand(fontSize: 36),
+                ),
               ],
             ),
           ),
@@ -1479,7 +1465,7 @@ class _AnswerBubble extends StatelessWidget {
       angle: angle,
       child: Container(
         margin: const EdgeInsets.only(left: 16, right: 8),
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: YakkuPalette.white,
           borderRadius: BorderRadius.circular(AppRadii.field),
@@ -1504,24 +1490,12 @@ class _AnswerBubble extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              text,
-              style: AppTextStyles.body.copyWith(height: 1.25),
-            ),
+            Text(text, style: AppTextStyles.body.copyWith(height: 1.25)),
           ],
         ),
       ),
     );
   }
-}
-
-class _Wordmark extends StatelessWidget {
-  const _Wordmark();
-
-  @override
-  Widget build(BuildContext context) => const YakkuWordmark(
-    color: YakkuPalette.textPrimary,
-  );
 }
 
 class _PreviewStack extends StatefulWidget {
@@ -1785,10 +1759,7 @@ class _Chip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         child: Text(
           label,
-          style: AppTextStyles.label.copyWith(
-            color: textColor,
-            fontSize: 14,
-          ),
+          style: AppTextStyles.label.copyWith(color: textColor, fontSize: 14),
         ),
       ),
     );

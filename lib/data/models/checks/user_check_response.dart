@@ -56,6 +56,8 @@ class UserCheckResponse {
     this.expiresAt,
     this.isClosed = false,
     this.closedAt,
+    this.status = '',
+    this.isFunCard = false,
   });
 
   final String id;
@@ -89,10 +91,30 @@ class UserCheckResponse {
   /// When the owner closed the card; null while it is open.
   final DateTime? closedAt;
 
+  /// Lifecycle state from the server. Before sharing it is `CREATED` for a
+  /// check and `DRAFT` for a fun card; then `ACTIVE`, `CLOSED` or `EXPIRED`.
+  final String status;
+
+  /// A made fun card rather than a weekly check. It has its own endpoints;
+  /// the payload looks the same, so whoever loads it says which it is.
+  final bool isFunCard;
+
+  /// The name the API uses for this card (access, payments, notifications).
+  String get contentType => isFunCard ? 'funcard' : 'check';
+
+  /// The owner may change their own answer only before the card is shared.
+  bool get canEditAnswer =>
+      isOwner &&
+      !isClosed &&
+      const {'CREATED', 'DRAFT'}.contains(status.toUpperCase());
+
   /// True when the server has actually sent the results.
   bool get resultsVisible => resultsUnlocked && totalVotes != null;
 
-  factory UserCheckResponse.fromJson(Map<String, dynamic> json) {
+  factory UserCheckResponse.fromJson(
+    Map<String, dynamic> json, {
+    bool isFunCard = false,
+  }) {
     final rawOptions =
         json['options'] as List<dynamic>? ??
         json['pollOptions'] as List<dynamic>? ??
@@ -120,6 +142,8 @@ class UserCheckResponse {
       expiresAt: DateTime.tryParse(json['expiresAt']?.toString() ?? ''),
       isClosed: json['isClosed'] as bool? ?? false,
       closedAt: DateTime.tryParse(json['closedAt']?.toString() ?? ''),
+      status: json['status']?.toString() ?? '',
+      isFunCard: isFunCard,
     );
   }
 }

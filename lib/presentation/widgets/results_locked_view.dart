@@ -15,6 +15,8 @@ class ResultsLockedView extends StatelessWidget {
     required this.progress,
     required this.minVotes,
     this.onShareAgain,
+    this.onEdit,
+    this.editLabel = 'Change my answer',
     this.tag,
     this.backgroundColor,
     this.cardColor,
@@ -78,6 +80,11 @@ class ResultsLockedView extends StatelessWidget {
 
   /// Opens the share screen. Null when the card is closed: sharing waits until it is reshared.
   final VoidCallback? onShareAgain;
+
+  /// Shows an edit button, labelled [editLabel], above the bottom button. Only
+  /// set for a card that has not been shared yet.
+  final VoidCallback? onEdit;
+  final String editLabel;
 
   /// Small caption at the top right of the card, e.g. "TRUST CHECK".
   final String? tag;
@@ -285,6 +292,16 @@ class ResultsLockedView extends StatelessWidget {
             ),
           ),
         ),
+        if (onEdit != null)
+          TextButton.icon(
+            onPressed: busy ? null : onEdit,
+            style: TextButton.styleFrom(foregroundColor: YakkuPalette.primary),
+            icon: const Icon(Icons.edit_rounded, size: 18),
+            label: Text(
+              editLabel,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+            ),
+          ),
         if (resultsReady && onViewResults != null)
           _BottomButton(
             label: 'View results',

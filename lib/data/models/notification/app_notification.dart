@@ -123,7 +123,7 @@ class NotificationTarget {
           screen: screen ?? 'askBackConversation',
           conversationId: conversationId,
           contentId: contentId,
-          isCheck: type == 'check',
+          isCheck: type == 'check' || type == 'funcard',
         );
       }
 
@@ -140,12 +140,15 @@ class NotificationTarget {
       }
 
       if (contentId == null || contentId.isEmpty) return null;
-      if (type != null && type != 'poll' && type != 'check') return null;
+      if (type != null && !const {'poll', 'check', 'funcard'}.contains(type)) {
+        return null;
+      }
 
       return NotificationTarget(
         screen: screen,
         contentId: contentId,
-        isCheck: type == 'check',
+        // A made fun card opens the same way as a made check.
+        isCheck: type == 'check' || type == 'funcard',
       );
     } catch (_) {
       return null;

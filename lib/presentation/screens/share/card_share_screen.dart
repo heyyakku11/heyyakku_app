@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:yakku/core/share/adapters/instagram_share_adapter.dart';
+import 'package:yakku/core/share/card_share_tracking.dart';
 import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/share/share_platform_adapter.dart';
 import 'package:yakku/core/share/share_result.dart';
@@ -27,6 +28,7 @@ class CardShareScreen extends StatefulWidget {
     this.minVotes = AppLimits.minVotesToReveal,
     this.title,
     this.celebrate = false,
+    this.onShared,
     this.attachLink = true,
     this.showStoryTip = true,
     this.confirmAfterStory = true,
@@ -38,6 +40,9 @@ class CardShareScreen extends StatefulWidget {
   /// card that was just created; reopening the share screen later never
   /// celebrates.
   final bool celebrate;
+
+  /// Called when a share that makes the card live succeeds.
+  final VoidCallback? onShared;
 
   /// Optional heading shown above the preview (for example "Share your result").
   final String? title;
@@ -134,7 +139,11 @@ class _CardShareScreenState extends State<CardShareScreen> {
     if (_busy != null) return null;
     setState(() => _busy = adapter);
     try {
-      return await runShare(adapter, widget.buildPayload);
+      final result = await runShare(adapter, widget.buildPayload);
+      if (result is ShareSuccess && cardShareRouteFor(adapter.id) != null) {
+        widget.onShared?.call();
+      }
+      return result;
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -202,6 +211,8 @@ class _CardShareScreenState extends State<CardShareScreen> {
                             busy: _busy == _instagramStory,
                             onPressed: _busy == null ? _onStoryTap : null,
                           ),
+                          const SizedBox(height: AppSpacing.md),
+                          const StoryPrivacyNote(),
                         ],
                       ),
                     ),
@@ -290,6 +301,32 @@ class _StoryButton extends StatelessWidget {
                   ],
                 ),
         ),
+      ),
+    );
+  }
+}
+
+/// "🔒 Only you see your guess."
+class StoryPrivacyNote extends StatelessWidget {
+  const StoryPrivacyNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.lock_outline_rounded, size: 14, color: YakkuPalette.Ink),
+          SizedBox(width: 6),
+          Text(
+            'Friends see the question. Never your guess.',
+            style: TextStyle(
+              color: YakkuPalette.Ink,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
       ),
     );
   }

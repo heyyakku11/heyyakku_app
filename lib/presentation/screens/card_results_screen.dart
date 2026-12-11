@@ -20,10 +20,13 @@ import 'package:yakku/presentation/screens/share_result_screen.dart';
 import 'package:yakku/presentation/widgets/app_alert.dart';
 import 'package:yakku/presentation/widgets/card_actions_sheet.dart';
 import 'package:yakku/presentation/widgets/card_top_bar.dart';
-import 'package:yakku/presentation/widgets/report_reason_sheet.dart';
+import 'package:yakku/presentation/widgets/edit_check_answer_sheet.dart';
+import 'package:yakku/presentation/widgets/edit_poll_sheet.dart';
+import 'package:yakku/presentation/screens/ask_back/block_report_sheets.dart';
 import 'package:yakku/presentation/ui/components/app_plan_chip.dart';
 import 'package:yakku/presentation/ui/stickers/app_sticker.dart';
 import 'package:yakku/presentation/ui/text/app_text_styles.dart';
+import 'package:yakku/presentation/widgets/results_closed_view.dart';
 import 'package:yakku/presentation/widgets/results_locked_view.dart';
 import 'package:yakku/presentation/widgets/skeleton.dart';
 
@@ -104,13 +107,15 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
     super.initState();
     if (widget.pollId != null) {
       _loading = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _loadPoll());
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openPoll());
     }
     // GET /checks/mine is summary-only (empty options). Load full detail so
-    // unlocked results have tallies instead of an empty screen.
-    if (widget.check != null && widget.check!.options.isEmpty) {
-      _loading = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _loadCheck());
+    // unlocked results have tallies instead of an empty screen. A check passed
+    // in with its options may be old, so the owner's is refreshed too.
+    final check = widget.check;
+    if (check != null && (check.options.isEmpty || check.isOwner)) {
+      _loading = check.options.isEmpty;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openCheck());
     }
     if (_canSeeReasons) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -128,10 +133,17 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
     final check = widget.check;
     final contentId = check?.id ?? widget.pollId;
     if (contentId == null) return;
+    final scope = AppScope.of(context);
+    if (_access == null) {
+      final saved = await scope.resultsCache?.cardAccess(
+        _contentType,
+        contentId,
+      );
+      if (!mounted) return;
+      if (saved != null) setState(() => _access = saved);
+    }
     try {
-      final access = await AppScope.of(
-        context,
-      ).askBack.getCardAccess(check != null ? 'check' : 'poll', contentId);
+      final access = await scope.askBack.getCardAccess(_contentType, contentId);
       if (!mounted) return;
       setState(() => _access = access);
     } catch (_) {
@@ -144,19 +156,21 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
   bool get _canSeeReasons =>
       widget.pollId != null || (widget.check?.isOwner ?? false);
 
+  /// `poll`, `check` or `funcard`, as the API names this card.
+  String get _contentType => widget.check?.contentType ?? 'poll';
+
   /// The owner is looking at the results, so the "new answer" notifications for
   /// this card count as read: they leave the Activity badge and are not repeated
   /// in the 30-minute digest push. Best effort; a failure changes nothing here.
   Future<void> _markCardNotificationsRead() async {
     if (!mounted) return;
     final check = widget.check;
-    final contentType = check != null ? 'check' : 'poll';
     final contentId = check?.id ?? widget.pollId;
     if (contentId == null) return;
     try {
       await AppScope.of(
         context,
-      ).notifications.markContentRead(contentType, contentId);
+      ).notifications.markContentRead(_contentType, contentId);
     } catch (_) {
       // They stay unread and are marked read the next time the card is opened.
     }
@@ -178,23 +192,105 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
     return scope.userRemote.getPollOptionReasons(widget.pollId!, optionId);
   }
 
-  /// Asks why, then reports the reason. It stays visible, marked as reported,
-  /// until an admin decides. Null when the owner backed out or it failed.
+  Future<PollReasonList?> _savedReasons(String optionId) async {
+    final cache = AppScope.of(context).resultsCache;
+    final check = widget.check;
+    if (check != null) return cache?.checkReasons(check.id, optionId);
+    return cache?.pollReasons(widget.pollId!, optionId);
+  }
+
+  Future<PollCustomAnswerList?> _savedCustomAnswers() async {
+    final cache = AppScope.of(context).resultsCache;
+    final check = widget.check;
+    if (check != null) return cache?.checkCustomAnswers(check.id);
+    return cache?.pollCustomAnswers(widget.pollId!);
+  }
+
+  /// Reloads the tallies and the plan behind the screen, after coming back
+  /// from an option, where the card may have been unlocked.
+  Future<void> _refresh() async {
+    if (!mounted) return;
+    await Future.wait([
+      _loadAccess(),
+      widget.check != null ? _refreshCheck() : _refreshPoll(),
+    ]);
+  }
+
+  /// Offers to report the reason, or to block whoever wrote it too. The reason
+  /// stays visible, marked as reported, until an admin decides. Null when the
+  /// owner backed out or it failed.
   Future<ReasonReportResult?> _reportReason(String reasonId) async {
     final scope = AppScope.of(context);
     final check = widget.check;
-    // The sheets send the report themselves: they stay open with the error if
-    // it fails, and on success close and show "Thanks for telling us".
-    return showReportFlow<ReasonReportResult>(
-      context,
-      submit: (reason) => check != null
-          ? scope.checkApi.reportReason(check.id, reasonId, reason: reason)
-          : scope.userRemote.reportPollReason(
+    ReasonReportResult? result;
+    Future<void> send(String reason, {bool block = false}) async {
+      result = check != null
+          ? await scope.checkApi.reportReason(
+              check.id,
+              reasonId,
+              reason: reason,
+              block: block,
+            )
+          : await scope.userRemote.reportPollReason(
               widget.pollId!,
               reasonId,
               reason: reason,
-            ),
+              block: block,
+            );
+    }
+
+    final action = await showBlockReportFlow(
+      context,
+      reportDescription: "Sends this reason to our team. They won't be told.",
+      blockDescription:
+          'Reports it, and they can no longer vote on your cards or ask you '
+          "back. They won't be told.",
+      report: send,
+      block: (reason) => send(reason, block: true),
     );
+    switch (action) {
+      case BlockReportAction.report:
+        AppToast.show('Report sent. Thanks for telling us.');
+      case BlockReportAction.block:
+        AppToast.show('Blocked. Thanks for telling us.');
+      case null:
+        break;
+    }
+    return result;
+  }
+
+  /// Shows the saved poll at once and refreshes it behind the screen. The
+  /// "results are ready" push waits for fresh data: the saved copy predates it.
+  Future<void> _openPoll() async {
+    if (!mounted) return;
+    final saved = widget.celebrateReady
+        ? null
+        : await AppScope.of(context).resultsCache?.poll(widget.pollId!);
+    if (!mounted) return;
+    if (saved == null) return _loadPoll();
+    setState(() {
+      _loadedPoll = saved;
+      _loading = false;
+    });
+    await _refreshPoll();
+  }
+
+  /// Like [_openPoll], for a made check or fun card.
+  Future<void> _openCheck() async {
+    if (!mounted) return;
+    final check = widget.check!;
+    // Opened with full detail: it is already on screen.
+    if (check.options.isNotEmpty) return _refreshCheck();
+    final saved = widget.celebrateReady
+        ? null
+        : await AppScope.of(context).resultsCache?.check(check.id);
+    if (!mounted) return;
+    if (saved == null) return _loadCheck();
+    setState(() {
+      _latestCheck = saved;
+      _loading = false;
+    });
+    await _refreshCheck();
   }
 
   Future<void> _loadPoll() async {
@@ -241,6 +337,51 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
         _error = "Couldn't load the results.";
         _loading = false;
       });
+    }
+  }
+
+  /// Reloads the made check without the loading skeleton. A failure keeps what
+  /// is on screen.
+  Future<void> _refreshCheck() async {
+    final id = widget.check?.id;
+    if (id == null || !mounted) return;
+    try {
+      final check = await AppScope.of(context).checkApi.getMyCheckById(id);
+      if (!mounted) return;
+      setState(() => _latestCheck = check);
+    } catch (_) {
+      // The server still rejects an edit that is no longer allowed.
+    }
+  }
+
+  Future<void> _editAnswer(UserCheckResponse check) async {
+    final updated = await showEditCheckAnswerSheet(context, check);
+    if (!mounted) return;
+    if (updated != null) {
+      setState(() => _latestCheck = updated);
+    } else {
+      // Closed without saving, possibly because the check was shared meanwhile.
+      await _refreshCheck();
+    }
+  }
+
+  Future<void> _editPoll(PollResponse poll) async {
+    await showEditPollSheet(context, poll);
+    await _refreshPoll();
+  }
+
+  /// Like [_refreshCheck], for a poll opened by id.
+  Future<void> _refreshPoll() async {
+    final id = widget.pollId;
+    if (id == null || !mounted) return;
+    try {
+      final poll = await AppScope.of(context).pollApi.getPollById(id);
+      if (!mounted) return;
+      // The lists show the question, so they reload after an edit.
+      if (poll.question != _loadedPoll?.question) _changed = true;
+      setState(() => _loadedPoll = poll);
+    } catch (_) {
+      // The server still rejects an edit that is no longer allowed.
     }
   }
 
@@ -304,22 +445,30 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
       case CardAction.reshare:
         await _reshare(check: check, poll: poll);
       case CardAction.delete:
-        await _confirmAndRun(
-          title: 'Delete this card?',
-          message: 'This card will be removed.',
-          confirmLabel: 'Delete',
-          failure: 'Could not delete the card',
-          run: (users) async {
-            // Hidden on the device at once; the server delete is retried in the background.
-            await AppScope.of(
-              context,
-            ).myCards.delete(id: check?.id ?? poll!.id, isCheck: check != null);
-            if (!mounted) return;
-            _changed = true;
-            Navigator.of(context).pop(true);
-          },
-        );
+        await _delete(check: check, poll: poll);
     }
+  }
+
+  /// Asks first, then deletes the card and leaves the screen.
+  Future<void> _delete({
+    required UserCheckResponse? check,
+    required PollResponse? poll,
+  }) {
+    return _confirmAndRun(
+      title: 'Delete this card?',
+      message: 'This card will be removed.',
+      confirmLabel: 'Delete',
+      failure: 'Could not delete the card',
+      run: (users) async {
+        // Hidden on the device at once; the server delete is retried in the background.
+        await AppScope.of(
+          context,
+        ).myCards.delete(id: check?.id ?? poll!.id, isCheck: check != null);
+        if (!mounted) return;
+        _changed = true;
+        Navigator.of(context).pop(true);
+      },
+    );
   }
 
   /// Opens a closed card again. Sharing stays blocked until this succeeds and `closedAt` is cleared.
@@ -504,8 +653,11 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
             children: [
               CardTopBar(
                 onBack: _onBack,
+                // The closed-without-results view has its own buttons.
                 onMenu:
-                    (_loadedPoll != null || (widget.check?.isOwner ?? false))
+                    !_closedWithoutResults &&
+                        (_loadedPoll != null ||
+                            (widget.check?.isOwner ?? false))
                     ? _openMenu
                     : null,
                 // Under the vote limit a made check is titled by its type (for example Trust Check).
@@ -524,6 +676,28 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
     final check = widget.check;
     if (check == null || check.resultsUnlocked) return null;
     return check.title.trim().isEmpty ? null : check.title;
+  }
+
+  /// The card ended under its vote limit, so there will be no results.
+  bool get _closedWithoutResults {
+    if (_loading) return false;
+    final unlocked =
+        _currentCheck?.resultsUnlocked ??
+        (widget.poll ?? _loadedPoll)?.resultsUnlocked;
+    return unlocked == false && _data()?.isLive == false;
+  }
+
+  Widget _closedBody() {
+    final check = _currentCheck;
+    final poll = widget.poll ?? _loadedPoll;
+    final owner = _canSeeReasons;
+    return ResultsClosedView(
+      question: _data()!.question,
+      answered: check?.voteProgress ?? poll!.voteProgress,
+      minVotes: check?.minVotes ?? poll!.minVotes,
+      onAskAgain: owner ? () => _reshare(check: check, poll: poll) : null,
+      onDelete: owner ? () => _delete(check: check, poll: poll) : null,
+    );
   }
 
   /// Under the vote limit the server sends no results, only progress.
@@ -554,7 +728,14 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
             : null,
         onShareAgain: celebrating || !live
             ? null
-            : () => _openCardShare(checkShareRoute(check)),
+            : () async {
+                await _openCardShare(checkShareRoute(check));
+                // Sharing locks the answer, so the edit button must go.
+                await _refreshCheck();
+              },
+        onEdit: !celebrating && live && check.canEditAnswer
+            ? () => _editAnswer(check)
+            : null,
       );
     }
 
@@ -586,7 +767,20 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
           : null,
       onShareAgain: celebrating || !live
           ? null
-          : () => _openCardShare(pollShareRoute(poll)),
+          : () async {
+              await _openCardShare(pollShareRoute(poll));
+              // Sharing locks the card, so the edit button must go.
+              await _refreshPoll();
+            },
+      // Only the owner's own view (opened by id) of a poll not shared yet.
+      onEdit:
+          !celebrating &&
+              live &&
+              widget.pollId != null &&
+              poll.status.toLowerCase() == 'draft'
+          ? () => _editPoll(poll)
+          : null,
+      editLabel: 'Edit card',
     );
   }
 
@@ -651,6 +845,7 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
 
   Widget _body(_ResultsData? data) {
     if (_loading) return const _CardResultsSkeleton();
+    if (_closedWithoutResults) return _closedBody();
     final locked = _lockedBody();
     if (locked != null) return locked;
     if (data == null || data.tallies.isEmpty) {
@@ -790,8 +985,10 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
               tally: tallies[i],
               top: i == 0 && tallies[i].votes > 0,
               loadReasons: _canSeeReasons ? _loadReasons : null,
+              savedReasons: _savedReasons,
+              onClosed: _refresh,
               onReport: _reportReason,
-              contentType: widget.check != null ? 'check' : 'poll',
+              contentType: _contentType,
               contentId: widget.check?.id ?? widget.pollId,
             ),
             const SizedBox(height: 10),
@@ -800,8 +997,10 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
             count: data.customCount,
             total: data.voters,
             loadAnswers: _canSeeReasons ? _loadCustomAnswers : null,
+            savedAnswers: _savedCustomAnswers,
+            onClosed: _refresh,
             onReport: _reportReason,
-            contentType: widget.check != null ? 'check' : 'poll',
+            contentType: _contentType,
             contentId: widget.check?.id ?? widget.pollId,
           ),
           if (!data.isLive) ...[
@@ -1734,6 +1933,8 @@ class _ResultRow extends StatefulWidget {
     required this.tally,
     this.top = false,
     this.loadReasons,
+    required this.savedReasons,
+    required this.onClosed,
     required this.onReport,
     this.contentType,
     this.contentId,
@@ -1746,6 +1947,10 @@ class _ResultRow extends StatefulWidget {
 
   /// Null when the viewer cannot read reasons (not the owner).
   final Future<PollReasonList> Function(String optionId)? loadReasons;
+  final Future<PollReasonList?> Function(String optionId) savedReasons;
+
+  /// The option screen was closed.
+  final VoidCallback onClosed;
   final Future<ReasonReportResult?> Function(String reasonId) onReport;
   final String? contentType;
   final String? contentId;
@@ -1762,9 +1967,10 @@ class _ResultRowState extends State<_ResultRow> {
   /// Only the owner can read reasons, and only when there are some.
   bool get _canOpen => widget.loadReasons != null && _count > 0;
 
-  void _open() {
+  Future<void> _open() async {
     final tally = widget.tally;
-    Navigator.of(context).push(
+    final onClosed = widget.onClosed;
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => OptionReasonsScreen(
           label: tally.label,
@@ -1773,12 +1979,14 @@ class _ResultRowState extends State<_ResultRow> {
           votes: tally.votes,
           count: _count,
           loadReasons: () => widget.loadReasons!(tally.id),
+          savedReasons: () => widget.savedReasons(tally.id),
           onReport: widget.onReport,
           contentType: widget.contentType,
           contentId: widget.contentId,
         ),
       ),
     );
+    onClosed();
   }
 
   @override
@@ -1816,6 +2024,8 @@ class _OwnOptionsRow extends StatelessWidget {
     required this.count,
     required this.total,
     this.loadAnswers,
+    required this.savedAnswers,
+    required this.onClosed,
     required this.onReport,
     this.contentType,
     this.contentId,
@@ -1826,6 +2036,10 @@ class _OwnOptionsRow extends StatelessWidget {
 
   /// Null when the viewer cannot read the answers (not the owner).
   final Future<PollCustomAnswerList> Function()? loadAnswers;
+  final Future<PollCustomAnswerList?> Function() savedAnswers;
+
+  /// The answers screen was closed.
+  final VoidCallback onClosed;
   final Future<ReasonReportResult?> Function(String reasonId) onReport;
   final String? contentType;
   final String? contentId;
@@ -1834,20 +2048,22 @@ class _OwnOptionsRow extends StatelessWidget {
 
   double get _fraction => total <= 0 ? 0.0 : (count / total).clamp(0.0, 1.0);
 
-  void _open(BuildContext context) {
-    Navigator.of(context).push(
+  Future<void> _open(BuildContext context) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CustomAnswersScreen(
           percent: (_fraction * 100).round(),
           fraction: _fraction,
           count: count,
           loadAnswers: loadAnswers!,
+          savedAnswers: savedAnswers,
           onReport: onReport,
           contentType: contentType,
           contentId: contentId,
         ),
       ),
     );
+    onClosed();
   }
 
   @override

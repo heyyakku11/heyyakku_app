@@ -10,7 +10,6 @@ import 'package:yakku/data/models/plans/yakku_plan.dart';
 import 'package:yakku/data/models/user/user_profile_response.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/auth/open_sign_up.dart';
-import 'package:yakku/presentation/screens/create/create_screen.dart';
 import 'package:yakku/presentation/screens/personality/personality_navigation.dart';
 import 'package:yakku/presentation/screens/profile/draft_screen.dart';
 import 'package:yakku/presentation/screens/profile/my_cards_screen.dart';
@@ -276,7 +275,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         upgradePlans: _upgradePlans,
                         askBackLimit: _askBackLimit,
                         onSeePlans: () => _onSeePlans(),
-                        onAskNew: () => showCreatePollSheet(context),
                         onGetLove: () =>
                             _onSeePlans(initialPlanCode: YakkuPlan.loveCode),
                       ),

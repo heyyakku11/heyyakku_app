@@ -84,6 +84,10 @@ class ApiActivityPollRepository implements ActivityPollRepository {
     switch (status.toLowerCase()) {
       case 'active':
         return PollStatus.active;
+      // Not shared yet: a check is `created`, others `draft`.
+      case 'created':
+      case 'draft':
+        return PollStatus.draft;
       default:
         return PollStatus.inactive;
     }

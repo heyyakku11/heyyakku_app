@@ -73,6 +73,14 @@ class ProfileStore extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  /// Saves a name the user just changed, so it shows at once.
+  Future<void> updateName(String name) async {
+    await _hydration;
+    if (!_auth.isLoggedIn) return;
+    await _storage.update(StorageKeys.profileName, name);
+    await _reload();
+  }
+
   /// Saves a profile the API just returned, then shows what was saved.
   Future<void> apply(UserProfileResponse me) async {
     await _hydration;

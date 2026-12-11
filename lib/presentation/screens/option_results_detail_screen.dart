@@ -23,6 +23,7 @@ class OptionReasonsScreen extends StatefulWidget {
     required this.votes,
     required this.count,
     required this.loadReasons,
+    this.savedReasons,
     required this.onReport,
     this.contentType,
     this.contentId,
@@ -38,6 +39,9 @@ class OptionReasonsScreen extends StatefulWidget {
   /// Reasons the results screen knew about when it opened this screen.
   final int count;
   final Future<PollReasonList> Function() loadReasons;
+
+  /// The copy kept on the device, shown while [loadReasons] runs.
+  final Future<PollReasonList?> Function()? savedReasons;
 
   /// Asks why and reports a reason. Returns the report, or null when the owner
   /// backed out or it failed.
@@ -66,17 +70,53 @@ class _OptionReasonsScreenState extends State<OptionReasonsScreen> {
   bool get _canSpendTicket =>
       _access != null && _access!.canUnlock && !_access!.unlocked;
 
+  /// A paid plan with a ticket to spend unlocks with it, like the pill above.
+  bool get _unlocksWithTicket => _canSpendTicket && !_access!.isFreePlan;
+
+  /// Something is on screen, so a reload happens behind it.
+  bool _hasData = false;
+
+  /// Counts loads, so a slower earlier one never overwrites a newer one.
+  int _loadCount = 0;
+
   @override
   void initState() {
     super.initState();
-    _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+  }
+
+  /// Shows the saved copy at once, then fetches fresh data.
+  Future<void> _open() async {
+    if (!mounted) return;
+    final saved = widget.savedReasons;
+    if (saved != null) {
+      final cache = AppScope.of(context).resultsCache;
+      final list = await saved();
+      final type = widget.contentType;
+      final id = widget.contentId;
+      final access = type == null || id == null
+          ? null
+          : await cache?.cardAccess(type, id);
+      if (!mounted) return;
+      if (list != null) {
+        setState(() {
+          _reasons = list.items;
+          _blocked = list.blockedCount;
+          _access = access;
+          _hasData = true;
+          _loading = false;
+        });
+      }
+    }
+    await _load();
   }
 
   Future<void> _load() async {
     // Also called when a chat closes, by which time this screen may be gone.
     if (!mounted) return;
+    final load = ++_loadCount;
     setState(() {
-      _loading = true;
+      _loading = !_hasData;
       _failed = false;
     });
     try {
@@ -95,25 +135,29 @@ class _OptionReasonsScreenState extends State<OptionReasonsScreen> {
           // Reasons still render; CTA falls back to Unlock now.
         }
       }
-      if (!mounted) return;
+      if (!mounted || load != _loadCount) return;
       setState(() {
         _reasons = list.items;
         _blocked = list.blockedCount;
         _access = access;
+        _hasData = true;
         _loading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || load != _loadCount) return;
+      // A failed refresh keeps what is on screen.
       setState(() {
         _loading = false;
-        _failed = true;
+        _failed = !_hasData;
       });
     }
   }
 
-  /// Opens the plans sheet; when something was bought the reasons are loaded
+  /// The button over the hidden reasons: the ticket sheet on a paid plan, else
+  /// the plans sheet. After an unlock or a purchase the reasons are loaded
   /// again, now readable.
   Future<void> _unlock() async {
+    if (_unlocksWithTicket) return _unlockWithTicket();
     final bought = await showYakkuPlans(
       context,
       contentType: widget.contentType,
@@ -162,12 +206,10 @@ class _OptionReasonsScreenState extends State<OptionReasonsScreen> {
     // Voters who picked this option and wrote nothing. A blocked reason has
     // no text left, so it would look like one of them; it is counted apart.
     final withoutReason = widget.votes - widget.count - _blocked;
-    // On the free plan only the option's top reason is readable. Once access
-    // says reasons are revealed, trust that over stale isHidden flags.
-    final reasonsRevealed = _access?.reasonsRevealed == true;
-    final hidden = reasonsRevealed
-        ? 0
-        : _reasons.where((reason) => reason.isHidden).length;
+    // On the free plan only the option's top reason is readable. The list
+    // decides: a hidden reason has no text, so it stays blurred until a fresh
+    // list brings it.
+    final hidden = _reasons.where((reason) => reason.isHidden).length;
     final visible = _reasons.length - hidden;
     return _DetailScaffold(
       palette: _DetailPalette.reasons,
@@ -234,6 +276,7 @@ class CustomAnswersScreen extends StatefulWidget {
     required this.fraction,
     required this.count,
     required this.loadAnswers,
+    this.savedAnswers,
     required this.onReport,
     this.contentType,
     this.contentId,
@@ -243,6 +286,9 @@ class CustomAnswersScreen extends StatefulWidget {
   final double fraction;
   final int count;
   final Future<PollCustomAnswerList> Function() loadAnswers;
+
+  /// The copy kept on the device, shown while [loadAnswers] runs.
+  final Future<PollCustomAnswerList?> Function()? savedAnswers;
 
   /// Asks why and reports an answer's reason. Returns the report, or null when
   /// the owner backed out or it failed.
@@ -270,17 +316,53 @@ class _CustomAnswersScreenState extends State<CustomAnswersScreen> {
   bool get _canSpendTicket =>
       _access != null && _access!.canUnlock && !_access!.unlocked;
 
+  /// A paid plan with a ticket to spend unlocks with it, like the pill above.
+  bool get _unlocksWithTicket => _canSpendTicket && !_access!.isFreePlan;
+
+  /// Something is on screen, so a reload happens behind it.
+  bool _hasData = false;
+
+  /// Counts loads, so a slower earlier one never overwrites a newer one.
+  int _loadCount = 0;
+
   @override
   void initState() {
     super.initState();
-    _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+  }
+
+  /// Shows the saved copy at once, then fetches fresh data.
+  Future<void> _open() async {
+    if (!mounted) return;
+    final saved = widget.savedAnswers;
+    if (saved != null) {
+      final cache = AppScope.of(context).resultsCache;
+      final list = await saved();
+      final type = widget.contentType;
+      final id = widget.contentId;
+      final access = type == null || id == null
+          ? null
+          : await cache?.cardAccess(type, id);
+      if (!mounted) return;
+      if (list != null) {
+        setState(() {
+          _answers = list.items;
+          _blocked = list.blockedCount;
+          _access = access;
+          _hasData = true;
+          _loading = false;
+        });
+      }
+    }
+    await _load();
   }
 
   Future<void> _load() async {
     // Also called when a chat closes, by which time this screen may be gone.
     if (!mounted) return;
+    final load = ++_loadCount;
     setState(() {
-      _loading = true;
+      _loading = !_hasData;
       _failed = false;
     });
     try {
@@ -299,25 +381,29 @@ class _CustomAnswersScreenState extends State<CustomAnswersScreen> {
           // Answers still render; CTA falls back to Unlock now.
         }
       }
-      if (!mounted) return;
+      if (!mounted || load != _loadCount) return;
       setState(() {
         _answers = list.items;
         _blocked = list.blockedCount;
         _access = access;
+        _hasData = true;
         _loading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || load != _loadCount) return;
+      // A failed refresh keeps what is on screen.
       setState(() {
         _loading = false;
-        _failed = true;
+        _failed = !_hasData;
       });
     }
   }
 
-  /// Opens the plans sheet; when something was bought the answers are loaded
+  /// The button over the hidden answers: the ticket sheet on a paid plan, else
+  /// the plans sheet. After an unlock or a purchase the answers are loaded
   /// again, now readable.
   Future<void> _unlock() async {
+    if (_unlocksWithTicket) return _unlockWithTicket();
     final bought = await showYakkuPlans(
       context,
       contentType: widget.contentType,
@@ -370,10 +456,7 @@ class _CustomAnswersScreenState extends State<CustomAnswersScreen> {
   @override
   Widget build(BuildContext context) {
     // On the free plan only one answer is readable.
-    final reasonsRevealed = _access?.reasonsRevealed == true;
-    final hidden = reasonsRevealed
-        ? 0
-        : _answers.where((answer) => answer.isHidden).length;
+    final hidden = _answers.where((answer) => answer.isHidden).length;
     final visible = _answers.length - hidden;
     return _DetailScaffold(
       palette: _DetailPalette.custom,

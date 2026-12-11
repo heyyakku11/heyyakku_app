@@ -26,6 +26,9 @@ abstract final class ApiRoutes {
   /// Full made-check detail (options + tallies). The mine list is summary-only.
   static String myCheck(String id) => '/api/v1/checks/mine/$id';
 
+  /// Changes the owner's own answer; only while the check is not shared yet.
+  static String myCheckAnswer(String id) => '/api/v1/checks/mine/$id/answer';
+
   // Just-for-fun cards (no live or expiry date; made the same way as checks)
   static const String funCardTypes = '/api/v1/fun-cards/types';
   static const String savedCards = '/api/v1/saved-cards';
@@ -34,6 +37,7 @@ abstract final class ApiRoutes {
   static String funCardsOfType(String typeId) =>
       '/api/v1/fun-cards/types/$typeId/cards';
   static const String makeFunCard = '/api/v1/fun-cards/make';
+  static const String myFunCards = '/api/v1/fun-cards/mine';
   static String closeMyCheck(String id) => '/api/v1/checks/mine/$id/close';
   static String reshareMyCheck(String id) => '/api/v1/checks/mine/$id/reshare';
   static String deleteMyCheck(String id) => '/api/v1/checks/mine/$id';
@@ -48,6 +52,10 @@ abstract final class ApiRoutes {
 
   // Polls (owner)
   static const String createPoll = '/api/v1/polls';
+
+  /// Sets or changes the owner's own answer; only while the poll is a draft.
+  static String pollMyAnswer(String pollId) =>
+      '/api/v1/polls/$pollId/my-answer';
   static const String askedPolls = '/api/v1/polls/asked';
   static const String answeredPolls = '/api/v1/polls/answered';
 
@@ -102,8 +110,7 @@ abstract final class ApiRoutes {
       '/api/v1/community/queued-questions';
   static String communityQueuedQuestion(String id) =>
       '$communityQueuedQuestions/$id';
-  static const String regenerateAnonymousName =
-      '/api/v1/users/me/anonymous-name';
+  static const String anonymousName = '/api/v1/users/me/anonymous-name';
 
   // Notifications
   static const String notifications = '/api/v1/notifications';
@@ -125,6 +132,7 @@ abstract final class ApiRoutes {
       '$askBackConversations/$id/messages';
   static String askBackRead(String id) => '$askBackConversations/$id/read';
   static String askBackReopen(String id) => '$askBackConversations/$id/reopen';
+  static String askBackReport(String id) => '$askBackConversations/$id/report';
   static String askBackBlock(String id) => '$askBackConversations/$id/block';
 
   /// `GET ?voteId=`: what the owner can do with Ask Back on the card of a vote.

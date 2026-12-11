@@ -485,8 +485,12 @@ class _ConversationCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 12),
-              _StatusBadge(item: item),
+              // The asker is on Yakku Love: nobody takes turns, so no
+              // "Your turn" / "Waiting" chip. Ended and blocked still show.
+              if (!(item.freeFlow && (item.isYourTurn || item.isWaiting))) ...[
+                const SizedBox(height: 12),
+                _StatusBadge(item: item),
+              ],
             ],
           ),
         ),

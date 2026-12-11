@@ -32,6 +32,7 @@ import 'package:yakku/data/datasources/ask_back_remote_data_source_impl.dart';
 import 'package:yakku/presentation/screens/splash_overlay.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_inbox_controller.dart';
 import 'package:yakku/core/storage/plans_local_storage.dart';
+import 'package:yakku/core/storage/results_cache.dart';
 import 'package:yakku/core/storage/preference_storage_service.dart';
 import 'package:yakku/core/storage/secure_storage_service.dart';
 import 'package:yakku/core/storage/storage_keys.dart';
@@ -233,6 +234,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   late final PersonalityCardStore _personalityCards;
   late final PlansStore _plans;
   late final ProfileStore _profile;
+  late final ResultsCache _resultsCache;
   late final NotificationRemoteDataSource _notifications;
   late final AskBackRemoteDataSource _askBack;
   late final AskBackRealtimeService _askBackRealtime;
@@ -292,6 +294,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       tokenRefreshService: tokenRefreshService,
       onSessionExpired: () => _authController.clearLocalSession(),
     );
+    _resultsCache = ResultsCache(prefs: preferenceStorage);
+    authenticatedDio.interceptors.add(_resultsCache);
 
     _pollApi =
         widget.pollApiRepository ??
@@ -448,6 +452,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       }
       unawaited(_pendingPayments.clear());
       unawaited(_pendingPurchase.clear());
+      unawaited(_resultsCache.clear());
     }
   }
 
@@ -576,6 +581,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         personalityCards: _personalityCards,
         plans: _plans,
         profile: _profile,
+        resultsCache: _resultsCache,
         notifications: _notifications,
         deviceRegistration: _deviceRegistration,
         draftPolls: widget.draftPolls,

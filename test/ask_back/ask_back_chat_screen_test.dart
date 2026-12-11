@@ -347,6 +347,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Report'));
     await tester.pumpAndSettle();
+    expect(find.text('Report or block'), findsOneWidget);
     expect(find.text('Report'), findsOneWidget);
     expect(find.text('Block'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
@@ -377,9 +378,31 @@ void main() {
     expect(remote.blockReasons, ['Harassing me']);
     expect(find.text('Anonymous friend · blocked'), findsOneWidget);
     // The disabled bar says it; the thread has no tag for it.
-    expect(find.text('Chat ended'), findsOneWidget);
+    expect(find.text('They blocked you'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
     expect(find.byTooltip('Report'), findsNothing);
+  });
+
+  testWidgets('reporting sends the reason and keeps the chat open', (
+    tester,
+  ) async {
+    final remote = await _open(tester, history: [message(1, mine: true)]);
+
+    await tester.tap(find.byTooltip('Report'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('report-row')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Spam or scam'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('report-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(remote.reportReasons, ['Spam or scam']);
+    expect(remote.blockReasons, isEmpty);
+    expect(find.text('What happened?'), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+    // Let the toast timer finish.
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('Back and Cancel leave the chat untouched', (tester) async {
@@ -391,7 +414,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Report'), findsOneWidget);
+    expect(find.text('Report or block'), findsOneWidget);
 
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();

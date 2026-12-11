@@ -348,8 +348,9 @@ class _NavItem extends StatelessWidget {
   final bool showDot;
   final VoidCallback onTap;
 
-  static const double _iconSize = 26;
-  static const double _labelSize = 13; // was 12
+  // The Material defaults.
+  static const double _iconSize = 24;
+  static const double _labelSize = 12;
 
   @override
   Widget build(BuildContext context) {

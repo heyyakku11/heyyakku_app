@@ -25,32 +25,52 @@ class _SignUpScreenState extends State<SignUpScreen> {
   static const _phoneLength = 10;
 
   final _phoneController = TextEditingController();
-  bool _isAdult = true;
+  final _phoneFocus = FocusNode();
+  bool _isAdult = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _phoneController.addListener(() => setState(() {}));
-  }
+  // Errors stay hidden until "Send code" is tapped.
+  bool _showPhoneError = false;
+  bool _showAgeError = false;
 
   @override
   void dispose() {
     _termsTap.dispose();
     _privacyTap.dispose();
     _phoneController.dispose();
+    _phoneFocus.dispose();
     super.dispose();
   }
 
   String get _digits => _phoneController.text.replaceAll(' ', '');
 
-  bool get _canSend => _digits.length == _phoneLength && _isAdult;
-
-  /// Queues the OTP on the background worker and moves straight on; the OTP
-  /// screen observes the in-flight send and reports a failure there.
+  /// Checks the phone number, then the age box. If both pass, queues the OTP on
+  /// the background worker and moves straight on; the OTP screen observes the
+  /// in-flight send and reports a failure there.
   void _sendCode() {
+    if (_digits.length != _phoneLength) {
+      setState(() {
+        _showPhoneError = true;
+        _showAgeError = false;
+      });
+      _focusPhone();
+      return;
+    }
     FocusScope.of(context).unfocus();
+    if (!_isAdult) {
+      setState(() => _showAgeError = true);
+      return;
+    }
     AppScope.of(context).loginAuth.sendOtpInBackground(phone: '+91$_digits');
     context.pushNamed(AppRoutes.otpName, extra: _digits);
+  }
+
+  void _focusPhone() {
+    if (_phoneFocus.hasFocus) {
+      // Already focused, but the keyboard may have been closed.
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    } else {
+      _phoneFocus.requestFocus();
+    }
   }
 
   @override
@@ -91,6 +111,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         ),
                         const SizedBox(height: 10),
                         _buildPhoneRow(),
+                        if (_showPhoneError) ...[
+                          const SizedBox(height: 10),
+                          _buildError(
+                            _digits.isEmpty
+                                ? 'Enter your phone number to continue.'
+                                : 'Enter a valid 10-digit phone number.',
+                          ),
+                        ],
                         const SizedBox(height: 18),
                         _buildAgeCheck(),
                         const Spacer(),
@@ -150,6 +178,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
             height: AppFieldStyles.height,
             child: TextField(
               controller: _phoneController,
+              focusNode: _phoneFocus,
+              onChanged: (_) => setState(() => _showPhoneError = false),
               // Fill the full field height so the border matches the +91 box
               // exactly; otherwise the border hugs the text's own height.
               expands: true,
@@ -194,7 +224,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         GestureDetector(
-          onTap: () => setState(() => _isAdult = !_isAdult),
+          onTap: () => setState(() {
+            _isAdult = !_isAdult;
+            _showAgeError = false;
+          }),
           behavior: HitTestBehavior.opaque,
           child: Row(
             children: [
@@ -227,29 +260,30 @@ class _SignUpScreenState extends State<SignUpScreen> {
             ],
           ),
         ),
-        if (!_isAdult) ...[
+        if (_showAgeError) ...[
           const SizedBox(height: 14),
-          const Row(
-            children: [
-              FaIcon(
-                FontAwesomeIcons.triangleExclamation,
-                size: 14,
-                color: YakkuPalette.Error,
-              ),
-              SizedBox(width: 8),
-              AppText.error('Tick “I’m 18 or older” to continue.'),
-            ],
-          ),
+          _buildError('Tick “I’m 18 or older” to continue.'),
         ],
       ],
     );
   }
 
-  Widget _buildSendButton() {
-    return AppPrimaryButton(
-      label: 'Send code',
-      onPressed: _canSend ? _sendCode : null,
+  Widget _buildError(String message) {
+    return Row(
+      children: [
+        const FaIcon(
+          FontAwesomeIcons.triangleExclamation,
+          size: 14,
+          color: YakkuPalette.Error,
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: AppText.error(message)),
+      ],
     );
+  }
+
+  Widget _buildSendButton() {
+    return AppPrimaryButton(label: 'Send code', onPressed: _sendCode);
   }
 
   late final TapGestureRecognizer _termsTap = TapGestureRecognizer()

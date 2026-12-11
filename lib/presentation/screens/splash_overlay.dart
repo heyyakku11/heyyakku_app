@@ -1,25 +1,36 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:yakku/core/device/device_metadata_provider.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/datasources/app_remote_data_source.dart';
 import 'package:yakku/data/models/app/app_version_check_data.dart';
 import 'package:yakku/presentation/screens/force_update_screen.dart';
-import 'package:yakku/presentation/ui/ui.dart';
+import 'package:yakku/presentation/ui/text/yakku_logo.dart';
 
 /// Branded splash shown over the app right after the native splash screen.
 ///
-/// Sequence:
-/// 1. Play the Yakku splash animation (version check runs in parallel).
-/// 2. When both finish: if `forceUpdate` → [ForceUpdateScreen]; else reveal
-///    the app. The app never peeks through before that decision.
+/// Two separate animations:
+/// 1. Intro (1.9 s), every launch: in the centre of the screen "Yakkü" winks
+///    and turns into "Yakku.", and stays there.
+/// 2. Glide (1 s), every launch: the logo shrinks while it moves diagonally to
+///    the top left, where the first intro slide draws its header logo.
+///
+/// The version check runs in parallel with the intro, and the glide waits for
+/// both. If `forceUpdate` → [ForceUpdateScreen] with no glide; else reveal the
+/// app. The app never peeks through before that decision.
 class SplashOverlay extends StatefulWidget {
   const SplashOverlay({
     super.key,
     required this.child,
     this.appRemote,
     this.metadataProvider,
+    this.freezeAfterIntro = false,
   });
+
+  /// Holds the splash after the intro until it is tapped, to look at it while
+  /// working on it.
+  final bool freezeAfterIntro;
 
   final Widget? child;
 
@@ -36,12 +47,14 @@ class SplashOverlay extends StatefulWidget {
 enum _AfterSplash { pending, app, forceUpdate }
 
 class _SplashOverlayState extends State<SplashOverlay>
-    with SingleTickerProviderStateMixin {
-  static const _total = Duration(milliseconds: 3300);
+    with TickerProviderStateMixin {
+  /// The eyes are held still for a moment so the start is seen.
+  static const _introHold = 0.25;
 
-  late final AnimationController _controller;
+  late final AnimationController _intro;
+  late final AnimationController _glide;
 
-  bool _animationDone = false;
+  bool _frozen = false;
   bool _versionChecked = false;
   AppVersionCheckData? _version;
   _AfterSplash _afterSplash = _AfterSplash.pending;
@@ -49,15 +62,31 @@ class _SplashOverlayState extends State<SplashOverlay>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: _total)
-      ..addStatusListener((status) {
-        if (status == AnimationStatus.completed && mounted) {
-          _animationDone = true;
-          _finishSplashIfReady();
-        }
-      })
-      ..forward();
+    _frozen = widget.freezeAfterIntro;
+    _intro = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1900),
+    )..addStatusListener(_onStatus);
+    _glide = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    )..addStatusListener(_onStatus);
+    // Starting after the first frame keeps app start-up from eating into it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _intro.forward();
+    });
     _checkVersion();
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && mounted) _finishSplashIfReady();
+  }
+
+  /// Lets a frozen splash carry on.
+  void _unfreeze() {
+    if (!_intro.isCompleted) return;
+    _frozen = false;
+    _finishSplashIfReady();
   }
 
   Future<void> _checkVersion() async {
@@ -119,12 +148,17 @@ class _SplashOverlayState extends State<SplashOverlay>
     _finishSplashIfReady();
   }
 
-  /// Splash plays fully first; only then leave for force-update or the app.
+  /// Intro first, then the glide; only then leave for the app. A forced update
+  /// skips the glide.
   void _finishSplashIfReady() {
-    if (!_animationDone || !_versionChecked || !mounted) return;
+    if (!_intro.isCompleted || _frozen || !_versionChecked || !mounted) return;
     if (_afterSplash != _AfterSplash.pending) return;
-
     final needsForceUpdate = _version?.forceUpdate == true;
+    if (!needsForceUpdate && !_glide.isCompleted) {
+      if (!_glide.isAnimating) _glide.forward();
+      return;
+    }
+
     setState(() {
       _afterSplash =
           needsForceUpdate ? _AfterSplash.forceUpdate : _AfterSplash.app;
@@ -133,7 +167,8 @@ class _SplashOverlayState extends State<SplashOverlay>
 
   @override
   void dispose() {
-    _controller.dispose();
+    _intro.dispose();
+    _glide.dispose();
     super.dispose();
   }
 
@@ -141,156 +176,77 @@ class _SplashOverlayState extends State<SplashOverlay>
   Widget build(BuildContext context) {
     final child = widget.child ?? const SizedBox.shrink();
 
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 280),
-      switchInCurve: Curves.easeOut,
-      switchOutCurve: Curves.easeIn,
-      child: switch (_afterSplash) {
-        _AfterSplash.forceUpdate => KeyedSubtree(
-          key: const ValueKey('force-update'),
-          child: ForceUpdateScreen(
-            message: _version?.message ?? '',
-            storeUrl: _version?.storeUrl ?? '',
-          ),
-        ),
-        _AfterSplash.app => KeyedSubtree(
-          key: const ValueKey('app'),
-          child: child,
-        ),
-        _AfterSplash.pending => KeyedSubtree(
-          key: const ValueKey('splash'),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Keep the app mounted underneath so the first frame after
-              // splash is warm, but fully covered until the gate resolves.
-              child,
-              ColoredBox(
-                color: YakkuPalette.primary,
-                child: Center(child: _Wordmark(progress: _controller)),
-              ),
-            ],
-          ),
-        ),
-      },
-    );
-  }
-}
+    if (_afterSplash == _AfterSplash.forceUpdate) {
+      return ForceUpdateScreen(
+        message: _version?.message ?? '',
+        storeUrl: _version?.storeUrl ?? '',
+      );
+    }
 
-class _Wordmark extends StatelessWidget {
-  const _Wordmark({required this.progress});
-
-  final Animation<double> progress;
-
-  static const _letters = ['Y', 'a', 'k', 'k', 'u'];
-  static final _style = AppTextStyles.brand(
-    fontSize: 80.64,
-    color: YakkuPalette.white,
-  );
-
-  // Phase fractions are of the 2.3s intro; _k rescales them to the full timeline
-  // (intro + 1s hold + fade).
-  static const _k = 2300 / 3300;
-
-  // Letters stagger across 0.05-0.55 of the intro, each lasting 0.2.
-  static const _letterStart = 0.05;
-  static const _letterStep = 0.075;
-  static const _letterSpan = 0.2;
-
-  // Dot drops after the last letter lands.
-  static const _dotStart = 0.5;
-  static const _dotEnd = 0.85;
-  static const _dropHeight = 200.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final dotDrop = CurvedAnimation(
-      parent: progress,
-      curve: const Interval(
-        _dotStart * _k,
-        _dotEnd * _k,
-        curve: Curves.bounceOut,
-      ),
-    );
-    final dotAppear = CurvedAnimation(
-      parent: progress,
-      curve: const Interval(_dotStart * _k, (_dotStart + 0.05) * _k),
-    );
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
+    // The app stays mounted underneath so the first frame after splash is
+    // warm, but fully covered until the gate resolves.
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        for (var i = 0; i < _letters.length; i++)
-          _PopLetter(
-            letter: _letters[i],
-            style: _style,
-            animation: CurvedAnimation(
-              parent: progress,
-              curve: Interval(
-                (_letterStart + i * _letterStep) * _k,
-                (_letterStart + i * _letterStep + _letterSpan) * _k,
-                curve: Curves.easeOutBack,
-              ),
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(left: 4.3, bottom: 6),
-          child: AnimatedBuilder(
-            animation: progress,
-            builder: (context, child) {
-              return Opacity(
-                opacity: dotAppear.value.clamp(0.0, 1.0),
-                child: Transform.translate(
-                  offset: Offset(0, -_dropHeight * (1 - dotDrop.value)),
-                  child: child,
-                ),
-              );
-            },
-            child: const DecoratedBox(
-              decoration: BoxDecoration(
-                color: YakkuPalette.Gold,
-                shape: BoxShape.circle,
-              ),
-              child: SizedBox(width: 15.84, height: 15.84),
-            ),
-          ),
+        child,
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 280),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          child: _afterSplash == _AfterSplash.pending
+              ? _splash()
+              : const SizedBox.shrink(),
         ),
       ],
     );
   }
-}
 
-class _PopLetter extends StatelessWidget {
-  const _PopLetter({
-    required this.letter,
-    required this.style,
-    required this.animation,
-  });
-
-  final String letter;
-  final TextStyle style;
-  final Animation<double> animation;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (context, child) {
-        final t = animation.value;
-        return Opacity(
-          opacity: t.clamp(0.0, 1.0),
-          child: Transform.translate(
-            offset: Offset(0, 16 * (1 - t)),
-            child: Transform.scale(
-              scale: t,
-              alignment: Alignment.bottomCenter,
-              child: child,
+  Widget _splash() {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      key: const ValueKey('splash'),
+      value: SystemUiOverlayStyle.dark,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _unfreeze,
+        child: ColoredBox(
+          color: YakkuPalette.cream,
+          child: LayoutBuilder(
+            builder: (context, constraints) => AnimatedBuilder(
+              animation: Listenable.merge([_intro, _glide]),
+              builder: (context, _) => _logo(context, constraints.biggest),
             ),
           ),
-        );
-      },
-      child: Text(letter, style: style),
+        ),
+      ),
+    );
+  }
+
+  /// The logo in the middle of the screen. The glide moves it to where the
+  /// intro header draws it (see `OnboardingScreen`).
+  Widget _logo(BuildContext context, Size screen) {
+    final bigSize = (screen.width * 0.23).clamp(48.0, 96.0);
+    final big = YakkuLogo.sizeFor(bigSize);
+    final glide = Curves.easeInOutCubic.transform(_glide.value);
+    final position = Offset.lerp(
+      Offset((screen.width - big.width) / 2, (screen.height - big.height) / 2),
+      Offset(22, MediaQuery.paddingOf(context).top + 18),
+      glide,
+    )!;
+
+    return Stack(
+      children: [
+        Positioned(
+          left: position.dx,
+          top: position.dy,
+          child: YakkuLogo(
+            fontSize: bigSize + (40 - bigSize) * glide,
+            progress: ((_intro.value - _introHold) / (1 - _introHold)).clamp(
+              0.0,
+              1.0,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

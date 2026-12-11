@@ -5,7 +5,7 @@ import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 enum CardAction { reshare, closeNow, delete }
 
 /// Owner menu for a card: close it while it is live, reshare it once it has
-/// ended, or delete it.
+/// ended, or delete it. A card that was never shared can only be deleted.
 ///
 /// A closed card cannot be shared until it is reshared (expiry moves forward
 /// and `closedAt` is cleared). Returns the chosen action, or null.
@@ -15,6 +15,7 @@ Future<CardAction?> showCardActionsSheet(
   required bool isLive,
   String? subtitle,
   bool canManage = true,
+  bool isDraft = false,
 }) {
   return showModalBottomSheet<CardAction>(
     context: context,
@@ -29,6 +30,7 @@ Future<CardAction?> showCardActionsSheet(
       subtitle: subtitle,
       isLive: isLive,
       canManage: canManage,
+      isDraft: isDraft,
     ),
   );
 }
@@ -39,7 +41,10 @@ class _CardActionsSheet extends StatelessWidget {
     required this.subtitle,
     required this.isLive,
     required this.canManage,
+    required this.isDraft,
   });
+
+  final bool isDraft;
 
   final String question;
 
@@ -96,8 +101,10 @@ class _CardActionsSheet extends StatelessWidget {
             ],
             const SizedBox(height: 16),
             if (canManage) ...[
-              const Divider(height: 1, color: _divider),
-              if (isLive)
+              if (!isDraft) const Divider(height: 1, color: _divider),
+              if (isDraft)
+                const SizedBox.shrink()
+              else if (isLive)
                 _ActionRow(
                   icon: Icons.access_time_rounded,
                   title: 'Close card now',

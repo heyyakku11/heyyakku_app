@@ -41,6 +41,9 @@ abstract interface class AskBackRemoteDataSource {
   /// person from voting on the user's cards or asking them back.
   Future<AskBackConversation> block(String conversationId, {String? reason});
 
+  /// Reports the other person to moderation. The chat stays open.
+  Future<void> report(String conversationId, {required String reason});
+
   /// `GET /api/v1/ask-back/access`: whether the card of [voteId] is unlocked,
   /// how, and what the user's plan allows.
   Future<AskBackAccess> getAccess(String voteId);

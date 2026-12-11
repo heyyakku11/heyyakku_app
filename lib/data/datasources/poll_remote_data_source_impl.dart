@@ -5,6 +5,7 @@ import 'package:yakku/data/datasources/poll_remote_data_source.dart';
 import 'package:yakku/data/models/auth/api_response.dart';
 import 'package:yakku/data/models/poll/cast_vote_request.dart';
 import 'package:yakku/data/models/poll/cast_vote_response.dart';
+import 'package:yakku/data/models/poll/create_poll_option_request.dart';
 import 'package:yakku/data/models/poll/create_poll_request.dart';
 import 'package:yakku/data/models/poll/poll_response.dart';
 import 'package:yakku/data/models/poll/shared_content_response.dart';
@@ -72,6 +73,44 @@ class PollRemoteDataSourceImpl implements PollRemoteDataSource {
       response.data,
       emptyMessage: 'Empty create poll response',
       failureMessage: 'Create poll failed',
+      fromJson: PollResponse.fromJson,
+    );
+  }
+
+  @override
+  Future<PollResponse> updatePoll(
+    String pollId, {
+    String? question,
+    List<CreatePollOptionRequest>? options,
+  }) async {
+    final response = await dio.patch<Map<String, dynamic>>(
+      ApiRoutes.pollById(pollId),
+      data: {
+        'question': ?question,
+        if (options != null)
+          'options': [for (final option in options) option.toJson()],
+      },
+    );
+
+    return _unwrap(
+      response.data,
+      emptyMessage: 'Empty edit poll response',
+      failureMessage: 'Could not save your changes',
+      fromJson: PollResponse.fromJson,
+    );
+  }
+
+  @override
+  Future<void> setMyPollAnswer(String pollId, String optionId) async {
+    final response = await dio.patch<Map<String, dynamic>>(
+      ApiRoutes.pollMyAnswer(pollId),
+      data: {'pollOptionId': optionId},
+    );
+
+    _unwrap(
+      response.data,
+      emptyMessage: 'Empty answer response',
+      failureMessage: 'Could not save your answer',
       fromJson: PollResponse.fromJson,
     );
   }

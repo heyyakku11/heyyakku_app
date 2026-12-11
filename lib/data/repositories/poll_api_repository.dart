@@ -46,16 +46,37 @@ class PollApiRepository {
     final sortedOptions = [...poll.options]
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     if (selectedOptionIndex < sortedOptions.length) {
-      await _remote.castVote(
-        CastVoteRequest(
-          shareCode: poll.shareCode,
-          optionId: sortedOptions[selectedOptionIndex].id,
-        ),
+      // A new poll is a draft, so the owner's pick is not a vote.
+      await _remote.setMyPollAnswer(
+        poll.id,
+        sortedOptions[selectedOptionIndex].id,
       );
     }
 
     return poll;
   }
+
+  /// Edits a draft poll's question and options. See
+  /// [PollRemoteDataSource.updatePoll].
+  Future<PollResponse> updatePoll(
+    String pollId, {
+    String? question,
+    List<String>? options,
+  }) {
+    return _remote.updatePoll(
+      pollId,
+      question: question,
+      options: options == null
+          ? null
+          : [
+              for (var i = 0; i < options.length; i++)
+                CreatePollOptionRequest(text: options[i], displayOrder: i + 1),
+            ],
+    );
+  }
+
+  Future<void> setMyAnswer(String pollId, String optionId) =>
+      _remote.setMyPollAnswer(pollId, optionId);
 
   /// Casts the caller's vote: either [optionId] or a [customAnswer]
   /// ('Something else'), with an optional [reason].

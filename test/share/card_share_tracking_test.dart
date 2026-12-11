@@ -37,8 +37,15 @@ void main() {
       expect(CardShareRoute.facebook.apiValue, 3);
     });
 
-    test('does not track Copy link or unknown platforms', () {
-      expect(cardShareRouteFor(SharePlatformId.copyLink), isNull);
+    test('tracks Copy link', () {
+      expect(
+        cardShareRouteFor(SharePlatformId.copyLink),
+        CardShareRoute.copyLink,
+      );
+      expect(CardShareRoute.copyLink.apiValue, 4);
+    });
+
+    test('does not track unknown platforms', () {
       expect(cardShareRouteFor(const SharePlatformId('twitter')), isNull);
     });
   });
