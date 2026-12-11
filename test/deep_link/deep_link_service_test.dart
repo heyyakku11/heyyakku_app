@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yakku/core/deep_link/deep_link_service.dart';
 import 'package:yakku/core/deep_link/poll_deep_link.dart';
 
-const _host = 'heyyakku-web.vercel.app';
+const _host = 'www.heyyakku.com';
 const _code = 'AbC123xyz9';
 
 void main() {

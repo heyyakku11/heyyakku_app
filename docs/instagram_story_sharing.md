@@ -2,7 +2,7 @@
 
 Tapping **Instagram** on the "Your card is live" screen renders the Yakku card
 to a 1080×1920 PNG and opens Instagram's Story composer with it as the
-background. The poll link (`https://heyyakku-web.vercel.app/vote/{code}`) is
+background. The poll link (`https://www.heyyakku.com/vote/{code}`) is
 copied to the clipboard first. **No Link sticker is created automatically** —
 the user adds one in Instagram and pastes the link.
 

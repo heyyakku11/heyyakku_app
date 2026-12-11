@@ -43,7 +43,7 @@ void main() {
   group('SharePayload', () {
     test('builds canonical https URL from poll id', () {
       final p = _payload();
-      expect(p.url.toString(), 'https://heyyakku-web.vercel.app/vote/$_id');
+      expect(p.url.toString(), 'https://www.heyyakku.com/vote/$_id');
       expect(p.question, _question);
       expect(p.shareCode, _id);
     });
@@ -84,7 +84,7 @@ void main() {
 
     test('requires an https, non-local website URL', () {
       for (final base in [
-        'http://heyyakku-web.vercel.app',
+        'http://www.heyyakku.com',
         'https://localhost:7086',
         '',
       ]) {
@@ -115,7 +115,7 @@ void main() {
       final p = _payload();
       expect(
         WhatsAppShareAdapter.formatMessage(p),
-        '$_question\n\nVote here: https://heyyakku-web.vercel.app/vote/$_id',
+        '$_question\n\nVote here: https://www.heyyakku.com/vote/$_id',
       );
       final uri = WhatsAppShareAdapter.buildUri(p);
       expect(uri.host, 'wa.me');
@@ -155,7 +155,7 @@ void main() {
       String? copied;
       final adapter = CopyLinkShareAdapter(writer: (t) async => copied = t);
       final r = await adapter.share(_payload());
-      expect(copied, 'https://heyyakku-web.vercel.app/vote/$_id');
+      expect(copied, 'https://www.heyyakku.com/vote/$_id');
       expect(r, isA<ShareSuccess>());
       expect((r as ShareSuccess).feedbackMessage, 'Link copied');
     });

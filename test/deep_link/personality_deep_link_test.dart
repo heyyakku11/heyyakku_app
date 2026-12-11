@@ -49,7 +49,7 @@ const _code = 'aB3dE5gH7k';
 const _otherCode = 'Zq9xW2mN4p';
 
 /// Passed explicitly: the default web host depends on the build's ENV.
-const _web = 'https://heyyakku-web.vercel.app';
+const _web = 'https://www.heyyakku.com';
 
 const _traits = [
   PersonalityTrait(id: 't1', name: 'Kind'),
@@ -296,7 +296,7 @@ void main() {
         expect(
           PollDeepLink.personalityShareCodeFromUrl(
             Uri.parse(
-              'https://heyyakku-web.vercel.app/personality?share_code=$_code&x=1#y',
+              'https://www.heyyakku.com/personality?share_code=$_code&x=1#y',
             ),
             webBaseUrl: _web,
           ),
@@ -308,7 +308,7 @@ void main() {
     test('shareCodeFromUrl still accepts the legacy path URL', () {
       expect(
         PollDeepLink.personalityShareCodeFromUrl(
-          Uri.parse('https://heyyakku-web.vercel.app/personality/$_code?x=1#y'),
+          Uri.parse('https://www.heyyakku.com/personality/$_code?x=1#y'),
           webBaseUrl: _web,
         ),
         _code,
@@ -316,13 +316,13 @@ void main() {
     });
 
     for (final bad in [
-      'http://heyyakku-web.vercel.app/personality/$_code',
+      'http://www.heyyakku.com/personality/$_code',
       'https://evil.example.com/personality/$_code',
-      'https://heyyakku-web.vercel.app.evil.com/personality/$_code',
-      'https://heyyakku-web.vercel.app/vote/$_code',
-      'https://heyyakku-web.vercel.app/personality/',
-      'https://heyyakku-web.vercel.app/personality/not-a-code',
-      'https://heyyakku-web.vercel.app/personality/$_code/extra',
+      'https://www.heyyakku.com.evil.com/personality/$_code',
+      'https://www.heyyakku.com/vote/$_code',
+      'https://www.heyyakku.com/personality/',
+      'https://www.heyyakku.com/personality/not-a-code',
+      'https://www.heyyakku.com/personality/$_code/extra',
       'yakku://personality/$_code',
     ]) {
       test('rejects $bad', () {

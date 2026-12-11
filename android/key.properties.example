@@ -1,0 +1,10 @@
+# Copy to android/key.properties (gitignored) and fill in real values.
+# Never commit key.properties or the keystore.
+#
+# storeFile: absolute path, or relative to the android/ folder.
+#            Use forward slashes, also on Windows.
+# A backslash in a password must be written twice (\\).
+storeFile=C:/path/to/yakku-upload.jks
+storePassword=
+keyAlias=upload
+keyPassword=

@@ -35,7 +35,7 @@ class DeepLinkService {
   static const _devHost = 'heyyakku-web-git-develop-heyyakku33-9072.vercel.app';
   static const _stagingHost =
       'heyyakku-web-git-staging-heyyakku33-9072.vercel.app';
-  static const _productionHost = 'heyyakku-web.vercel.app';
+  static const _productionHost = 'www.heyyakku.com';
 
   /// Custom scheme used by the web "Open in app" button:
   /// `yakku:///vote?share_code=…` and `yakku:///personality?share_code=…`.
