@@ -103,7 +103,7 @@ void main() {
     expect(find.text('Get unlimited with Yakku Love'), findsOneWidget);
   });
 
-  testWidgets('Love shows cards unlocked and Ask something new', (
+  testWidgets('Love shows cards unlocked and See plans', (
     tester,
   ) async {
     await pumpCard(
@@ -121,7 +121,7 @@ void main() {
     expect(find.text('YOUR PLAN · YAKKU LOVE'), findsOneWidget);
     expect(find.text('18 days left'), findsOneWidget);
     expect(find.textContaining('cards unlocked · unlimited'), findsOneWidget);
-    expect(find.text('Ask something new'), findsOneWidget);
+    expect(find.text('See plans'), findsOneWidget);
   });
 
   testWidgets('See plans CTA fires callback', (tester) async {

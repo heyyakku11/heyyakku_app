@@ -56,5 +56,6 @@ abstract class CheckRemoteDataSource {
     String id,
     String reasonId, {
     required String reason,
+    bool block = false,
   });
 }

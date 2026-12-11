@@ -87,7 +87,8 @@ class CheckApiRepository extends ChangeNotifier {
     String id,
     String reasonId, {
     required String reason,
-  }) => _remote.reportCheckReason(id, reasonId, reason: reason);
+    bool block = false,
+  }) => _remote.reportCheckReason(id, reasonId, reason: reason, block: block);
 
   Future<UserCheckResponse> closeMyCheck(String id) async {
     final updated = await _remote.closeMyCheck(id);

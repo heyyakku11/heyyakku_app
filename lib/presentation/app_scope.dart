@@ -8,6 +8,7 @@ import 'package:yakku/core/payments/pending_payment_store.dart';
 import 'package:yakku/core/payments/pending_purchase_intent.dart';
 import 'package:yakku/core/payments/razorpay_checkout_service.dart';
 import 'package:yakku/core/realtime/ask_back_realtime_service.dart';
+import 'package:yakku/core/storage/results_cache.dart';
 import 'package:yakku/data/datasources/ask_back_remote_data_source.dart';
 import 'package:yakku/data/datasources/payment_remote_data_source.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_inbox_controller.dart';
@@ -58,6 +59,7 @@ class AppScope extends InheritedWidget {
     required this.personalityCards,
     required this.plans,
     required this.profile,
+    this.resultsCache,
     required super.child,
   });
 
@@ -104,6 +106,10 @@ class AppScope extends InheritedWidget {
   /// The You tab header (name, cards made), saved on the device.
   final ProfileStore profile;
 
+  /// Last responses behind the results and option detail screens. Null in
+  /// widget tests that do not need it.
+  final ResultsCache? resultsCache;
+
   PollRepository get repository => polls;
 
   static AppScope of(BuildContext context) {
@@ -140,6 +146,7 @@ class AppScope extends InheritedWidget {
         askBackInbox != oldWidget.askBackInbox ||
         personalityCards != oldWidget.personalityCards ||
         plans != oldWidget.plans ||
-        profile != oldWidget.profile;
+        profile != oldWidget.profile ||
+        resultsCache != oldWidget.resultsCache;
   }
 }

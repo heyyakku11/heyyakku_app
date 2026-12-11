@@ -490,6 +490,10 @@ class AskBackChatController extends ChangeNotifier {
   Future<void> reopenConversation() =>
       _apply(() => _remote.reopen(conversationId));
 
+  /// Reports the other person. The chat stays open.
+  Future<void> report({required String reason}) =>
+      _remote.report(conversationId, reason: reason);
+
   /// Blocks the other person and ends the chat. The server always files a
   /// report with [reason] (the label the user picked).
   Future<void> block({String? reason}) =>

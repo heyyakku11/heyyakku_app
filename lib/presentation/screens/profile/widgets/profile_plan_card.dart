@@ -16,7 +16,6 @@ class ProfilePlanCard extends StatelessWidget {
     required this.currentPlan,
     required this.upgradePlans,
     required this.onSeePlans,
-    this.onAskNew,
     this.onGetLove,
     this.askBackLimit,
   });
@@ -24,9 +23,6 @@ class ProfilePlanCard extends StatelessWidget {
   final UserPlanResponse? currentPlan;
   final List<YakkuPlan> upgradePlans;
   final VoidCallback onSeePlans;
-
-  /// "Ask something new" on the Love card; opens the create sheet.
-  final VoidCallback? onAskNew;
 
   /// Upsell to Love from Lite.
   final VoidCallback? onGetLove;
@@ -50,7 +46,7 @@ class ProfilePlanCard extends StatelessWidget {
       return _ActivePlanStatusCard(
         plan: currentPlan!,
         askBackLimit: askBackLimit,
-        onAskNew: onAskNew ?? onSeePlans,
+        onSeePlans: onSeePlans,
         onGetLove: onGetLove ?? onSeePlans,
       );
     }
@@ -72,7 +68,7 @@ class _ActivePlanStatusCard extends StatelessWidget {
     required this.plan,
     required this.askBackLimit,
     required this.onGetLove,
-    required this.onAskNew,
+    required this.onSeePlans,
   });
 
   final UserPlanResponse plan;
@@ -80,7 +76,7 @@ class _ActivePlanStatusCard extends StatelessWidget {
   /// Ask back messages each person gets on this plan; null hides the count.
   final int? askBackLimit;
   final VoidCallback onGetLove;
-  final VoidCallback onAskNew;
+  final VoidCallback onSeePlans;
 
   static const _night = Color(0xFF2A2024);
 
@@ -182,7 +178,7 @@ class _ActivePlanStatusCard extends StatelessWidget {
             width: double.infinity,
             height: 52,
             child: OutlinedButton(
-              onPressed: love ? onAskNew : onGetLove,
+              onPressed: love ? onSeePlans : onGetLove,
               style: OutlinedButton.styleFrom(
                 foregroundColor: love
                     ? YakkuPalette.Gold
@@ -194,7 +190,7 @@ class _ActivePlanStatusCard extends StatelessWidget {
                 shape: const StadiumBorder(),
               ),
               child: Text(
-                love ? 'Ask something new' : 'Get unlimited with Yakku Love',
+                love ? 'See plans' : 'Get unlimited with Yakku Love',
                 style: const TextStyle(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w800,

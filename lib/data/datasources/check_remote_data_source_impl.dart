@@ -265,13 +265,14 @@ class CheckRemoteDataSourceImpl implements CheckRemoteDataSource {
     String id,
     String reasonId, {
     required String reason,
+    bool block = false,
   }) async {
     final (response, _) = await _onMadeCard(
       id,
       ApiRoutes.reportCheckReason(id, reasonId),
       (path) => dio.post<Map<String, dynamic>>(
         path,
-        data: {'reason': reason.trim()},
+        data: {'reason': reason.trim(), if (block) 'block': true},
       ),
     );
     return parseReportResult(response.data);

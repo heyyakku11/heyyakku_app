@@ -123,6 +123,12 @@ class FakeProfileStore extends ChangeNotifier implements ProfileStore {
   bool hasSaved;
 
   @override
+  Future<void> updateName(String name) async {
+    this.name = name;
+    notifyListeners();
+  }
+
+  @override
   Future<void> apply(UserProfileResponse me) async {
     name = me.profile.anonymousName;
     cardsMade = me.stats.cardsMade;

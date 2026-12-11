@@ -375,12 +375,22 @@ class UserRemoteDataSourceImpl implements UserRemoteDataSource {
   @override
   Future<String> regenerateAnonymousName() async {
     final response = await dio.post<Map<String, dynamic>>(
-      ApiRoutes.regenerateAnonymousName,
+      ApiRoutes.anonymousName,
     );
+    return _parseAnonymousName(response.data);
+  }
 
-    final body = response.data;
+  @override
+  Future<String> saveAnonymousName() async {
+    final response = await dio.put<Map<String, dynamic>>(
+      ApiRoutes.anonymousName,
+    );
+    return _parseAnonymousName(response.data);
+  }
+
+  String _parseAnonymousName(Map<String, dynamic>? body) {
     if (body == null) {
-      throw StateError('Empty regenerate anonymous name response');
+      throw StateError('Empty anonymous name response');
     }
 
     final apiResponse = ApiResponse<String>.fromJson(body, (json) {
@@ -569,10 +579,11 @@ class UserRemoteDataSourceImpl implements UserRemoteDataSource {
     String pollId,
     String reasonId, {
     required String reason,
+    bool block = false,
   }) async {
     final response = await dio.post<Map<String, dynamic>>(
       ApiRoutes.reportPollReason(pollId, reasonId),
-      data: {'reason': reason.trim()},
+      data: {'reason': reason.trim(), if (block) 'block': true},
     );
     return parseReportResult(response.data);
   }

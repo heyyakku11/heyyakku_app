@@ -13,20 +13,26 @@ const List<String> blockReportReasons = <String>[
   'Something else',
 ];
 
-/// The block flow, in one bottom sheet with two steps:
+/// What the user chose to do about the other person.
+enum BlockReportAction { report, block }
+
+/// The report / block flow, in one bottom sheet with two steps:
 ///
-/// 1. "Report" with a red "Block" row and Cancel;
-/// 2. "What happened?" with one reason to pick, a Block button and Back.
+/// 1. a "Report" row, a red "Block" row and Cancel;
+/// 2. "What happened?" with one reason to pick, a confirm button and Back.
 ///
-/// Blocking always sends a report, so a reason is required. [submit] gets the
-/// label of the reason and blocks. When it throws, the sheet stays open and
-/// shows the error so the user can try again. Returns true once [submit]
-/// succeeded, false when the user backed out.
-Future<bool> showBlockFlow(
+/// Both send a report, so a reason is required. [report] only reports; [block]
+/// also ends the chat. When either throws, the sheet stays open and shows the
+/// error so the user can try again. Returns what was done, or null when the
+/// user backed out.
+Future<BlockReportAction?> showBlockReportFlow(
   BuildContext context, {
-  required Future<void> Function(String reason) submit,
-}) async {
-  final blocked = await showModalBottomSheet<bool>(
+  required Future<void> Function(String reason) report,
+  required Future<void> Function(String reason) block,
+  String reportDescription = _chatReportDescription,
+  String blockDescription = _chatBlockDescription,
+}) {
+  return showModalBottomSheet<BlockReportAction>(
     context: context,
     backgroundColor: YakkuPalette.white,
     isScrollControlled: true,
@@ -34,17 +40,37 @@ Future<bool> showBlockFlow(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
     ),
-    builder: (_) => BlockReportSheet(submit: submit),
+    builder: (_) => BlockReportSheet(
+      report: report,
+      block: block,
+      reportDescription: reportDescription,
+      blockDescription: blockDescription,
+    ),
   );
-  return blocked ?? false;
 }
+
+const _chatReportDescription =
+    "Sends a report to our team. The chat stays open. They won't be told.";
+const _chatBlockDescription =
+    "Ends this chat and reports them to our team. They won't be told.";
 
 enum _Step { start, pick }
 
 class BlockReportSheet extends StatefulWidget {
-  const BlockReportSheet({super.key, required this.submit});
+  const BlockReportSheet({
+    super.key,
+    required this.report,
+    required this.block,
+    this.reportDescription = _chatReportDescription,
+    this.blockDescription = _chatBlockDescription,
+  });
 
-  final Future<void> Function(String reason) submit;
+  final Future<void> Function(String reason) report;
+  final Future<void> Function(String reason) block;
+
+  /// What each choice does, in the words of the screen that opened the sheet.
+  final String reportDescription;
+  final String blockDescription;
 
   @override
   State<BlockReportSheet> createState() => _BlockReportSheetState();
@@ -55,11 +81,19 @@ class _BlockReportSheetState extends State<BlockReportSheet> {
   static const _muted = YakkuPalette.textSecondary;
 
   _Step _step = _Step.start;
+  BlockReportAction _action = BlockReportAction.report;
   String? _picked;
   bool _sending = false;
   String? _error;
 
-  Future<void> _block() async {
+  bool get _blocking => _action == BlockReportAction.block;
+
+  void _choose(BlockReportAction action) => setState(() {
+    _action = action;
+    _step = _Step.pick;
+  });
+
+  Future<void> _submit() async {
     final reason = _picked;
     if (reason == null || _sending) return;
     setState(() {
@@ -67,16 +101,18 @@ class _BlockReportSheetState extends State<BlockReportSheet> {
       _error = null;
     });
     try {
-      await widget.submit(reason);
+      await (_blocking ? widget.block : widget.report)(reason);
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(_action);
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _sending = false;
         _error = DioErrorMapper.map(
           error,
-          fallback: 'Could not block this person. Try again.',
+          fallback: _blocking
+              ? 'Could not block this person. Try again.'
+              : 'Could not send the report. Try again.',
         ).message;
       });
     }
@@ -134,72 +170,47 @@ class _BlockReportSheetState extends State<BlockReportSheet> {
     ),
   );
 
-  /// Step one: the red "Block" row.
+  /// Step one: choose between reporting and blocking.
   Widget _start() {
+    const divider = Divider(
+      height: 1,
+      thickness: 1,
+      color: YakkuPalette.roseBorder,
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _title('Report'),
+        _title('Report or block'),
         const SizedBox(height: 14),
-        const Divider(height: 1, thickness: 1, color: YakkuPalette.roseBorder),
-        InkWell(
+        divider,
+        _ActionRow(
+          key: const ValueKey('report-row'),
+          icon: Icons.flag_outlined,
+          color: _ink,
+          label: 'Report',
+          description: widget.reportDescription,
+          onTap: () => _choose(BlockReportAction.report),
+        ),
+        divider,
+        _ActionRow(
           key: const ValueKey('block-row'),
-          onTap: () => setState(() => _step = _Step.pick),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: EdgeInsets.only(top: 2),
-                  child: Icon(
-                    Icons.block_rounded,
-                    size: 24,
-                    color: YakkuPalette.error,
-                  ),
-                ),
-                SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Block',
-                        style: TextStyle(
-                          color: YakkuPalette.error,
-                          fontSize: 16,
-                          height: 1.25,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'Ends this chat and reports them to our team. They '
-                        "won't be told.",
-                        style: TextStyle(
-                          color: _muted,
-                          fontSize: 13,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          icon: Icons.block_rounded,
+          color: YakkuPalette.error,
+          label: 'Block',
+          description: widget.blockDescription,
+          onTap: () => _choose(BlockReportAction.block),
         ),
         const SizedBox(height: 4),
         _OutlinedPillButton(
           label: 'Cancel',
-          onPressed: () => Navigator.of(context).pop(false),
+          onPressed: () => Navigator.of(context).pop(),
         ),
       ],
     );
   }
 
-  /// Step two: pick what happened, then block.
+  /// Step two: pick what happened, then report or block.
   Widget _pick() {
     final picked = _picked;
     return Column(
@@ -245,8 +256,8 @@ class _BlockReportSheetState extends State<BlockReportSheet> {
         ],
         const SizedBox(height: 18),
         FilledButton(
-          key: const ValueKey('block-confirm'),
-          onPressed: picked == null || _sending ? null : _block,
+          key: ValueKey(_blocking ? 'block-confirm' : 'report-confirm'),
+          onPressed: picked == null || _sending ? null : _submit,
           style: FilledButton.styleFrom(
             backgroundColor: YakkuPalette.primary,
             foregroundColor: YakkuPalette.white,
@@ -266,9 +277,12 @@ class _BlockReportSheetState extends State<BlockReportSheet> {
                     color: YakkuPalette.white,
                   ),
                 )
-              : const Text(
-                  'Block',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              : Text(
+                  _blocking ? 'Block' : 'Send report',
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
         ),
         const SizedBox(height: 10),
@@ -282,6 +296,69 @@ class _BlockReportSheetState extends State<BlockReportSheet> {
                 }),
         ),
       ],
+    );
+  }
+}
+
+/// A tappable choice on the first step: icon, name and what it does.
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.description,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String description;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(icon, size: 24, color: color),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 16,
+                      height: 1.25,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    description,
+                    style: const TextStyle(
+                      color: YakkuPalette.textSecondary,
+                      fontSize: 13,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

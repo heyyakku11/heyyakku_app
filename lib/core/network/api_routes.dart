@@ -110,8 +110,7 @@ abstract final class ApiRoutes {
       '/api/v1/community/queued-questions';
   static String communityQueuedQuestion(String id) =>
       '$communityQueuedQuestions/$id';
-  static const String regenerateAnonymousName =
-      '/api/v1/users/me/anonymous-name';
+  static const String anonymousName = '/api/v1/users/me/anonymous-name';
 
   // Notifications
   static const String notifications = '/api/v1/notifications';
@@ -133,6 +132,7 @@ abstract final class ApiRoutes {
       '$askBackConversations/$id/messages';
   static String askBackRead(String id) => '$askBackConversations/$id/read';
   static String askBackReopen(String id) => '$askBackConversations/$id/reopen';
+  static String askBackReport(String id) => '$askBackConversations/$id/report';
   static String askBackBlock(String id) => '$askBackConversations/$id/block';
 
   /// `GET ?voteId=`: what the owner can do with Ask Back on the card of a vote.

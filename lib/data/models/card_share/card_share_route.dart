@@ -4,7 +4,8 @@ enum CardShareRoute {
   instagram(0),
   whatsapp(1),
   snapchat(2),
-  facebook(3);
+  facebook(3),
+  copyLink(4);
 
   const CardShareRoute(this.apiValue);
 

@@ -184,6 +184,13 @@ class FakeRemote implements AskBackRemoteDataSource {
   @override
   Future<AskBackConversation> reopen(String id) async => current;
 
+  final reportReasons = <String>[];
+
+  @override
+  Future<void> report(String id, {required String reason}) async {
+    reportReasons.add(reason);
+  }
+
   @override
   Future<AskBackConversation> block(String id, {String? reason}) async {
     blockReasons.add(reason ?? '');

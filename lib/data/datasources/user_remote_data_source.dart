@@ -50,8 +50,13 @@ abstract interface class UserRemoteDataSource {
   });
 
   /// `POST /api/v1/users/me/anonymous-name`: the server picks a new unique
-  /// name, saves it to the profile and returns it.
+  /// name and holds it for 5 minutes. The profile does not change until
+  /// [saveAnonymousName] is called.
   Future<String> regenerateAnonymousName();
+
+  /// `PUT /api/v1/users/me/anonymous-name`: saves the last generated name to
+  /// the profile and returns it. Fails with 404 once the 5 minutes passed.
+  Future<String> saveAnonymousName();
 
   /// `GET /api/v1/personality-cards/me`: the signed-in user's own card.
   Future<PersonalityCard> getMyPersonalityCard();
@@ -112,5 +117,6 @@ abstract interface class UserRemoteDataSource {
     String pollId,
     String reasonId, {
     required String reason,
+    bool block = false,
   });
 }

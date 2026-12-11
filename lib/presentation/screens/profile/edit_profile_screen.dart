@@ -7,10 +7,14 @@ import 'package:yakku/core/profile/avatar_preferences.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/screens/profile/widgets/profile_avatar.dart';
+import 'package:yakku/presentation/ui/text/app_text.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 
 /// Change the anonymous name (the server picks a new unique one) and the
 /// avatar's background colour (kept on this device).
+///
+/// A new name is only a preview until "Save" is tapped; leaving without saving
+/// keeps the old one.
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({
     super.key,
@@ -29,23 +33,59 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late String _name = widget.name;
   late AvatarColor _color = widget.avatarColor;
   bool _regenerating = false;
+  bool _saving = false;
+
+  /// "Too fast" message, shown under the button instead of as a toast.
+  String? _rateLimitError;
+
+  bool get _hasNewName => _name != widget.name;
 
   final _avatarPrefs = AvatarPreferences();
 
   Future<void> _regenerate() async {
-    if (_regenerating) return;
+    if (_regenerating || _saving) return;
     final scope = AppScope.of(context);
-    setState(() => _regenerating = true);
+    setState(() {
+      _regenerating = true;
+      _rateLimitError = null;
+    });
     try {
       final name = await scope.userRemote.regenerateAnonymousName();
-      await scope.authController.updateDisplayName(name);
       if (!mounted) return;
       setState(() => _name = name);
     } catch (error) {
       if (!mounted) return;
-      AppToast.show(_errorMessage(error));
+      _showError(error);
     } finally {
       if (mounted) setState(() => _regenerating = false);
+    }
+  }
+
+  Future<void> _save() async {
+    if (_saving || _regenerating || !_hasNewName) return;
+    final scope = AppScope.of(context);
+    setState(() {
+      _saving = true;
+      _rateLimitError = null;
+    });
+    try {
+      final name = await scope.userRemote.saveAnonymousName();
+      await scope.profile.updateName(name);
+      await scope.authController.updateDisplayName(name);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _showError(error);
+    }
+  }
+
+  void _showError(Object error) {
+    if (DioErrorMapper.map(error).kind == ApiErrorKind.rateLimited) {
+      setState(() => _rateLimitError = _errorMessage(error));
+    } else {
+      AppToast.show(_errorMessage(error));
     }
   }
 
@@ -54,6 +94,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       error,
       fallback: 'Could not change your name. Please try again.',
     );
+    // Saving only: the held name ran out, or someone else took it.
+    if (api.kind == ApiErrorKind.notFound ||
+        api.kind == ApiErrorKind.conflict) {
+      return 'That name is no longer available. Tap "Give me another name".';
+    }
     if (api.code == 'ANONYMOUS_NAME_UNAVAILABLE') {
       return 'Could not find a free name right now. Please try again.';
     }
@@ -108,6 +153,33 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _hasNewName && !_saving && !_regenerating
+                            ? _save
+                            : null,
+                        style: TextButton.styleFrom(
+                          foregroundColor: YakkuPalette.Raspberry,
+                        ),
+                        child: _saving
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: YakkuPalette.Raspberry,
+                                ),
+                              )
+                            : const Text(
+                                'Save',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -155,7 +227,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               SizedBox(
                 height: 52,
                 child: FilledButton(
-                  onPressed: _regenerating ? null : _regenerate,
+                  onPressed: _regenerating || _saving ? null : _regenerate,
                   style: FilledButton.styleFrom(
                     backgroundColor: AvatarColors.lavender.color,
                     disabledBackgroundColor: AvatarColors.lavender.color,
@@ -188,6 +260,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ),
                 ),
               ),
+              if (_rateLimitError != null) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    const FaIcon(
+                      FontAwesomeIcons.triangleExclamation,
+                      size: 14,
+                      color: YakkuPalette.Error,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: AppText.error(_rateLimitError!)),
+                  ],
+                ),
+              ],
               const SizedBox(height: 26),
               const Text(
                 'Avatar',

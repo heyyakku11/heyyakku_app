@@ -6,7 +6,7 @@ import 'package:yakku/data/models/card_share/card_share_route.dart';
 import 'package:yakku/data/repositories/card_share_api_repository.dart';
 
 /// Maps a share adapter id to the API `shareRoute`, or null when the
-/// destination is not tracked (e.g. Copy link).
+/// destination is not tracked.
 CardShareRoute? cardShareRouteFor(SharePlatformId id) {
   if (id == SharePlatformId.instagramDm ||
       id == SharePlatformId.instagramStory) {
@@ -15,6 +15,7 @@ CardShareRoute? cardShareRouteFor(SharePlatformId id) {
   if (id == SharePlatformId.whatsapp) return CardShareRoute.whatsapp;
   if (id == SharePlatformId.snapchat) return CardShareRoute.snapchat;
   if (id.value == 'facebook') return CardShareRoute.facebook;
+  if (id == SharePlatformId.copyLink) return CardShareRoute.copyLink;
   return null;
 }
 
@@ -26,8 +27,8 @@ abstract final class CardShareTracking {
 
   static void bind(CardShareApiRepository api) => _api = api;
 
-  /// Records one completed share. No-ops for Copy link, empty codes, or when
-  /// unbound. Errors are logged only — never surfaced to the user.
+  /// Records one completed share, which makes a new card live. No-ops for
+  /// untracked destinations, empty codes, or when unbound. Errors are logged only — never surfaced to the user.
   static void record(SharePlatformId id, String shareCode) {
     final api = _api;
     final route = cardShareRouteFor(id);

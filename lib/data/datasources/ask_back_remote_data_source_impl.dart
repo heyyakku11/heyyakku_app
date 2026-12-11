@@ -120,6 +120,14 @@ class AskBackRemoteDataSourceImpl implements AskBackRemoteDataSource {
   }
 
   @override
+  Future<void> report(String conversationId, {required String reason}) async {
+    await dio.post<Map<String, dynamic>>(
+      ApiRoutes.askBackReport(conversationId),
+      data: <String, dynamic>{'reason': reason},
+    );
+  }
+
+  @override
   Future<AskBackConversation> block(String conversationId, {String? reason}) {
     final trimmed = reason?.trim();
     return _conversation(

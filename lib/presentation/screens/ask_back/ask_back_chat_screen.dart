@@ -232,11 +232,19 @@ class _AskBackChatScreenState extends State<AskBackChatScreen>
   Future<void> _report() async {
     final chat = _chat;
     if (chat == null) return;
-    final blocked = await showBlockFlow(
+    final action = await showBlockReportFlow(
       context,
-      submit: (reason) => chat.block(reason: reason),
+      report: (reason) => chat.report(reason: reason),
+      block: (reason) => chat.block(reason: reason),
     );
-    if (blocked) AppToast.show('Blocked. Thanks for telling us.');
+    switch (action) {
+      case BlockReportAction.report:
+        AppToast.show('Report sent. Thanks for telling us.');
+      case BlockReportAction.block:
+        AppToast.show('Blocked. Thanks for telling us.');
+      case null:
+        break;
+    }
   }
 
   @override
