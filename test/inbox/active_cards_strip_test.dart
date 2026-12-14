@@ -61,7 +61,7 @@ void main() {
 
       expect(find.text('Live · 18h left'), findsOneWidget);
       expect(find.text('7'), findsOneWidget);
-      expect(find.text('friends voted'), findsOneWidget);
+      expect(find.text('friends answered'), findsOneWidget);
       expect(find.text('See live result'), findsOneWidget);
       expect(find.textContaining('Ended'), findsNothing);
     },
@@ -100,7 +100,7 @@ void main() {
 
       expect(find.text('Ended · result ready'), findsOneWidget);
       expect(find.text('12'), findsOneWidget);
-      expect(find.text('friends voted'), findsOneWidget);
+      expect(find.text('friends answered'), findsOneWidget);
       expect(find.text('See final result'), findsOneWidget);
       expect(find.textContaining('Live'), findsNothing);
     },

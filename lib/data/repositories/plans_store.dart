@@ -18,13 +18,14 @@ class PlansStore extends ChangeNotifier {
     required UserRemoteDataSource remote,
     required AuthController auth,
     PlansLocalStorage? storage,
+    bool loadOnStart = true,
   }) : _remote = remote,
        _auth = auth,
        _storage = storage ?? PlansLocalStorage() {
     _wasLoggedIn = auth.isLoggedIn;
     auth.addListener(_onAuthChanged);
     _hydration = _reload();
-    if (_wasLoggedIn) refresh();
+    if (_wasLoggedIn && loadOnStart) refresh();
   }
 
   final UserRemoteDataSource _remote;

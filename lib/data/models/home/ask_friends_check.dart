@@ -17,7 +17,7 @@ class AskFriendsOption {
   final bool outlined;
 }
 
-/// Shared payload for check detail / create-from-card flows.
+/// Shared payload for card detail / create-from-card flows.
 class AskFriendsCheck {
   const AskFriendsCheck({
     required this.title,

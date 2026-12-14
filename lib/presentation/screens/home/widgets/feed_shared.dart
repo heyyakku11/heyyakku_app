@@ -6,7 +6,7 @@ import 'package:yakku/data/models/home/ask_friends_check.dart';
 import 'package:yakku/data/models/poll/draft_poll.dart';
 import 'package:yakku/data/models/poll/original_question.dart';
 import 'package:yakku/presentation/screens/create/create_screen.dart';
-import 'package:yakku/presentation/screens/home/check_detail_screen.dart';
+import 'package:yakku/presentation/screens/home/card_detail_screen.dart';
 import 'package:yakku/presentation/ui/ui.dart';
 
 class FeedSticker extends StatelessWidget {
@@ -175,12 +175,31 @@ BoxDecoration feedCardDecoration(
 void openAskFriendsCheck(BuildContext context, AskFriendsCheck check) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (context) => CheckDetailScreen(check: check),
+      builder: (context) => CardDetailScreen(check: check),
     ),
   );
 }
 
 void openAskFriendsInCreateForm(BuildContext context, AskFriendsCheck check) {
+  final (:draft, :original) = _createFormSeed(check);
+  showCreatePollSheet(context, draft: draft, original: original);
+}
+
+/// Like [openAskFriendsInCreateForm], but the current screen is replaced, so
+/// closing the form does not come back to it.
+void replaceWithAskFriendsCreateForm(
+  BuildContext context,
+  AskFriendsCheck check,
+) {
+  final (:draft, :original) = _createFormSeed(check);
+  Navigator.of(context).pushReplacement(
+    createPollSheetRoute(draft: draft, original: original),
+  );
+}
+
+({DraftPoll draft, OriginalQuestion original}) _createFormSeed(
+  AskFriendsCheck check,
+) {
   final question = check.question.trim().isNotEmpty
       ? check.question.trim()
       : check.title.trim();
@@ -190,8 +209,7 @@ void openAskFriendsInCreateForm(BuildContext context, AskFriendsCheck check) {
     ..allowComments = true
     ..expiryDays = 0;
   // The original is kept so the sheet can offer Reset once the copy is edited.
-  showCreatePollSheet(
-    context,
+  return (
     draft: draft,
     original: OriginalQuestion(
       question: question,

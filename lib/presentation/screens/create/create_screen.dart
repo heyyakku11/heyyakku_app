@@ -45,6 +45,21 @@ Future<void> showCreatePollSheet(
   );
 }
 
+/// The same sheet as [showCreatePollSheet], as a route, for a screen that
+/// replaces itself with it.
+Route<void> createPollSheetRoute({
+  DraftPoll? draft,
+  OriginalQuestion? original,
+}) {
+  return ModalBottomSheetRoute<void>(
+    isScrollControlled: true,
+    isDismissible: false,
+    enableDrag: false,
+    backgroundColor: YakkuPalette.transparent,
+    builder: (_) => CreatePollSheet(draft: draft, original: original),
+  );
+}
+
 class CreatePollSheet extends StatefulWidget {
   const CreatePollSheet({super.key, this.draft, this.original});
 
@@ -197,10 +212,7 @@ class _CreatePollSheetState extends State<CreatePollSheet>
   }
 
   bool get _formReady =>
-      _hasQuestion &&
-      _optionsFilled &&
-      !_hasDuplicateOptions &&
-      !_isCreating;
+      _hasQuestion && _optionsFilled && !_hasDuplicateOptions && !_isCreating;
 
   /// Save is available once the question and the minimum options are filled.
   bool get _canSave => _formReady;
@@ -722,7 +734,7 @@ class _CreatePollSheetState extends State<CreatePollSheet>
                                                     ),
                                                     index: _optionControllers
                                                         .length,
-                                                      child: Padding(
+                                                    child: Padding(
                                                       padding: EdgeInsets.only(
                                                         bottom: _canAddOption
                                                             ? AppSpacing.sm
@@ -760,6 +772,13 @@ class _CreatePollSheetState extends State<CreatePollSheet>
                                                       tooltip: _friendsTooltip,
                                                     ),
                                                   ),
+                                                  if (widget.original !=
+                                                      null) ...const [
+                                                    SizedBox(
+                                                      height: AppSpacing.md,
+                                                    ),
+                                                    _EditTextField(),
+                                                  ],
                                                 ],
                                               ),
                                             ],
@@ -771,6 +790,7 @@ class _CreatePollSheetState extends State<CreatePollSheet>
                           ),
                         ),
                       ),
+
                       _SaveFooter(
                         ready: ready,
                         isLoading: _isCreating,
@@ -1501,5 +1521,21 @@ class _DashedRoundedRectPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _DashedRoundedRectPainter oldDelegate) {
     return oldDelegate.color != color || oldDelegate.radius != radius;
+  }
+}
+
+class _EditTextField extends StatelessWidget {
+  const _EditTextField();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Text(
+      'Tap text to edit. x removes the option.',
+      style: TextStyle(
+        color: YakkuPalette.Ink,
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
+      ),
+    );
   }
 }

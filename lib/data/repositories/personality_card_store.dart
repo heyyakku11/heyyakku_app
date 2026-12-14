@@ -13,11 +13,12 @@ class PersonalityCardStore extends ChangeNotifier {
   PersonalityCardStore({
     required UserRemoteDataSource remote,
     required AuthController auth,
+    bool loadOnStart = true,
   }) : _remote = remote,
        _auth = auth {
     _wasLoggedIn = auth.isLoggedIn;
     auth.addListener(_onAuthChanged);
-    if (_wasLoggedIn) refresh();
+    if (_wasLoggedIn && loadOnStart) refresh();
   }
 
   final UserRemoteDataSource _remote;

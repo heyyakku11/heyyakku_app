@@ -101,18 +101,18 @@ class _LogoPainter extends CustomPainter {
     }
 
     // The right eye winks once.
-    final wink = math.sin(math.pi * _phase(progress, 0.1, 0.3));
+    final wink = math.sin(math.pi * _phase(progress, 0.06, 0.31));
     // The left eye then slides right into it, and the two become one dot.
-    final merge = Curves.easeInCubic.transform(_phase(progress, 0.36, 0.56));
+    final merge = Curves.easeInCubic.transform(_phase(progress, 0.33, 0.58));
     if (merge < 1) {
       dot(Offset.lerp(_leftEye, _rightEye, merge)!);
     }
 
     // The merged dot swells for a moment, then jumps off the u to the right and
     // lands as the full stop with one small bounce.
-    final swell = math.sin(math.pi * _phase(progress, 0.52, 0.68));
-    final jump = _phase(progress, 0.66, 0.9);
-    final bounce = math.sin(math.pi * _phase(progress, 0.9, 1));
+    final swell = math.sin(math.pi * _phase(progress, 0.58, 0.72));
+    final jump = _phase(progress, 0.7, 0.92);
+    final bounce = math.sin(math.pi * _phase(progress, 0.92, 1));
     final scale = 1 + 0.35 * swell;
     dot(
       Offset(

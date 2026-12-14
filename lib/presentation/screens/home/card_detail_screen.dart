@@ -9,6 +9,7 @@ import 'package:yakku/data/models/home/ask_friends_check.dart';
 import 'package:yakku/data/models/poll/poll_response.dart';
 import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/auth/open_sign_up.dart';
+import 'package:yakku/presentation/screens/home/widgets/feed_shared.dart';
 import 'package:yakku/presentation/screens/share/card_share_screen.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
 import 'package:yakku/presentation/widgets/check_share_card.dart';
@@ -20,16 +21,16 @@ import 'package:yakku/presentation/widgets/guess_flow_widgets.dart';
 ///
 /// This screen stays under the share screen, so the user can go back and change
 /// their answer until the card is shared. Once shared it closes too.
-class CheckDetailScreen extends StatefulWidget {
-  const CheckDetailScreen({super.key, required this.check});
+class CardDetailScreen extends StatefulWidget {
+  const CardDetailScreen({super.key, required this.check});
 
   final AskFriendsCheck check;
 
   @override
-  State<CheckDetailScreen> createState() => _CheckDetailScreenState();
+  State<CardDetailScreen> createState() => _CardDetailScreenState();
 }
 
-class _CheckDetailScreenState extends State<CheckDetailScreen>
+class _CardDetailScreenState extends State<CardDetailScreen>
     with SingleTickerProviderStateMixin {
   /// Drives the sticker's shake when a disabled "Ask now" is tapped.
   late final AnimationController _shake = AnimationController(
@@ -261,10 +262,34 @@ class _CheckDetailScreenState extends State<CheckDetailScreen>
                 ),
                 GuessStepper(step2: picked),
                 const SizedBox(height: 18),
-                GuessTag(
-                  label: sameAsQuestion || check.title.trim().isEmpty
-                      ? 'YOUR QUESTION'
-                      : check.title.trim().toUpperCase(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: GuessTag(
+                          label: sameAsQuestion || check.title.trim().isEmpty
+                              ? 'YOUR QUESTION'
+                              : check.title.trim().toUpperCase(),
+                        ),
+                      ),
+                    ),
+                    // Only a just-for-fun card can be edited, and only until
+                    // "Ask now" has made it.
+                    if (check.isFun &&
+                        check.checkId != null &&
+                        _made == null) ...[
+                      const SizedBox(width: 8),
+                      _EditButton(
+                        onPressed: _sending
+                            ? null
+                            : () => replaceWithAskFriendsCreateForm(
+                                context,
+                                check,
+                              ),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -323,6 +348,33 @@ class _CheckDetailScreenState extends State<CheckDetailScreen>
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// White "Edit" pill beside the card's tag.
+class _EditButton extends StatelessWidget {
+  const _EditButton({required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: YakkuPalette.Ink,
+        backgroundColor: YakkuPalette.white,
+        side: const BorderSide(color: YakkuPalette.Ink, width: 1.3),
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        minimumSize: const Size(0, 36),
+      ),
+      icon: const Icon(Icons.edit_outlined, size: 16),
+      label: const Text(
+        'Edit',
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
       ),
     );
   }

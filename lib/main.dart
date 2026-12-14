@@ -220,6 +220,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   final MockPollRepository _polls = MockPollRepository();
   final GlobalKey<NavigatorState> _rootNavigatorKey =
       GlobalKey<NavigatorState>();
+
   /// Keeps splash/version-gate state across MaterialApp rebuilds (e.g. theme).
   final GlobalKey _splashKey = GlobalKey();
   late final AuthController _authController;
@@ -345,9 +346,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       checkout: _razorpayCheckout,
     );
 
+    // At launch the dashboard loads these once it is on screen, so they do
+    // not compete with the splash. A later sign-in still loads them at once.
     _personalityCards = PersonalityCardStore(
       remote: _userRemote,
       auth: _authController,
+      loadOnStart: false,
     );
 
     // Plans are saved on the device first; screens read the saved copy.
@@ -355,6 +359,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       remote: _userRemote,
       auth: _authController,
       storage: PlansLocalStorage(prefs: preferenceStorage),
+      loadOnStart: false,
     );
     // The You tab header is saved on the device too, so the tab opens at once.
     _profile = ProfileStore(auth: _authController, storage: preferenceStorage);
@@ -442,14 +447,13 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   bool _askBackStarted = false;
 
-  /// Ask back is for signed-in users: start the list (and its socket) on
-  /// sign-in, and drop both on sign-out. Pending payment / purchase recovery
-  /// belongs to the signed-in user, so clear it on sign-out.
+  /// Ask back is for signed-in users: the dashboard starts the list (and its
+  /// socket), and both are dropped here on sign-out. Pending payment / purchase
+  /// recovery belongs to the signed-in user, so clear it on sign-out.
   void _syncAskBackWithAuth() {
     final signedIn = _authController.isLoggedIn;
     if (signedIn && !_askBackStarted) {
       _askBackStarted = true;
-      unawaited(_askBackInbox.start());
       _syncPendingIfSignedIn();
       unawaited(_resumePendingPurchaseAfterAuth());
       unawaited(_reconcilePendingPaymentQuietly());

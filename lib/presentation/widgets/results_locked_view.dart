@@ -217,7 +217,7 @@ class ResultsLockedView extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                headline ?? '$filled of $minVotes votes',
+                                headline ?? '$filled of $minVotes answers',
                                 style: const TextStyle(
                                   color: _ink,
                                   fontSize: 14,
@@ -276,7 +276,7 @@ class ResultsLockedView extends StatelessWidget {
                           const SizedBox(height: 14),
                           Text(
                             lockedHint ??
-                                'Results show at $minVotes votes. That keeps every friend anonymous.',
+                                'Results show at $minVotes answers. That keeps every friend anonymous.',
                             style: const TextStyle(
                               color: _muted,
                               fontSize: 12.5,

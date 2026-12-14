@@ -11,7 +11,7 @@ import 'package:yakku/presentation/ui/text/yakku_logo.dart';
 /// Branded splash shown over the app right after the native splash screen.
 ///
 /// Two separate animations:
-/// 1. Intro (1.9 s), every launch: in the centre of the screen "Yakkü" winks
+/// 1. Intro (1.6 s), every launch: in the centre of the screen "Yakkü" winks
 ///    and turns into "Yakku.", and stays there.
 /// 2. Glide (1 s), every launch: the logo shrinks while it moves diagonally to
 ///    the top left, where the first intro slide draws its header logo.
@@ -65,7 +65,7 @@ class _SplashOverlayState extends State<SplashOverlay>
     _frozen = widget.freezeAfterIntro;
     _intro = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1900),
+      duration: const Duration(milliseconds: 1600),
     )..addStatusListener(_onStatus);
     _glide = AnimationController(
       vsync: this,
@@ -100,8 +100,8 @@ class _SplashOverlayState extends State<SplashOverlay>
     }
 
     try {
-      final metadata = await (widget.metadataProvider ?? DeviceMetadataProvider())
-          .collect();
+      final metadata =
+          await (widget.metadataProvider ?? DeviceMetadataProvider()).collect();
       final platform = metadata.platform.trim().toLowerCase();
       final version = metadata.appVersion?.trim() ?? '';
       if (kDebugMode) {
@@ -160,8 +160,9 @@ class _SplashOverlayState extends State<SplashOverlay>
     }
 
     setState(() {
-      _afterSplash =
-          needsForceUpdate ? _AfterSplash.forceUpdate : _AfterSplash.app;
+      _afterSplash = needsForceUpdate
+          ? _AfterSplash.forceUpdate
+          : _AfterSplash.app;
     });
   }
 
@@ -188,9 +189,12 @@ class _SplashOverlayState extends State<SplashOverlay>
     return Stack(
       fit: StackFit.expand,
       children: [
-        child,
+        SplashCover(
+          covering: _afterSplash == _AfterSplash.pending,
+          child: child,
+        ),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 280),
+          duration: const Duration(milliseconds: 200),
           switchInCurve: Curves.easeOut,
           switchOutCurve: Curves.easeIn,
           child: _afterSplash == _AfterSplash.pending
@@ -249,4 +253,20 @@ class _SplashOverlayState extends State<SplashOverlay>
       ],
     );
   }
+}
+
+/// Tells the screens under [SplashOverlay] whether it still hides them, so
+/// they can hold their entrance animations until they are seen.
+class SplashCover extends InheritedWidget {
+  const SplashCover({super.key, required this.covering, required super.child});
+
+  final bool covering;
+
+  /// False where there is no splash above [context].
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SplashCover>()?.covering ??
+      false;
+
+  @override
+  bool updateShouldNotify(SplashCover old) => old.covering != covering;
 }

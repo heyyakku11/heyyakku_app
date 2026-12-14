@@ -101,7 +101,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       children: [
                         const _Wordmark(),
                         const SizedBox(height: 28),
-                        const AppText.h1('Sign up'),
+                        const AppText.h1('What\'s your \nnumber?'),
                         const SizedBox(height: 22),
                         _buildBanner(),
                         const SizedBox(height: 28),
@@ -115,8 +115,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           const SizedBox(height: 10),
                           _buildError(
                             _digits.isEmpty
-                                ? 'Enter your phone number to continue.'
-                                : 'Enter a valid 10-digit phone number.',
+                                ? 'Enter a 10-digit number.'
+                                : 'Enter a 10-digit number.',
                           ),
                         ],
                         const SizedBox(height: 18),
@@ -153,7 +153,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
           SizedBox(width: 12),
           // Expanded gives the text a bounded width, so it wraps onto the
           // next line on narrow screens or with a larger system font size.
-          Expanded(child: AppText.bodyStrong('Private and anonymous. Always.')),
+          Expanded(
+            child: AppText.bodyStrong('We never show your number to anyone.'),
+          ),
         ],
       ),
     );
@@ -314,7 +316,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     );
     return Text.rich(
       TextSpan(
-        text: 'By signing up you agree to the ',
+        text: 'By Continuing you agree to the ',
         style: base,
         children: [
           TextSpan(text: 'Terms', recognizer: _termsTap, style: link),
@@ -324,9 +326,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
             recognizer: _privacyTap,
             style: link,
           ),
-          const TextSpan(
-            text: ', and to get messages from Yakku on SMS and WhatsApp.',
-          ),
+          const TextSpan(text: '.  \nwe\'ll text you a code'),
         ],
       ),
       textAlign: TextAlign.center,

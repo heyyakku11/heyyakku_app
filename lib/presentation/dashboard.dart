@@ -16,6 +16,7 @@ import 'package:yakku/data/models/notification/app_notification.dart';
 import 'package:yakku/presentation/screens/inbox/inbox_screen.dart';
 import 'package:yakku/presentation/screens/inbox/open_notification_target.dart';
 import 'package:yakku/presentation/screens/profile/profile_screen.dart';
+import 'package:yakku/presentation/screens/splash_overlay.dart';
 import 'package:yakku/presentation/ui/ui.dart';
 
 /// Lets screens pushed above the dashboard ask it to switch tab.
@@ -50,6 +51,9 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
   late final PageController _pageController;
   bool _notificationPromptStarted = false;
 
+  /// True once the dashboard has been seen and its requests have started.
+  bool _started = false;
+
   /// Unread notifications, shown as a badge on the Activity tab.
   int _unreadCount = 0;
   StreamSubscription<RemoteMessage>? _pushSub;
@@ -60,12 +64,29 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _syncDeviceAndNotifications();
-      _listenForUnread();
-    });
     _pageController = PageController();
     DashboardTabs._request.addListener(_onTabRequest);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Runs again when the splash lifts.
+    if (_started || SplashCover.of(context)) return;
+    _started = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startRequests());
+  }
+
+  void _startRequests() {
+    if (!mounted) return;
+    final scope = AppScope.of(context);
+    if (scope.authController.isLoggedIn) {
+      unawaited(scope.plans.refresh());
+      unawaited(scope.askBackInbox.start());
+    }
+    _syncDeviceAndNotifications();
+    // Also loads the personality card.
+    _listenForUnread();
   }
 
   void _onTabRequest() {
@@ -200,7 +221,7 @@ class _DashboardState extends State<Dashboard> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refreshUnread();
+    if (state == AppLifecycleState.resumed && _started) _refreshUnread();
   }
 
   @override

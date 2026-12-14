@@ -160,7 +160,7 @@ class _OtpScreenState extends State<OtpScreen> {
       case OtpErrorCodes.invalid:
         return 'Wrong code. Check it and try again.';
       case OtpErrorCodes.notFound:
-        return 'This code has expired. Request a new one.';
+        return 'That code has wronged or expired.';
       case OtpErrorCodes.retryLimitExceeded:
         return 'Too many wrong attempts. Request a new code.';
     }
@@ -186,7 +186,6 @@ class _OtpScreenState extends State<OtpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final canContinue = _controller.text.length == _length && !_verifying;
     return Scaffold(
       backgroundColor: YakkuPalette.cream,
       body: SafeArea(
@@ -229,12 +228,6 @@ class _OtpScreenState extends State<OtpScreen> {
                       Center(child: _buildBoxes(constraints.maxWidth)),
                       const SizedBox(height: 14),
                       Center(child: _buildStatus()),
-                      const Spacer(),
-                      const SizedBox(height: 24),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: _buildContinue(canContinue),
-                      ),
                     ],
                   ),
                 ),
@@ -381,6 +374,22 @@ class _OtpScreenState extends State<OtpScreen> {
   }
 
   Widget _buildStatus() {
+    if (_verifying) {
+      return const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox.square(
+            dimension: 14,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: YakkuPalette.primary,
+            ),
+          ),
+          SizedBox(width: 8),
+          AppText.captionStrong('Verifying…'),
+        ],
+      );
+    }
     if (_error != null) {
       return Column(
         children: [
@@ -423,14 +432,6 @@ class _OtpScreenState extends State<OtpScreen> {
       color: enabled || _sending
           ? YakkuPalette.primary
           : YakkuPalette.primary.withValues(alpha: 0.4),
-    );
-  }
-
-  Widget _buildContinue(bool enabled) {
-    return AppSecondaryButton(
-      label: 'Continue',
-      onPressed: enabled ? _verify : null,
-      isLoading: _verifying,
     );
   }
 }

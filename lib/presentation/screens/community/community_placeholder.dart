@@ -11,6 +11,7 @@ import 'package:yakku/presentation/screens/personality/personality_navigation.da
 import 'package:yakku/presentation/ui/ui.dart';
 import 'package:yakku/presentation/widgets/app_alert.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
+import 'package:yakku/core/theme/app_fonts.dart';
 
 /// What the Community tab shows while Community is not open yet: a "notify me"
 /// card, the user's early-access card (it changes with their personality
@@ -159,8 +160,9 @@ class _CommunityPlaceholderState extends State<CommunityPlaceholder> {
       _queuedLoadScheduled = true;
     });
     try {
-      final items =
-          await AppScope.of(context).userRemote.listCommunityQueuedQuestions();
+      final items = await AppScope.of(
+        context,
+      ).userRemote.listCommunityQueuedQuestions();
       if (!mounted) return;
       setState(() {
         _queued = items;
@@ -324,9 +326,9 @@ class _CommunityPlaceholderState extends State<CommunityPlaceholder> {
     if (confirmed != true || !mounted) return;
 
     try {
-      await AppScope.of(context).userRemote.deleteCommunityQueuedQuestion(
-        item.id,
-      );
+      await AppScope.of(
+        context,
+      ).userRemote.deleteCommunityQueuedQuestion(item.id);
       if (!mounted) return;
       if (_editingId == item.id) {
         _editingId = null;
@@ -499,12 +501,9 @@ class _NotifyCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Ask the community what you can’t ask your friends',
-            style: AppTextStyles.brand(
-              fontSize: 26,
-              color: YakkuPalette.white,
-            ),
+            style: AppTextStyles.brand(fontSize: 32, color: YakkuPalette.white),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           // Locked question field preview until Community opens.
           Container(
             width: double.infinity,
@@ -531,7 +530,7 @@ class _NotifyCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           if (notifying)
             const _NotifiedButton()
           else
@@ -664,6 +663,7 @@ class _DraftEarlyAccess extends StatelessWidget {
               height: 1.1,
               fontWeight: FontWeight.w900,
               letterSpacing: -0.8,
+              fontFamily: AppFonts.bricolage,
             ),
           ),
           if (traits.isNotEmpty) ...[
@@ -673,6 +673,7 @@ class _DraftEarlyAccess extends StatelessWidget {
               style: TextStyle(
                 color: YakkuPalette.white.withValues(alpha: 0.85),
                 fontSize: 12.5,
+                fontFamily: AppFonts.bricolage,
               ),
             ),
             const SizedBox(height: 12),
@@ -849,7 +850,10 @@ class _QueuedQuestionsBlock extends StatelessWidget {
                 onPressed: onQueueAnother,
                 style: TextButton.styleFrom(
                   foregroundColor: YakkuPalette.Raspberry,
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 8,
+                  ),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
@@ -951,9 +955,9 @@ class _QueueQuestionForm extends StatelessWidget {
                 ? 'Edit your question for the community'
                 : 'Queue a question for the community',
             style: AppTextStyles.brand(
-                      fontSize: 30,
-                      color: YakkuPalette.Ink,
-                    ).copyWith(fontWeight: FontWeight.w700),
+              fontSize: 30,
+              color: YakkuPalette.Ink,
+            ).copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           const Text(
@@ -990,15 +994,24 @@ class _QueueQuestionForm extends StatelessWidget {
               contentPadding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: YakkuPalette.Ink, width: 1.2),
+                borderSide: const BorderSide(
+                  color: YakkuPalette.Ink,
+                  width: 1.2,
+                ),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: YakkuPalette.Ink, width: 1.6),
+                borderSide: const BorderSide(
+                  color: YakkuPalette.Ink,
+                  width: 1.6,
+                ),
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: YakkuPalette.Ink, width: 1.2),
+                borderSide: const BorderSide(
+                  color: YakkuPalette.Ink,
+                  width: 1.2,
+                ),
               ),
             ),
           ),
@@ -1042,8 +1055,8 @@ class _QueueQuestionForm extends StatelessWidget {
                 submitting
                     ? 'Saving…'
                     : editing
-                        ? 'Save changes'
-                        : 'Queue my question',
+                    ? 'Save changes'
+                    : 'Queue my question',
                 style: const TextStyle(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w800,
@@ -1189,9 +1202,9 @@ class _QueuedQuestionCard extends StatelessWidget {
           Text(
             item.question,
             style: AppTextStyles.brand(
-                      fontSize: 28,
-                      color: YakkuPalette.Ink,
-                    ).copyWith(fontWeight: FontWeight.w700),
+              fontSize: 28,
+              color: YakkuPalette.Ink,
+            ).copyWith(fontWeight: FontWeight.w700),
           ),
           if (item.tags.isNotEmpty || traitLabel.isNotEmpty) ...[
             const SizedBox(height: 14),
@@ -1238,10 +1251,7 @@ class _QueuedQuestionCard extends StatelessWidget {
                   ),
                   child: const Text(
                     'Edit',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
@@ -1257,10 +1267,7 @@ class _QueuedQuestionCard extends StatelessWidget {
                   ),
                   child: const Text(
                     'Remove',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                   ),
                 ),
               ),

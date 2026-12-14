@@ -221,7 +221,7 @@ class _StorySharedScreenState extends State<StorySharedScreen> {
               _ClosesCard(
                 label: _closesLabel,
                 title: _closesText,
-                body: 'Keep sharing. Results show only after $_votes votes.',
+                body: 'Keep sharing. Results show after $_votes answers.',
               ),
 
               const SizedBox(height: 14),

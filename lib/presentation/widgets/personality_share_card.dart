@@ -100,7 +100,7 @@ class PersonalityShareCard extends StatelessWidget {
                       Text(
                         'Describe me in 3 words',
                         style: AppTextStyles.brand(
-                          fontSize: 28,
+                          fontSize: 34,
                           color: YakkuPalette.white,
                         ),
                       ),

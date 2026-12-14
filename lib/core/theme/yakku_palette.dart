@@ -58,6 +58,7 @@ abstract final class YakkuPalette {
   static const Color mint = Color(0xFFDCF3E3);
   static const Color mintBright = Color(0xFFB7F8DB);
   static const Color butter = Color(0xFFFFE7A3);
+  static const Color butterSoft = Color(0xFFFFEFC2);
   static const Color iceBlue = Color(0xFFB8E7FF);
   static const Color skyBlue = Color(0xFF8FD3F4);
   static const Color violetTint = Color(0xFFCDB4FF);

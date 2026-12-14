@@ -158,7 +158,9 @@ class _ActiveCard extends StatelessWidget {
                 poll.question,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.brand(fontSize: 24).copyWith(fontWeight: FontWeight.w700),
+                style: AppTextStyles.brand(
+                  fontSize: 24,
+                ).copyWith(fontWeight: FontWeight.w700),
               ),
               const Spacer(),
               const SizedBox(height: 12),
@@ -284,7 +286,7 @@ class _VotedCount extends StatelessWidget {
         ),
         const SizedBox(width: 7),
         Text(
-          'friends voted',
+          'friends answered',
           style: TextStyle(
             color: accent,
             fontSize: 13,

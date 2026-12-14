@@ -502,10 +502,7 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
     } catch (error) {
       if (!mounted) return;
       AppToast.show(
-        DioErrorMapper.map(
-          error,
-          fallback: 'You cannot reshare card',
-        ).message,
+        DioErrorMapper.map(error, fallback: 'You cannot reshare card').message,
       );
     } finally {
       _acting = false;
@@ -957,7 +954,7 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                data.isLive ? 'How they are voting' : 'How they voted',
+                data.isLive ? 'How they are answering' : 'How they answered',
                 style: const TextStyle(
                   color: _ink,
                   fontSize: 17,
@@ -1322,7 +1319,9 @@ class _VersusCard extends StatelessWidget {
                   ],
                 )
               : Text(
-                  voters == 1 ? '1 friend voted' : '$voters friends voted',
+                  voters == 1
+                      ? '1 friend answered'
+                      : '$voters friends answered',
                   style: const TextStyle(
                     color: YakkuPalette.white70,
                     fontSize: 13,
@@ -1347,8 +1346,8 @@ class _VersusCard extends StatelessWidget {
         Expanded(
           child: Text(
             voters == 1
-                ? '1 friend voted · $ended'
-                : '$voters friends voted · $ended',
+                ? '1 friend answered· $ended'
+                : '$voters friends answered · $ended',
             style: const TextStyle(
               color: YakkuPalette.white70,
               fontSize: 13,

@@ -10,6 +10,7 @@ import 'package:yakku/presentation/screens/community/community_placeholder.dart'
 import 'package:yakku/presentation/screens/home/widgets/home_feed_body.dart';
 import 'package:yakku/presentation/screens/home/widgets/home_feed_skeleton.dart';
 import 'package:yakku/presentation/screens/home/widgets/home_feed_tabs.dart';
+import 'package:yakku/presentation/screens/splash_overlay.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -22,6 +23,9 @@ class _HomeScreenState extends State<HomeScreen> {
   CheckApiRepository? _checkApi;
   HomeRepository? _home;
   bool? _wasLoggedIn;
+
+  /// Whether the splash still hides this screen.
+  bool? _covered;
 
   List<MirrorCheck> _checks = const [];
   List<FunCardGroup> _funGroups = const [];
@@ -45,10 +49,13 @@ class _HomeScreenState extends State<HomeScreen> {
       _checkApi = scope.checkApi..addListener(_load);
     }
 
-    // Reload when the user signs in or out (their made checks change).
+    // Reload when the user signs in or out (their made checks change), and
+    // when the splash lifts.
     final loggedIn = scope.authController.isLoggedIn;
-    if (_wasLoggedIn != loggedIn) {
+    final covered = SplashCover.of(context);
+    if (_wasLoggedIn != loggedIn || _covered != covered) {
       _wasLoggedIn = loggedIn;
+      _covered = covered;
       _load();
     }
   }
@@ -94,6 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _load() async {
     final home = _home;
     if (home == null) return;
+    final covered = _covered ?? false;
 
     // Show what is already on the device right away, then refresh from the API.
     // This is also how a card the user just made leaves the feed at once.
@@ -105,6 +113,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _loading = false;
       });
     }
+    // Behind the splash only the saved copy is shown.
+    if (covered) return;
 
     try {
       final data = await home.refreshHome(loggedIn: _wasLoggedIn ?? false);

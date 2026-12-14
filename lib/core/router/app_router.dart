@@ -7,7 +7,7 @@ import 'package:yakku/presentation/dashboard.dart';
 import 'package:yakku/presentation/screens/answer_poll_screen.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_chat_screen.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_list_screen.dart';
-import 'package:yakku/presentation/screens/onboarding_screen.dart';
+import 'package:yakku/presentation/screens/onboarding/onboarding_screen.dart';
 import 'package:yakku/presentation/screens/personality/shared_personality_screen.dart';
 import 'package:yakku/presentation/screens/otp_screen.dart';
 import 'package:yakku/presentation/screens/poll_flow_args.dart';

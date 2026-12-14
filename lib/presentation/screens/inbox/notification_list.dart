@@ -8,6 +8,7 @@ import 'package:yakku/core/network/dio_error_mapper.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/repositories/activity_repository.dart';
 import 'package:yakku/data/models/notification/app_notification.dart';
+import 'package:yakku/core/theme/app_fonts.dart';
 
 /// The signed-in user's notifications, loaded from the API a page at a time
 /// (newest first). Pull down to refresh; more load when the end is reached.
@@ -101,10 +102,7 @@ class _NotificationListState extends State<NotificationList> {
 
   Future<void> _refresh() async {
     final extra = widget.onRefreshExtra;
-    await Future.wait([
-      _load(),
-      if (extra != null) extra(),
-    ]);
+    await Future.wait([_load(), if (extra != null) extra()]);
   }
 
   void _onScroll() {
@@ -589,9 +587,10 @@ class _EmptyActivity extends StatelessWidget {
               'Nothing here yet',
               style: TextStyle(
                 color: YakkuPalette.Ink,
-                fontSize: 26,
+                fontSize: 30,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.5,
+                fontFamily: AppFonts.bricolage,
               ),
             ),
             const SizedBox(height: 12),
