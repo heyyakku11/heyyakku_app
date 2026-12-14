@@ -6,6 +6,7 @@ import 'package:yakku/core/router/app_routes.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/data/models/ask_back/ask_back_models.dart';
 import 'package:yakku/presentation/app_scope.dart';
+import 'package:yakku/core/theme/app_fonts.dart';
 import 'package:yakku/presentation/ui/borders/app_border_styles.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_chat_widgets.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_format.dart';
@@ -373,128 +374,129 @@ class _ConversationCard extends StatelessWidget {
         boxShadow: yourTurn ? AppBorderStyles.shadow() : null,
       ),
       child: Material(
-      color: YakkuPalette.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(
-          color: yourTurn ? YakkuPalette.Ink : YakkuPalette.roseBorder,
-          width: yourTurn ? AppBorderStyles.width : 1.2,
+        color: YakkuPalette.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(
+            color: yourTurn ? YakkuPalette.Ink : YakkuPalette.roseBorder,
+            width: yourTurn ? AppBorderStyles.width : 1.2,
+          ),
         ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: () => context.push(AppRoutes.askBackChatLocation(item.id)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tagColors.fill,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      tag,
-                      style: TextStyle(
-                        color: tagColors.ink,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.3,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () => context.push(AppRoutes.askBackChatLocation(item.id)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
                       ),
-                    ),
-                  ),
-                  const Spacer(),
-                  if (item.isEnded)
-                    Text(
-                      AskBackFormat.listTime(item.lastActivityAt),
-                      style: const TextStyle(
-                        color: YakkuPalette.textSecondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                      decoration: BoxDecoration(
+                        color: tagColors.fill,
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AnonymousAvatar(size: 44, color: tint),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: YakkuPalette.Ink,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
+                      child: Text(
+                        tag,
+                        style: TextStyle(
+                          color: tagColors.ink,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.3,
                         ),
-                        if (picked != null)
+                      ),
+                    ),
+                    const Spacer(),
+                    if (item.isEnded)
+                      Text(
+                        AskBackFormat.listTime(item.lastActivityAt),
+                        style: const TextStyle(
+                          color: YakkuPalette.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AnonymousAvatar(size: 44, color: tint),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            picked,
+                            name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: YakkuPalette.textSecondary,
-                              fontSize: 13,
+                              color: YakkuPalette.Ink,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text.rich(
-                TextSpan(
-                  style: const TextStyle(
-                    color: YakkuPalette.textPrimary,
-                    fontSize: 14,
-                    height: 1.3,
-                  ),
-                  children: last == null
-                      ? const [
-                          TextSpan(
-                            text: 'Say hello',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ]
-                      : [
-                          TextSpan(
-                            text: last.isMine ? 'You:' : 'They:',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
+                          if (picked != null)
+                            Text(
+                              picked,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: YakkuPalette.textSecondary,
+                                fontSize: 13,
+                              ),
                             ),
-                          ),
-                          TextSpan(text: ' ${last.preview}'),
                         ],
+                      ),
+                    ),
+                  ],
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              // The asker is on Yakku Love: nobody takes turns, so no
-              // "Your turn" / "Waiting" chip. Ended and blocked still show.
-              if (!(item.freeFlow && (item.isYourTurn || item.isWaiting))) ...[
-                const SizedBox(height: 12),
-                _StatusBadge(item: item),
+                const SizedBox(height: 6),
+                Text.rich(
+                  TextSpan(
+                    style: const TextStyle(
+                      color: YakkuPalette.textPrimary,
+                      fontSize: 14,
+                      height: 1.3,
+                    ),
+                    children: last == null
+                        ? const [
+                            TextSpan(
+                              text: 'Say hello',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ]
+                        : [
+                            TextSpan(
+                              text: last.isMine ? 'You:' : 'They:',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            TextSpan(text: ' ${last.preview}'),
+                          ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                // The asker is on Yakku Love: nobody takes turns, so no
+                // "Your turn" / "Waiting" chip. Ended and blocked still show.
+                if (!(item.freeFlow &&
+                    (item.isYourTurn || item.isWaiting))) ...[
+                  const SizedBox(height: 12),
+                  _StatusBadge(item: item),
+                ],
               ],
-            ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -519,11 +521,7 @@ class _StatusBadge extends StatelessWidget {
         ? ('Block', YakkuPalette.blushFill, YakkuPalette.Raspberry)
         : item.theyBlockedMe
         ? ('Blocked', YakkuPalette.greyBlush, YakkuPalette.textSecondary)
-        : (
-            'Chat ended',
-            YakkuPalette.greyBlush,
-            YakkuPalette.textSecondary,
-          );
+        : ('Chat ended', YakkuPalette.greyBlush, YakkuPalette.textSecondary);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
@@ -582,9 +580,9 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
+      padding: const EdgeInsets.fromLTRB(28, 56, 28, 28),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.start,
         children: [
           Container(
             width: 84,
@@ -606,15 +604,15 @@ class _EmptyState extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: YakkuPalette.Ink,
-              fontSize: 22,
+              fontSize: 26,
               fontWeight: FontWeight.w900,
               letterSpacing: -0.6,
+              fontFamily: AppFonts.bricolage,
             ),
           ),
           const SizedBox(height: 10),
           const Text(
-            'When a friend leaves a reason on your card, tap Ask back to chat '
-            'about it. Anonymous both ways.',
+            'When someone leaves a reason on your card, tap Ask back to chat about it. They stay anonymous.',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: YakkuPalette.textSecondary,
@@ -626,7 +624,7 @@ class _EmptyState extends StatelessWidget {
           FilledButton(
             onPressed: onSeeCards,
             style: FilledButton.styleFrom(
-              backgroundColor: YakkuPalette.Ink,
+              backgroundColor: YakkuPalette.Raspberry,
               foregroundColor: YakkuPalette.white,
               minimumSize: const Size(0, 52),
               padding: const EdgeInsets.symmetric(horizontal: 30),

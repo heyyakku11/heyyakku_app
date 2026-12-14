@@ -368,7 +368,7 @@ class _Checklist extends StatelessWidget {
           _Step(
             done: false,
             title: 'Your guess',
-            subtitle: 'Pick what you think your friends will say',
+            subtitle: 'Pick what you think they\'ll say',
             current: p.readyToGuess,
           ),
         ],

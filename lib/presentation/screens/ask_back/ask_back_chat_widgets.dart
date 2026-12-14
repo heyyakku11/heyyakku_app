@@ -759,7 +759,8 @@ class FreeAskUsedBar extends StatelessWidget {
     final String body;
     if (showTopUp) {
       title = 'Your asks are used up';
-      body = 'Keep this conversation going with more asks, from ${cheapest!.formattedPrice}.';
+      body =
+          'Keep this conversation going with more asks, from ${cheapest!.formattedPrice}.';
     } else if (cardUnlocked) {
       title = 'Want more ask backs?';
       body = count == null
@@ -773,7 +774,7 @@ class FreeAskUsedBar extends StatelessWidget {
     } else {
       title = 'Your free ask back is used';
       body = count == null
-          ? 'Unlock this card to read all waiting replies and ask back everyone.'
+          ? 'Unlock this card to read every reason and ask back everyone.'
           : 'Unlock this card to read all $count waiting replies and ask back everyone.';
     }
     return Container(

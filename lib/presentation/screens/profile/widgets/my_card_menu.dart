@@ -8,8 +8,8 @@ Future<bool> showDeleteCardDialog(
   String question, {
   String title = 'Delete this card?',
   List<String> bullets = const [
-    'The link stops working. Friends can\u2019t vote on it.',
-    'Its votes, reasons and ask back chats are deleted.',
+    'The link stops working. Friends can\u2019t answer it.',
+    'Its answers, reasons and ask back chats are deleted.',
     'This can\u2019t be undone.',
   ],
   String confirmLabel = 'Delete card',

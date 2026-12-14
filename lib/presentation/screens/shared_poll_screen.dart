@@ -26,7 +26,7 @@ enum _SharedPollIssue {
 /// through the share-code API (the same card the website loads) and hands it to
 /// [AnswerPollScreen]. Voting needs a full login: signed-in users are checked
 /// against the API's voting state (already voted / own card / blocked), and
-/// everyone else sees the card with a "Log in to vote" prompt.
+/// everyone else sees the card with a "Log in to answer" prompt.
 class SharedPollScreen extends StatefulWidget {
   const SharedPollScreen({super.key, required this.shareCode});
 
@@ -263,7 +263,7 @@ class _SharedPollScreenState extends State<SharedPollScreen> {
         background: BoxDecoration(color: theme.backgroundColor),
         title: expired ? 'This card expired' : VotingClosedView.defaultTitle,
         subtitle: expired
-            ? 'Voting ended when the timer ran out.'
+            ? 'Answering ended when the timer ran out.'
             : VotingClosedView.defaultSubtitle,
         statusLabel: _closedLabel(poll, expired: expired),
         header: header,
@@ -422,7 +422,7 @@ class _IssueView extends StatelessWidget {
             ? 'This card expired'
             : VotingClosedView.defaultTitle,
         subtitle: issue == _SharedPollIssue.expired
-            ? 'Voting ended when the timer ran out.'
+            ? 'Answering ended when the timer ran out.'
             : VotingClosedView.defaultSubtitle,
         statusLabel: issue == _SharedPollIssue.expired ? 'Expired' : 'Closed',
       );
@@ -436,7 +436,7 @@ class _IssueView extends StatelessWidget {
       ),
       _SharedPollIssue.unavailable => (
         'Poll unavailable',
-        "This poll isn't available for voting.",
+        "This poll isn't open for answers.",
       ),
       _SharedPollIssue.closed => (
         VotingClosedView.defaultTitle,
@@ -444,15 +444,15 @@ class _IssueView extends StatelessWidget {
       ),
       _SharedPollIssue.expired => (
         'This card expired',
-        'Voting ended when the timer ran out.',
+        'Answering ended when the timer ran out.',
       ),
       _SharedPollIssue.failed => (
         "Couldn't load this poll",
         'Something went wrong while contacting Yakku. Please try again.',
       ),
       _SharedPollIssue.cannotVote => (
-        "You can't vote on this card",
-        "This card isn't open for your vote right now.",
+        "You can't answer this card",
+        "This card isn't open for your answer right now.",
       ),
     };
     return Padding(

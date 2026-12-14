@@ -539,7 +539,7 @@ void main() {
             'completed card',
             (_) async =>
                 _card(status: PersonalityCardStatus.completed, canVote: false),
-            'Voting is closed',
+            'Answering is closed',
           ),
         ]) {
       testWidgets('error state: ${c.$1}', (tester) async {
@@ -547,10 +547,10 @@ void main() {
         expect(find.text(c.$3), findsOneWidget);
         if (c.$1 == 'completed card') {
           expect(
-            find.text("Quiet Fox's card already has all its votes."),
+            find.text("Quiet Fox's card already has all its answers."),
             findsOneWidget,
           );
-          expect(find.text('2 of 5 votes in'), findsOneWidget);
+          expect(find.text('2 of 5 answers in'), findsOneWidget);
         }
         expect(find.byType(CircularProgressIndicator), findsNothing);
       });
@@ -571,7 +571,7 @@ void main() {
       tester,
     ) async {
       await pump(tester, (_) async => _card(hasVoted: true, canVote: false));
-      expect(find.text('You already voted'), findsOneWidget);
+      expect(find.text('You already answered'), findsOneWidget);
       expect(find.text('Kind'), findsNothing);
     });
 
@@ -602,7 +602,7 @@ void main() {
       expect(find.text('2 of 3'), findsOneWidget);
       await pick(tester, ['Funny']);
 
-      await tester.tap(find.text('Send my vote'));
+      await tester.tap(find.text('Send my answer'));
       await tester.pumpAndSettle();
 
       expect(remote.votes, hasLength(1));
@@ -615,9 +615,9 @@ void main() {
       tester,
     ) async {
       final remote = await pump(tester, (_) async => _card(), loggedIn: false);
-      expect(find.text('Log in to vote'), findsOneWidget);
+      expect(find.text('Log in to answer'), findsOneWidget);
       await pick(tester, ['Kind', 'Funny', 'Loyal']);
-      await tester.tap(find.text('Log in to vote'));
+      await tester.tap(find.text('Log in to answer'));
       await tester.pumpAndSettle();
 
       expect(remote.votes, isEmpty);
@@ -632,13 +632,13 @@ void main() {
       await pump(tester, (_) async => _card(), remote: remote);
       await pick(tester, ['Kind', 'Funny', 'Loyal']);
 
-      await tester.tap(find.text('Send my vote'));
+      await tester.tap(find.text('Send my answer'));
       await tester.pumpAndSettle();
       expect(find.text('IN THE APP'), findsNothing);
       expect(find.text('3 of 3'), findsOneWidget);
 
       remote.voteError = null;
-      await tester.tap(find.text('Send my vote'));
+      await tester.tap(find.text('Send my answer'));
       await tester.pumpAndSettle();
       expect(remote.votes.length, 2);
       expect(find.text('IN THE APP'), findsOneWidget);
@@ -648,13 +648,13 @@ void main() {
       (
         'already voted (409 ALREADY_VOTED)',
         _http(409, code: 'ALREADY_VOTED'),
-        'You already voted',
+        'You already answered',
       ),
       ('own card (403)', _http(403, code: 'FORBIDDEN'), 'This is your card'),
       (
         'not collecting (409)',
         _http(409, code: 'CONFLICT'),
-        'Voting is closed',
+        'Answering is closed',
       ),
       ('removed (404)', _http(404, code: 'NOT_FOUND'), 'Card not found'),
     ]) {
@@ -663,7 +663,7 @@ void main() {
         await pump(tester, (_) async => _card(), remote: remote);
         await pick(tester, ['Kind', 'Funny', 'Loyal']);
 
-        await tester.tap(find.text('Send my vote'));
+        await tester.tap(find.text('Send my answer'));
         await tester.pumpAndSettle();
 
         expect(find.text(c.$3), findsOneWidget);

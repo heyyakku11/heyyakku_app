@@ -244,7 +244,7 @@ class _Progress extends StatelessWidget {
         ),
         const SizedBox(height: 7),
         Text(
-          '$done of $needed votes · $more more to see results',
+          '$done of $needed answers · $more more to see results',
           style: TextStyle(
             color: accent,
             fontSize: 12,

@@ -29,6 +29,7 @@ import 'package:yakku/presentation/ui/text/app_text_styles.dart';
 import 'package:yakku/presentation/widgets/results_closed_view.dart';
 import 'package:yakku/presentation/widgets/results_locked_view.dart';
 import 'package:yakku/presentation/widgets/skeleton.dart';
+import 'package:yakku/core/theme/app_fonts.dart';
 
 /// Results screen: a pick versus the crowd, then every option ranked by votes.
 ///
@@ -241,10 +242,8 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
 
     final action = await showBlockReportFlow(
       context,
-      reportDescription: "Sends this reason to our team. They won't be told.",
-      blockDescription:
-          'Reports it, and they can no longer vote on your cards or ask you '
-          "back. They won't be told.",
+      reportDescription: "Tell us what's wrong. Our team checks checks it.",
+      blockDescription: 'Ends the chat and reports them. They aren\'t told',
       report: send,
       block: (reason) => send(reason, block: true),
     );
@@ -407,8 +406,8 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
     final left = data?.timeLeftLabel();
     final ended = data?.closedAgoLabel();
     final subtitle = live
-        ? '$votes vote${votes == 1 ? '' : 's'}${left == null ? '' : ' · closes in $left'}'
-        : '$votes vote${votes == 1 ? '' : 's'} · ${ended ?? 'closed'}';
+        ? '$votes answer${votes == 1 ? '' : 's'}${left == null ? '' : ' · closes in $left'}'
+        : '$votes answer${votes == 1 ? '' : 's'} · ${ended ?? 'closed'}';
 
     final action = await showCardActionsSheet(
       context,
@@ -954,10 +953,10 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                data.isLive ? 'How they are answering' : 'How they answered',
+                data.isLive ? 'How they\'re answering' : 'How they answered',
                 style: const TextStyle(
                   color: _ink,
-                  fontSize: 17,
+                  fontSize: 15,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -968,7 +967,7 @@ class _CardResultsScreenState extends State<CardResultsScreen> {
                     'Tap an answer',
                     style: TextStyle(
                       color: _muted,
-                      fontSize: 14,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -1309,7 +1308,7 @@ class _VersusCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Get more votes',
+                      'Get more answers',
                       style: TextStyle(
                         color: YakkuPalette.white,
                         fontSize: 14,
@@ -1561,17 +1560,13 @@ class _ClockPanelState extends State<_ClockPanel> {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 2),
             const _LiveChip(),
-            const SizedBox(height: 8),
+            const SizedBox(height: 2),
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const Icon(
-                  Icons.timer_outlined,
-                  size: 22,
-                  color: YakkuPalette.Raspberry,
-                ),
+                const _ShakingClockIcon(),
                 const SizedBox(width: 6),
                 Flexible(
                   child: FittedBox(
@@ -1615,6 +1610,52 @@ class _ClockPanelState extends State<_ClockPanel> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The clock panel's timer icon: shakes in place, rests for 2 seconds, and
+/// repeats.
+class _ShakingClockIcon extends StatefulWidget {
+  const _ShakingClockIcon();
+
+  @override
+  State<_ShakingClockIcon> createState() => _ShakingClockIconState();
+}
+
+class _ShakingClockIconState extends State<_ShakingClockIcon>
+    with SingleTickerProviderStateMixin {
+  static const _burst = Duration(milliseconds: 500);
+  static const _gap = Duration(seconds: 2);
+  static const _tilt = 0.3;
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _burst + _gap,
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final burstShare = _burst.inMilliseconds / (_burst + _gap).inMilliseconds;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final t = _controller.value / burstShare;
+        // Three quick swings either way that die down to rest.
+        final wave = t < 1 ? math.sin(t * math.pi * 6) * (1 - t) : 0.0;
+        return Transform.rotate(angle: wave * _tilt, child: child);
+      },
+      child: const Icon(
+        Icons.timer_outlined,
+        size: 22,
+        color: YakkuPalette.Raspberry,
       ),
     );
   }
@@ -1695,6 +1736,7 @@ class _SidePanel extends StatelessWidget {
                           : _CardResultsColors.ink,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
+                      fontFamily: AppFonts.bricolage,
                     ),
                   ),
                 ),
@@ -1709,7 +1751,7 @@ class _SidePanel extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 26),
             Text(
               label,
               maxLines: 3,
@@ -1720,6 +1762,7 @@ class _SidePanel extends StatelessWidget {
                 height: 1.1,
                 fontWeight: FontWeight.w900,
                 letterSpacing: -0.5,
+                fontFamily: AppFonts.bricolage,
               ),
             ),
           ],

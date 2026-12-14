@@ -46,7 +46,7 @@ class _Item {
   final String chip;
   final bool urgent;
 
-  /// "7 votes · result ready".
+  /// "7 answers · result ready".
   final String meta;
 
   /// The one-line summary under the question in the "..." menu.
@@ -209,13 +209,13 @@ class _MyCardsScreenState extends State<MyCardsScreen> {
 
   String _votes(PollModel poll, bool live) {
     final progress = poll.voteProgress;
-    if (poll.totalVoteCount == 0 && progress == 0) return 'No votes yet';
+    if (poll.totalVoteCount == 0 && progress == 0) return 'No answers yet';
     if (poll.resultsUnlocked) {
-      final total = '${poll.totalVoteCount} votes';
+      final total = '${poll.totalVoteCount} answers';
       return live ? '$total · result ready' : total;
     }
-    if (live) return '$progress of ${poll.minVotes} votes';
-    return '$progress ${progress == 1 ? 'vote' : 'votes'} · not enough for a result';
+    if (live) return '$progress of ${poll.minVotes} answers';
+    return '$progress ${progress == 1 ? 'answer' : 'answers'} · not enough for a result';
   }
 
   String _short(Duration? d) {

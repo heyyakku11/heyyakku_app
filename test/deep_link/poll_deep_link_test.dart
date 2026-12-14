@@ -500,7 +500,7 @@ void main() {
       ('404', (_) async => throw _http(404), 'Poll not found'),
       ('403', (_) async => throw _http(403), 'Poll unavailable'),
       ('500', (_) async => throw _http(500), "Couldn't load this poll"),
-      ('closed', (_) async => _poll(status: 'closed'), 'Voting is closed'),
+      ('closed', (_) async => _poll(status: 'closed'), 'Answering is closed'),
       ('expired', (_) async => _poll(status: 'expired'), 'This card expired'),
       (
         'past expiresAt',
@@ -665,7 +665,7 @@ void main() {
       final remote = _FakePollRemote((_) async => _poll());
       await pump(tester, app(remote, loggedIn: false));
 
-      expect(find.text('Log in to vote'), findsOneWidget);
+      expect(find.text('Log in to answer'), findsOneWidget);
       expect(remote.votes, isEmpty);
     });
 
@@ -715,7 +715,7 @@ void main() {
         _poll(voting: const VotingStateResponse(hasVoted: true)),
         loggedIn: true,
       );
-      expect(find.text('You already voted'), findsOneWidget);
+      expect(find.text('You already answered'), findsOneWidget);
       expect(find.text('Back to Yakku'), findsOneWidget);
       // Options stay visible as a locked preview (pick highlighted when known).
       expect(find.text('Pizza'), findsOneWidget);
@@ -738,7 +738,7 @@ void main() {
         _poll(voting: const VotingStateResponse(blockedReason: 'X')),
         loggedIn: true,
       );
-      expect(find.text("You can't vote on this card"), findsOneWidget);
+      expect(find.text("You can't answer this card"), findsOneWidget);
     });
 
     testWidgets('canVote=true (signed in) shows the card to vote on', (

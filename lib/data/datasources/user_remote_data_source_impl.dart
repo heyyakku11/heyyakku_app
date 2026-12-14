@@ -196,7 +196,7 @@ class UserRemoteDataSourceImpl implements UserRemoteDataSource {
     );
     final result = apiResponse.data;
     if (!apiResponse.success || result == null) {
-      throw StateError(apiResponse.message ?? 'Failed to submit your vote');
+      throw StateError(apiResponse.message ?? 'Failed to submit your answer');
     }
     return result;
   }

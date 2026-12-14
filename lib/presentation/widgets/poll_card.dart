@@ -187,7 +187,7 @@ class _PollCardFooter extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.xs),
               Text(
-                voteCount == 1 ? '1 vote' : '$voteCount votes',
+                voteCount == 1 ? '1 answer' : '$voteCount answers',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

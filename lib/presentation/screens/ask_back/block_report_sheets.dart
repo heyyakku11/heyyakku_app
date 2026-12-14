@@ -52,7 +52,7 @@ Future<BlockReportAction?> showBlockReportFlow(
 const _chatReportDescription =
     "Sends a report to our team. The chat stays open. They won't be told.";
 const _chatBlockDescription =
-    "Ends this chat and reports them to our team. They won't be told.";
+    "Ends the chat and reports them to our team. They won't be told.";
 
 enum _Step { start, pick }
 
@@ -278,7 +278,7 @@ class _BlockReportSheetState extends State<BlockReportSheet> {
                   ),
                 )
               : Text(
-                  _blocking ? 'Block' : 'Send report',
+                  _blocking ? 'Block' : 'Report',
                   style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,

@@ -124,8 +124,8 @@ class PollRemoteDataSourceImpl implements PollRemoteDataSource {
 
     final content = _unwrap(
       response.data,
-      emptyMessage: 'Empty cast vote response',
-      failureMessage: 'Cast vote failed',
+      emptyMessage: 'Empty answer response',
+      failureMessage: 'Failed to submit your answer',
       fromJson: SharedContentResponse.fromJson,
     );
     return CastVoteResponse.fromShared(content);

@@ -463,7 +463,7 @@ class _SavedEmptyState extends StatelessWidget {
           FilledButton(
             onPressed: onBrowse,
             style: FilledButton.styleFrom(
-              backgroundColor: YakkuPalette.Ink,
+              backgroundColor: YakkuPalette.Raspberry,
               foregroundColor: YakkuPalette.white,
               minimumSize: const Size(0, 52),
               padding: const EdgeInsets.symmetric(horizontal: 30),

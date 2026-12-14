@@ -87,7 +87,7 @@ class MyCardsEmptyState extends StatelessWidget {
           if (showAction) ...[
             const SizedBox(height: 24),
             Material(
-              color: YakkuPalette.Ink,
+              color: YakkuPalette.Raspberry,
               shape: const StadiumBorder(),
               child: InkWell(
                 customBorder: const StadiumBorder(),

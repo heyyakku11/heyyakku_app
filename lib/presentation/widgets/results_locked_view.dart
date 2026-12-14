@@ -51,10 +51,10 @@ class ResultsLockedView extends StatelessWidget {
   /// Replaces the line under "Your results are ready!".
   final String? readySubtitle;
 
-  /// Replaces the "Results show at N votes" explanation under the counter.
+  /// Replaces the "Results show at N answers" explanation under the counter.
   final String? lockedHint;
 
-  /// Replaces the "x of N votes" line, for a state that has no counter yet.
+  /// Replaces the "x of N answers" line, for a state that has no counter yet.
   final String? headline;
 
   /// False hides the segmented vote bar (a card that is not collecting yet).

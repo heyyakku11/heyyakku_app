@@ -215,9 +215,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // here is not shown to the user.
       try {
         if (!mounted) return;
-        await AppScope.of(context).userRemote.updatePermissions(
-          pushNotification: updated.isPushAllowed,
-        );
+        await AppScope.of(
+          context,
+        ).userRemote.updatePermissions(pushNotification: updated.isPushAllowed);
       } catch (_) {}
       if (!mounted) return;
       setState(() {
@@ -317,7 +317,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       children: [
                         _SettingsRow(
                           icon: Icons.notifications_none_rounded,
-                          title: 'Push notifications',
+                          title: 'Notifications',
                           trailing: Switch(
                             value: _pushAllowed,
                             onChanged: _pushReady && !_pushUpdating
@@ -327,8 +327,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         _SettingsRow(
                           icon: Icons.undo,
-                          title: 'Let people I answer ask me back',
-                          subtitle: 'You stay anonymous',
+                          title: 'Let people ask me back',
+                          subtitle: 'On cards you answer. You stay anonymous.',
                           trailing: Switch(
                             value: _allowAskBack,
                             onChanged: _askBackReady && !_askBackUpdating
@@ -350,7 +350,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _SettingsRow(
                           icon: Icons.block_rounded,
                           title: 'Blocked people',
-                          subtitle: 'Unblock people you blocked from Ask Back',
+
                           onTap: _openBlockedPeople,
                           showChevron: true,
                         ),
@@ -363,7 +363,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _SettingsRow(
                           icon: Icons.receipt_long_outlined,
                           title: 'Payment history',
-                          subtitle: 'Past purchases and payment status',
                           onTap: _openPayments,
                           showChevron: true,
                         ),

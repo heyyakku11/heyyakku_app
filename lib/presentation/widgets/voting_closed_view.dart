@@ -21,7 +21,7 @@ class VotingClosedView extends StatelessWidget {
     this.showYakkuMark = true,
   });
 
-  static const defaultTitle = 'Voting is closed';
+  static const defaultTitle = 'Answering is closed';
   static const defaultSubtitle =
       'This card is no longer accepting answers.';
 

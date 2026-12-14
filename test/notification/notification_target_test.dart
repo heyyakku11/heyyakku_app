@@ -175,7 +175,7 @@ void main() {
 
       expect(find.byType(PersonalityCardProgressScreen), findsOneWidget);
       expect(find.byType(PersonalityShareScreen), findsNothing);
-      expect(find.text('2 of 5 votes'), findsOneWidget);
+      expect(find.text('2 of 5 answers'), findsOneWidget);
       // Same centered title as other card types; no owner tag in Activity.
       expect(find.text('Personality Card'), findsOneWidget);
       expect(find.text('THIS IS YOUR CARD'), findsNothing);

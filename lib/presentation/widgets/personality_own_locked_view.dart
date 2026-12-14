@@ -62,8 +62,8 @@ class PersonalityOwnLockedView extends StatelessWidget {
       headline: draft ? 'Make your guess before friends answer' : null,
       showProgress: !draft,
       lockedHint: draft
-          ? 'Pick 3 traits first, then share. You cannot vote on your own card.'
-          : 'Results show at $needed votes. Friends stay anonymous — '
+          ? 'Pick 3 traits first, then share. You cannot answer your own card.'
+          : 'Results show at $needed answers. Friends stay anonymous — '
                 'including you.',
       actionLabel: draft ? 'Make your guess' : null,
       actionIcon: Icons.auto_awesome_rounded,

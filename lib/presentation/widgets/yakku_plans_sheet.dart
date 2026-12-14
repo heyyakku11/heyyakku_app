@@ -801,7 +801,6 @@ class _YakkuPlansSheetState extends State<YakkuPlansSheet> {
           fontWeight: FontWeight.w500,
         ),
       ),
-      
     ];
   }
 
@@ -1082,7 +1081,7 @@ class _PlanCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: YakkuPalette.Ink,
-                              fontSize: 11,
+                              fontSize: 10,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -1096,7 +1095,7 @@ class _PlanCard extends StatelessWidget {
                           fontSize: 12,
                         ),
                       ),
-                    
+
                     _Radio(
                       selected: selected,
                       ring: white ? YakkuPalette.roseBorder : accent,
@@ -1140,8 +1139,8 @@ class _Radio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 22,
-      height: 22,
+      width: 20,
+      height: 20,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: selected ? fill : Colors.transparent,

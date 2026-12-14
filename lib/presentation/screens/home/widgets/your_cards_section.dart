@@ -94,7 +94,7 @@ class UserCheckCard extends StatelessWidget {
     final ready = card.resultsVisible && (card.totalVotes ?? 0) > 0;
     final label = ready
         ? 'Your You vs Crowd is ready'
-        : '${card.voteProgress} of ${card.minVotes} votes';
+        : '${card.voteProgress} of ${card.minVotes} answers';
     final question = card.question.isNotEmpty ? card.question : card.title;
 
     return DecoratedBox(

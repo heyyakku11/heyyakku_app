@@ -96,7 +96,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
         return YakkuAlertDialog(
           title: 'Unblock?',
           message:
-              'Unblock $name? They will be able to vote on your cards and '
+              'Unblock $name? They will be able to answer your cards and '
               'ask you back again.',
           actions: [
             YakkuAlertAction(

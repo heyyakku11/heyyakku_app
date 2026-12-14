@@ -40,7 +40,7 @@ class AlreadyVotedView extends StatelessWidget {
   /// Poll/check keep the Yakku wordmark; personality can hide it.
   final bool showYakkuMark;
 
-  static const title = 'You already voted';
+  static const title = 'You already answered';
   static const subtitle = 'Locked in. Thanks for being honest.';
 
   @override

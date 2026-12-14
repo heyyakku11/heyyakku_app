@@ -204,7 +204,7 @@ class _SharedPersonalityScreenState extends State<SharedPersonalityScreen> {
       return;
     }
     if (!mounted) return;
-    AppToast.show('Vote submitted');
+    AppToast.show('Answer submitted');
     context.go(AppRoutes.main);
   }
 
@@ -212,7 +212,7 @@ class _SharedPersonalityScreenState extends State<SharedPersonalityScreen> {
   void _onVoteRejected(Object error) {
     final api = DioErrorMapper.map(
       error,
-      fallback: "Couldn't submit your vote. Please try again.",
+      fallback: "Couldn't submit your answer. Please try again.",
     );
     final card = _card;
     switch (api.kind) {
@@ -237,7 +237,7 @@ class _SharedPersonalityScreenState extends State<SharedPersonalityScreen> {
       default:
         AppToast.show(
           api.statusCode == null || api.statusCode! >= 500
-              ? "Couldn't submit your vote. Please try again."
+              ? "Couldn't submit your answer. Please try again."
               : api.message,
         );
     }
@@ -377,7 +377,7 @@ class _SharedPersonalityScreenState extends State<SharedPersonalityScreen> {
     final votes = card?.totalVotes;
     final needed = card?.requiredVotes;
     final filled = votes != null && needed != null && needed > 0
-        ? '$votes of $needed votes in'
+        ? '$votes of $needed answers in'
         : null;
 
     return VotingClosedView(
@@ -389,8 +389,8 @@ class _SharedPersonalityScreenState extends State<SharedPersonalityScreen> {
       showYakkuMark: false,
       title: VotingClosedView.defaultTitle,
       subtitle: name.isEmpty
-          ? 'This card already has all its votes.'
-          : "$name's card already has all its votes.",
+          ? 'This card already has all its answers.'
+          : "$name's card already has all its answers.",
       statusLabel: filled,
       preview: _ClosedPersonalityPreview(ownerName: name),
     );
@@ -436,8 +436,8 @@ class _SharedPersonalityScreenState extends State<SharedPersonalityScreen> {
           const SizedBox(height: 12),
           _PrimaryButton(
             label: AppScope.of(context).authController.isLoggedIn
-                ? 'Send my vote'
-                : 'Log in to vote',
+                ? 'Send my answer'
+                : 'Log in to answer',
             loading: _submitting,
             onPressed: complete && !_submitting ? _submit : null,
           ),
@@ -559,11 +559,11 @@ class _SharedPersonalityScreenState extends State<SharedPersonalityScreen> {
       ),
       _PersonalityIssue.unavailable => (
         'Card unavailable',
-        "This card isn't available for voting.",
+        "This card isn't open for answers.",
       ),
       _PersonalityIssue.closed => (
         VotingClosedView.defaultTitle,
-        'This card already has all its votes.',
+        'This card already has all its answers.',
       ),
       _PersonalityIssue.failed => (
         "Couldn't load this card",
@@ -677,7 +677,7 @@ class _ClosedPersonalityPreview extends StatelessWidget {
                               SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  'Voting locked · answers are in',
+                                  'Answering locked · answers are in',
                                   style: TextStyle(
                                     color: YakkuPalette.white,
                                     fontSize: 13.5,

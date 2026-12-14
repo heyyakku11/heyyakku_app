@@ -21,7 +21,7 @@ class ProfileStatsRow extends StatelessWidget {
       children: [
         _Stat(value: cardsAsked, label: 'Asks'),
         const SizedBox(width: 80),
-        _Stat(value: votesCast, label: 'Votes'),
+        _Stat(value: votesCast, label: 'Answers'),
       ],
     );
   }

@@ -118,9 +118,8 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                               ),
                               const SizedBox(height: 12),
                               const Text(
-                                'This deletes your cards, votes, reasons, ask backs '
-                                'and your name. Yakku+ and Yakku passes are not '
-                                'refunded. It becomes permanent after 30 days; '
+                                'This deletes your cards, answers, reasons, ask backs '
+                                'and your anonymous name. Plans and top-ups are not refunded. It becomes permanent after 30 days; '
                                 'sign in again before then to cancel.',
                                 style: TextStyle(
                                   color: YakkuPalette.textSecondary,

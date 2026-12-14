@@ -141,11 +141,11 @@ class _AnswerPollScreenState extends State<AnswerPollScreen> {
       debugPrint('Cast vote failed: $e');
       if (!mounted) return;
       setState(() => _submitting = false);
-      AppToast.show("Couldn't submit your vote. Please try again.");
+      AppToast.show("Couldn't submit your answer. Please try again.");
       return;
     }
     if (!mounted) return;
-    AppToast.show('Vote submitted');
+    AppToast.show('Answer submitted');
     context.go(AppRoutes.main);
   }
 
@@ -630,7 +630,7 @@ class _AnswerPollScreenState extends State<AnswerPollScreen> {
                 ? 'Sending…'
                 : loggedIn
                 ? 'Send'
-                : 'Log in to vote',
+                : 'Log in to answer',
             color: accent,
             onPressed: _submitting ? null : () => _onSubmit(),
           ),
@@ -1295,7 +1295,7 @@ class _UnlockProgress extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Results unlock at $needed votes',
+                    'Results unlock at $needed answers',
                     style: const TextStyle(
                       color: YakkuPalette.textPrimary,
                       fontSize: 14,

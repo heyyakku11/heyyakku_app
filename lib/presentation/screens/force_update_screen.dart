@@ -68,7 +68,7 @@ class ForceUpdateScreen extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: YakkuPalette.textSecondary,
-                      fontSize: 15,
+                      fontSize: 14,
                       height: 1.45,
                       fontWeight: FontWeight.w500,
                     ),

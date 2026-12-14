@@ -90,7 +90,7 @@ class YakkuCarouselCard extends StatelessWidget {
                   Icon(Icons.people_alt_outlined, size: 15, color: tone.muted),
                   const SizedBox(width: 5),
                   Text(
-                    voteCount == 1 ? '1 vote' : '$voteCount votes',
+                    voteCount == 1 ? '1 answer' : '$voteCount answers',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: tone.muted,
@@ -177,7 +177,7 @@ class YakkuCarouselCard extends StatelessWidget {
                 Icon(Icons.lock_outline_rounded, size: 14, color: tone.footer),
                 const SizedBox(width: 5),
                 Text(
-                  'Anonymous voting',
+                  'Anonymous answers',
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: tone.footer,

@@ -133,7 +133,7 @@ void main() {
       ]);
 
       expect(find.text('Live · 5h left'), findsOneWidget);
-      expect(find.text('2 of 3 votes · 1 more to see results'), findsOneWidget);
+      expect(find.text('2 of 3 answers · 1 more to see results'), findsOneWidget);
       expect(find.text('Share again'), findsOneWidget);
     },
   );

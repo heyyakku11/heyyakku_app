@@ -48,7 +48,7 @@ class _CardActionsSheet extends StatelessWidget {
 
   final String question;
 
-  /// "26 votes · closes in 3h".
+  /// "26 answers · closes in 3h".
   final String? subtitle;
   final bool isLive;
 
@@ -108,7 +108,7 @@ class _CardActionsSheet extends StatelessWidget {
                 _ActionRow(
                   icon: Icons.access_time_rounded,
                   title: 'Close card now',
-                  subtitle: 'Stop votes. Results stay.',
+                  subtitle: 'Stop answers. Results stay.',
                   onTap: () => Navigator.of(context).pop(CardAction.closeNow),
                 )
               else
