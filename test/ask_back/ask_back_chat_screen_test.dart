@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yakku/data/models/ask_back/ask_back_models.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_chat_screen.dart';
+import 'package:yakku/presentation/screens/ask_back/ask_back_chat_widgets.dart';
 import 'package:yakku/presentation/screens/ask_back/ask_back_inbox_controller.dart';
 import 'package:yakku/presentation/widgets/ask_back_unlock_sheet.dart';
 
@@ -177,6 +178,18 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('Waiting for their reply'), findsNothing);
     expect(find.text('You can ask again once they reply.'), findsNothing);
+  });
+
+  testWidgets('freeFlow shows no turn UI when they reply', (tester) async {
+    await _open(
+      tester,
+      current: conversation(freeFlow: true, turn: AskBackTurn.me, canSend: true),
+      history: [message(1, mine: true), message(2, mine: false)],
+    );
+
+    expect(find.text('They replied · your turn'), findsNothing);
+    expect(find.byType(TurnRuleBanner), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
   });
 
   testWidgets('the thread starts at the top, not above the composer', (

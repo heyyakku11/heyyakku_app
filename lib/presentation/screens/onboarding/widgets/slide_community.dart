@@ -73,7 +73,7 @@ class SlideCommunity extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 10),
                         Text(
                           'My best friend tries to flirt with my girlfriend. '
                           'Do I say something?',
@@ -82,7 +82,7 @@ class SlideCommunity extends StatelessWidget {
                             color: YakkuPalette.white,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
                         const _Chip(
                           label: '38 answers',
                           color: YakkuPalette.white,
@@ -92,17 +92,17 @@ class SlideCommunity extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 const _AnswerBubble(
                   angle: 0.01,
                   text: 'Talk to him alone first. Not in front of her.',
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 const _AnswerBubble(
                   angle: -0.04,
                   text: 'Ask her how she feels before you say anything to him.',
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 22),
                 Text(
                   "Ask the community what you can\'t ask your friends.",
                   style: AppTextStyles.brand(fontSize: 36),

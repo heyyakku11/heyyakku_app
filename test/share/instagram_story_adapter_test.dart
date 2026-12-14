@@ -111,14 +111,15 @@ void main() {
     expect(result.feedbackMessage, contains('Add a Link sticker'));
   });
 
-  test('Instagram not installed gives a failure', () async {
+  test('Instagram not installed copies the link and opens the website', () async {
     final result = await adapter(
       sharer: ({required imagePath, required linkText}) async =>
           InstagramStoryOutcome.notInstalled,
     ).share(_payload());
 
-    expect(result, isA<ShareFailure>());
-    expect(calls.where((c) => c.startsWith('launch:')), isEmpty);
+    expect(result, isA<ShareSuccess>());
+    expect(calls, contains('clip:$_url'));
+    expect(calls.last, 'launch:https://www.instagram.com/');
   });
 
   test('native error is reported as a failure, not a false success', () async {

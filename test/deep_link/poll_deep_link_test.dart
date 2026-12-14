@@ -484,7 +484,7 @@ void main() {
       await _drain(tester);
     });
 
-    testWidgets('malformed id shows not-found, makes no API call', (
+    testWidgets('malformed id shows unavailable, makes no API call', (
       tester,
     ) async {
       final remote = _FakePollRemote((_) async => _poll());
@@ -492,20 +492,20 @@ void main() {
       h.router.go('/vote/not-a-code');
       await tester.pumpWidget(h.build());
       await tester.pumpAndSettle();
-      expect(find.text('Poll not found'), findsOneWidget);
+      expect(find.text('This card isn’t available'), findsOneWidget);
       expect(remote.requested, isEmpty);
     });
 
     for (final c in <(String, Future<PollResponse> Function(String), String)>[
-      ('404', (_) async => throw _http(404), 'Poll not found'),
-      ('403', (_) async => throw _http(403), 'Poll unavailable'),
+      ('404', (_) async => throw _http(404), 'This card isn’t available'),
+      ('403', (_) async => throw _http(403), 'This card isn’t available'),
       ('500', (_) async => throw _http(500), "Couldn't load this poll"),
-      ('closed', (_) async => _poll(status: 'closed'), 'Answering is closed'),
-      ('expired', (_) async => _poll(status: 'expired'), 'This card expired'),
+      ('closed', (_) async => _poll(status: 'closed'), 'This card has closed'),
+      ('expired', (_) async => _poll(status: 'expired'), 'This card has closed'),
       (
         'past expiresAt',
         (_) async => _poll(expiresAt: DateTime.utc(2020)),
-        'This card expired',
+        'This card has closed',
       ),
     ]) {
       testWidgets('error state: ${c.$1}', (tester) async {
@@ -707,7 +707,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('already voted (signed in) shows status and option preview', (
+    testWidgets('already voted (signed in) shows only the status', (
       tester,
     ) async {
       await open(
@@ -715,10 +715,11 @@ void main() {
         _poll(voting: const VotingStateResponse(hasVoted: true)),
         loggedIn: true,
       );
-      expect(find.text('You already answered'), findsOneWidget);
-      expect(find.text('Back to Yakku'), findsOneWidget);
-      // Options stay visible as a locked preview (pick highlighted when known).
-      expect(find.text('Pizza'), findsOneWidget);
+      expect(
+        find.text('You’ve already answered this one'),
+        findsOneWidget,
+      );
+      expect(find.text('Pizza'), findsNothing);
     });
 
     testWidgets('own card (signed in) cannot be voted on', (tester) async {

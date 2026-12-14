@@ -151,7 +151,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           Expanded(
             child: PageView(
               controller: _pageController,
@@ -170,13 +170,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           OnboardingPageDots(
             count: _slideCount,
             index: _page,
             onSelected: _goToPage,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           AppPrimaryButton(label: _buttonLabel, onPressed: _onPrimaryPressed),
           const SizedBox(height: 4),
         ],

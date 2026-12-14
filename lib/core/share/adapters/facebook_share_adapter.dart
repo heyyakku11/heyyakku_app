@@ -10,6 +10,7 @@ import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/share/share_platform_adapter.dart';
 import 'package:yakku/core/share/share_result.dart';
 import 'package:yakku/core/share/story_image_service.dart';
+import 'package:yakku/core/share/web_share_fallback.dart';
 
 typedef ExternalUrlLauncher = Future<bool> Function(Uri uri);
 typedef ImageSharer =
@@ -24,7 +25,8 @@ Future<bool> _launchExternally(Uri uri) =>
 Future<ImageShareOutcome> _shareImageNatively({
   required String imagePath,
   required ImageShareTarget target,
-}) => const ImageShareChannel().shareImage(imagePath: imagePath, target: target);
+}) =>
+    const ImageShareChannel().shareImage(imagePath: imagePath, target: target);
 
 /// Opens Facebook's share dialog with a link (live cards) or the result poster.
 class FacebookShareAdapter extends SharePlatformAdapter {
@@ -64,7 +66,7 @@ class FacebookShareAdapter extends SharePlatformAdapter {
   Future<ShareResult> share(SharePayload payload) async {
     final render = renderPoster;
     if (render != null) {
-      return _sharePoster(render);
+      return _sharePoster(payload, render);
     }
     try {
       final opened = await _launcher(buildUri(payload));
@@ -75,7 +77,10 @@ class FacebookShareAdapter extends SharePlatformAdapter {
     }
   }
 
-  Future<ShareResult> _sharePoster(PosterImageRenderer render) async {
+  Future<ShareResult> _sharePoster(
+    SharePayload payload,
+    PosterImageRenderer render,
+  ) async {
     try {
       final image = await render();
       final outcome = await _imageSharer(
@@ -84,9 +89,10 @@ class FacebookShareAdapter extends SharePlatformAdapter {
       );
       return switch (outcome) {
         ImageShareOutcome.opened => const ShareSuccess(),
-        ImageShareOutcome.notInstalled => const ShareFailure(
-          ShareFailureReason.launchFailed,
-          userMessage: "Facebook isn't installed.",
+        ImageShareOutcome.notInstalled => await openShareWebsite(
+          launcher: _launcher,
+          url: buildUri(payload),
+          appName: displayName,
         ),
       };
     } on StoryImageException catch (e, st) {

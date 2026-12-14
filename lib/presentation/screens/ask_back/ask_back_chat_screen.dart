@@ -318,7 +318,8 @@ class _AskBackChatScreenState extends State<AskBackChatScreen>
               ? const SizedBox.shrink()
               : const ChatBanner(text: 'Reconnecting… messages will catch up.'),
         ),
-        const TurnRuleBanner(),
+        // Yakku Love chats run continuously, so there is no turn rule.
+        if (!conversation.freeFlow) const TurnRuleBanner(),
         Expanded(
           // The thread starts at the top of the screen and grows downward.
           // The list is reversed so a long one stays on the newest message,
@@ -386,7 +387,8 @@ class _AskBackChatScreenState extends State<AskBackChatScreen>
     AskBackConversation conversation,
     List<ChatMessage> messages,
   ) {
-    if (messages.isEmpty) return null;
+    // Yakku Love free-flow has no turns, so neither pill applies.
+    if (messages.isEmpty || conversation.freeFlow) return null;
     Widget spaced(Widget child) => Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 6),
       child: child,
@@ -396,8 +398,6 @@ class _AskBackChatScreenState extends State<AskBackChatScreen>
     if (chat.canSend && chat.turn == AskBackTurn.me && !last.isMine) {
       return spaced(const YourTurnPill());
     }
-    // Yakku Love free-flow has no waiting turn — never show the pill.
-    if (conversation.freeFlow) return null;
     final waiting =
         !chat.canSend &&
         chat.turn == AskBackTurn.them &&

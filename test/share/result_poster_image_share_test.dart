@@ -145,15 +145,31 @@ void main() {
       ]);
     });
 
-    test('notInstalled surfaces a clear failure', () async {
+    test('WhatsApp not installed opens its website with the link', () async {
       final adapter = WhatsAppShareAdapter(
         renderPoster: renderPoster,
         imageSharer: ({required imagePath, required target}) async =>
             ImageShareOutcome.notInstalled,
+        launcher: (uri) async {
+          calls.add('launch:$uri');
+          return true;
+        },
+      );
+      final result = await adapter.share(_payload());
+      expect(result, isA<ShareSuccess>());
+      expect(calls.last, startsWith('launch:https://wa.me/'));
+      expect(calls.last, contains(_code));
+    });
+
+    test('a website that cannot open is reported as a failure', () async {
+      final adapter = FacebookShareAdapter(
+        renderPoster: renderPoster,
+        imageSharer: ({required imagePath, required target}) async =>
+            ImageShareOutcome.notInstalled,
+        launcher: (uri) async => false,
       );
       final result = await adapter.share(_payload());
       expect(result, isA<ShareFailure>());
-      expect((result as ShareFailure).userMessage, contains("isn't installed"));
     });
   });
 

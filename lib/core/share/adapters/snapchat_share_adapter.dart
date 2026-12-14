@@ -10,6 +10,7 @@ import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/share/share_platform_adapter.dart';
 import 'package:yakku/core/share/share_result.dart';
 import 'package:yakku/core/share/story_image_service.dart';
+import 'package:yakku/core/share/web_share_fallback.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 
 typedef ExternalUrlLauncher = Future<bool> Function(Uri uri);
@@ -29,7 +30,8 @@ Future<void> _writeClipboard(String text) =>
 Future<ImageShareOutcome> _shareImageNatively({
   required String imagePath,
   required ImageShareTarget target,
-}) => const ImageShareChannel().shareImage(imagePath: imagePath, target: target);
+}) =>
+    const ImageShareChannel().shareImage(imagePath: imagePath, target: target);
 
 /// Opens Snapchat with a link sticker (live cards) or the result poster PNG.
 class SnapchatShareAdapter extends SharePlatformAdapter {
@@ -78,7 +80,7 @@ class SnapchatShareAdapter extends SharePlatformAdapter {
   Future<ShareResult> share(SharePayload payload) async {
     final render = renderPoster;
     if (render != null) {
-      return _sharePoster(render);
+      return _sharePoster(payload, render);
     }
     if (copyLink) {
       try {
@@ -102,7 +104,26 @@ class SnapchatShareAdapter extends SharePlatformAdapter {
     }
   }
 
-  Future<ShareResult> _sharePoster(PosterImageRenderer render) async {
+  Future<ShareResult> _openWebsite(SharePayload payload) async {
+    var copied = false;
+    try {
+      await _clipboard(payload.url.toString());
+      copied = true;
+    } catch (e) {
+      debugPrint('Snapchat share: clipboard failed: $e');
+    }
+    return openShareWebsite(
+      launcher: _launcher,
+      url: buildUri(payload),
+      appName: displayName,
+      linkCopied: copied,
+    );
+  }
+
+  Future<ShareResult> _sharePoster(
+    SharePayload payload,
+    PosterImageRenderer render,
+  ) async {
     try {
       final image = await render();
       final outcome = await _imageSharer(
@@ -111,10 +132,7 @@ class SnapchatShareAdapter extends SharePlatformAdapter {
       );
       return switch (outcome) {
         ImageShareOutcome.opened => const ShareSuccess(),
-        ImageShareOutcome.notInstalled => const ShareFailure(
-          ShareFailureReason.launchFailed,
-          userMessage: "Snapchat isn't installed.",
-        ),
+        ImageShareOutcome.notInstalled => await _openWebsite(payload),
       };
     } on StoryImageException catch (e, st) {
       debugPrint('Snapchat share: poster failed: $e\n$st');

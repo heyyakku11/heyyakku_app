@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:yakku/core/constants/app_limits.dart';
 import 'package:yakku/core/router/app_routes.dart';
 import 'package:yakku/core/network/dio_error_mapper.dart';
-import 'package:yakku/core/theme/app_fonts.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 import 'package:yakku/presentation/ui/ui.dart';
 import 'package:yakku/data/models/checks/check_theme.dart';
@@ -13,8 +12,8 @@ import 'package:yakku/presentation/app_scope.dart';
 import 'package:yakku/presentation/auth/open_sign_up.dart';
 import 'package:yakku/presentation/screens/card_results_screen.dart';
 import 'package:yakku/presentation/screens/share/open_card_share.dart';
-import 'package:yakku/presentation/widgets/already_voted_view.dart';
 import 'package:yakku/presentation/widgets/app_toast.dart';
+import 'package:yakku/presentation/widgets/card_status_view.dart';
 import 'package:yakku/presentation/widgets/results_locked_view.dart';
 
 /// Voting screen for someone else's card, opened from a shared link. It runs
@@ -38,9 +37,6 @@ class AnswerPollScreen extends StatefulWidget {
 
 class _AnswerPollScreenState extends State<AnswerPollScreen> {
   static const _addOwnAnswer = 'Add your own answer';
-
-  /// Written-in answers are shown as one group once results are visible.
-  static const _somethingElse = 'Something else';
 
   /// Look of a plain poll, which has no check theme.
   static const _pollTheme = CheckTheme(
@@ -176,9 +172,9 @@ class _AnswerPollScreenState extends State<AnswerPollScreen> {
             if (!didPop && !_submitting) _backToAnswers();
           },
           child: Scaffold(
-            backgroundColor: own
+            backgroundColor: own || voted
                 ? YakkuPalette.cream
-                : voted || _step == 0
+                : _step == 0
                 ? _theme.backgroundColor
                 : YakkuPalette.cream,
             body: AnimatedSwitcher(
@@ -186,7 +182,11 @@ class _AnswerPollScreenState extends State<AnswerPollScreen> {
               child: own
                   ? _buildOwnLockedView()
                   : voted
-                  ? _buildVotedView(options)
+                  ? CardStatusView(
+                      key: const ValueKey('voted-view'),
+                      status: CardStatus.answered,
+                      onClose: _leave,
+                    )
                   : _step == 0
                   ? _buildAnswerStep(options)
                   : _buildReasonStep(auth.isLoggedIn),
@@ -319,112 +319,6 @@ class _AnswerPollScreenState extends State<AnswerPollScreen> {
     );
   }
 
-  // ------------------------------------------------------------- voted view
-
-  Widget _buildVotedView(List<PollOptionResponse> options) {
-    final theme = _theme;
-    final poll = widget.poll;
-    final myVote = poll.voting?.myVote;
-    final myOptionId = myVote?.optionId;
-    final myCustom = myVote?.customAnswer?.trim() ?? '';
-    final myReason = myVote?.reason?.trim() ?? '';
-    final heading = theme.heading.trim();
-    final sticker = theme.stickerLabel.trim();
-    final showResults = poll.resultsUnlocked;
-
-    Widget? header;
-    if (heading.isNotEmpty || sticker.isNotEmpty) {
-      header = Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: heading.isEmpty
-                ? const SizedBox.shrink()
-                : Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: Text(
-                      heading,
-                      style: TextStyle(
-                        color: theme.headingColor,
-                        fontSize: 34,
-                        height: 1.02,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.8,
-                      ),
-                    ),
-                  ),
-          ),
-          if (sticker.isNotEmpty) ...[
-            const SizedBox(width: 12),
-            _StickerBanner(text: sticker, color: theme.stickerColor),
-          ],
-        ],
-      );
-    }
-
-    return AlreadyVotedView(
-      key: const ValueKey('voted-view'),
-      onLeave: _leave,
-      onClose: _leave,
-      accentColor: theme.accentColor,
-      background: _themeBackground(theme),
-      header: header,
-      preview: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            poll.question,
-            style: TextStyle(
-              color: theme.questionColor,
-              fontSize: 22,
-              height: 1.15,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
-            ),
-          ),
-          const SizedBox(height: 16),
-          for (var i = 0; i < options.length; i++) ...[
-            _VotedOptionRow(
-              letter: _letter(i),
-              text: options[i].text ?? '',
-              theme: theme,
-              isMine: options[i].id == myOptionId,
-              percentage: showResults ? options[i].percentage : null,
-            ),
-            const SizedBox(height: 10),
-          ],
-          if (showResults || (myOptionId == null && myCustom.isNotEmpty))
-            _VotedOptionRow(
-              letter: _letter(options.length),
-              // With results shown, written-in answers are one "Something else"
-              // group; the voter's own words stay visible under it.
-              text: showResults ? _somethingElse : '“$myCustom”',
-              subtitle: showResults && myOptionId == null && myCustom.isNotEmpty
-                  ? '“$myCustom”'
-                  : null,
-              theme: theme,
-              isMine: myOptionId == null && myCustom.isNotEmpty,
-              tag: 'YOUR ANSWER',
-              percentage: showResults
-                  ? (poll.customAnswerPercentage ?? 0)
-                  : null,
-            ),
-          if (myReason.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            _ReasonQuote(reason: myReason, theme: theme),
-          ],
-          const SizedBox(height: 14),
-          if (!showResults && poll.minVotes > 0)
-            _UnlockProgress(
-              progress: poll.voteProgress,
-              needed: poll.minVotes,
-              theme: theme,
-            ),
-        ],
-      ),
-    );
-  }
-
   // ------------------------------------------------------------------ step 1
 
   Widget _buildAnswerStep(List<PollOptionResponse> options) {
@@ -485,11 +379,11 @@ class _AnswerPollScreenState extends State<AnswerPollScreen> {
               ),
               if (sticker.isNotEmpty) ...[
                 const SizedBox(width: 12),
-                _StickerBanner(text: sticker, color: theme.stickerColor),
+                AppFramedSticker(sticker, color: theme.stickerColor),
               ],
             ],
           ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         Text(
           widget.poll.question,
           style: TextStyle(
@@ -690,7 +584,7 @@ class _AnswerPollScreenState extends State<AnswerPollScreen> {
         ),
         const SizedBox(height: 8),
         const Text(
-          "Optional. Still anonymous. Reasons are what they'll read first.",
+          "They'll never know it's you.",
           style: TextStyle(
             color: YakkuPalette.bodyInk,
             fontSize: 14,
@@ -899,44 +793,6 @@ class _Wordmark extends StatelessWidget {
   }
 }
 
-/// The tilted sticker in the top-right corner of a check card.
-class _StickerBanner extends StatelessWidget {
-  const _StickerBanner({required this.text, required this.color});
-
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 150),
-      child: Transform.rotate(
-        angle: 0.08,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: YakkuPalette.white.withValues(alpha: 0.72),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: YakkuPalette.black),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppFonts.sans,
-                color: color,
-                fontSize: 18,
-                height: 1.15,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// A lettered answer in the card's option colors. The "add your own" row is
 /// [dashed] and carries a [trailing] plus.
 class _AnswerRow extends StatelessWidget {
@@ -1062,271 +918,6 @@ class _DashedBorderPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _DashedBorderPainter oldDelegate) {
     return oldDelegate.color != color || oldDelegate.radius != radius;
-  }
-}
-
-/// An answer in the voted view. The voter's own pick is outlined with a tag;
-/// the rest are dimmed, or filled to their share once results are visible.
-class _VotedOptionRow extends StatelessWidget {
-  const _VotedOptionRow({
-    required this.letter,
-    required this.text,
-    required this.theme,
-    required this.isMine,
-    this.percentage,
-    this.tag = 'YOUR PICK',
-    this.subtitle,
-  });
-
-  final String letter;
-  final String text;
-
-  /// Smaller line under [text], e.g. the voter's own words.
-  final String? subtitle;
-  final CheckTheme theme;
-  final bool isMine;
-
-  /// 0-100; null while results are hidden.
-  final double? percentage;
-  final String tag;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = theme.accentColor;
-    final pct = percentage?.clamp(0, 100).toDouble();
-    // While results are hidden, answers other than the voter's pick are dimmed.
-    final dimmed = !isMine && pct == null;
-
-    return Opacity(
-      opacity: dimmed ? 0.55 : 1,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: theme.optionBackgroundColor,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isMine ? accent : YakkuPalette.transparent,
-            width: 2,
-          ),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: Stack(
-            children: [
-              if (pct != null)
-                Positioned.fill(
-                  child: FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: pct / 100,
-                    child: ColoredBox(
-                      color: accent.withValues(alpha: isMine ? 0.22 : 0.12),
-                    ),
-                  ),
-                ),
-              Container(
-                constraints: const BoxConstraints(minHeight: 54),
-                padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isMine ? accent : accent.withValues(alpha: 0.14),
-                        shape: BoxShape.circle,
-                      ),
-                      child: isMine
-                          ? const Icon(
-                              Icons.check_rounded,
-                              size: 18,
-                              color: YakkuPalette.white,
-                            )
-                          : Text(
-                              letter,
-                              style: TextStyle(
-                                color: theme.optionTextColor,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (isMine)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 2),
-                              child: Text(
-                                tag,
-                                style: TextStyle(
-                                  color: accent,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.8,
-                                ),
-                              ),
-                            ),
-                          Text(
-                            text,
-                            style: TextStyle(
-                              color: theme.optionTextColor,
-                              fontSize: 16,
-                              fontWeight: isMine
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
-                            ),
-                          ),
-                          if (subtitle != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Text(
-                                subtitle!,
-                                style: TextStyle(
-                                  color: theme.optionTextColor.withValues(
-                                    alpha: 0.7,
-                                  ),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (pct != null)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 10),
-                        child: Text(
-                          '${pct.round()}%',
-                          style: TextStyle(
-                            color: isMine ? accent : theme.optionTextColor,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// What the voter wrote as their reason, shown back to them as a quote.
-class _ReasonQuote extends StatelessWidget {
-  const _ReasonQuote({required this.reason, required this.theme});
-
-  final String reason;
-  final CheckTheme theme;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: YakkuPalette.white.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'WHAT YOU TOLD THEM',
-              style: TextStyle(
-                color: theme.accentColor,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.8,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '“$reason”',
-              style: const TextStyle(
-                color: YakkuPalette.textPrimary,
-                fontSize: 15,
-                height: 1.35,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// How far the card is from revealing its results.
-class _UnlockProgress extends StatelessWidget {
-  const _UnlockProgress({
-    required this.progress,
-    required this.needed,
-    required this.theme,
-  });
-
-  final int progress;
-  final int needed;
-  final CheckTheme theme;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = theme.accentColor;
-    final value = (progress / needed).clamp(0.0, 1.0);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: YakkuPalette.white.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.lock_outline_rounded, size: 18, color: accent),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Results unlock at $needed answers',
-                    style: const TextStyle(
-                      color: YakkuPalette.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                Text(
-                  '$progress/$needed',
-                  style: TextStyle(
-                    color: accent,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: value,
-                minHeight: 8,
-                color: accent,
-                backgroundColor: accent.withValues(alpha: 0.15),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 

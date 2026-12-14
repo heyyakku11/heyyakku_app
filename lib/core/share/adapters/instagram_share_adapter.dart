@@ -12,6 +12,7 @@ import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/share/share_platform_adapter.dart';
 import 'package:yakku/core/share/share_result.dart';
 import 'package:yakku/core/share/story_image_service.dart';
+import 'package:yakku/core/share/web_share_fallback.dart';
 
 typedef ExternalUrlLauncher = Future<bool> Function(Uri uri);
 typedef ClipboardWriter = Future<void> Function(String text);
@@ -75,7 +76,8 @@ Future<InstagramStoryOutcome> _shareStoryNatively({
 Future<ImageShareOutcome> _shareImageNatively({
   required String imagePath,
   required ImageShareTarget target,
-}) => const ImageShareChannel().shareImage(imagePath: imagePath, target: target);
+}) =>
+    const ImageShareChannel().shareImage(imagePath: imagePath, target: target);
 
 /// Where inside Instagram the user lands.
 enum InstagramDestination {
@@ -163,7 +165,7 @@ class InstagramShareAdapter extends SharePlatformAdapter {
     }
     final render = renderPoster;
     if (render != null) {
-      return _sharePoster(render);
+      return _sharePoster(payload, render);
     }
     if (copyLink) await _copyLink(payload);
     if (await _openDirect(payload.url.toString())) {
@@ -176,7 +178,10 @@ class InstagramShareAdapter extends SharePlatformAdapter {
     return _openInstagram();
   }
 
-  Future<ShareResult> _sharePoster(PosterImageRenderer render) async {
+  Future<ShareResult> _sharePoster(
+    SharePayload payload,
+    PosterImageRenderer render,
+  ) async {
     try {
       final image = await render();
       final outcome = await _imageSharer(
@@ -187,10 +192,7 @@ class InstagramShareAdapter extends SharePlatformAdapter {
         ImageShareOutcome.opened => const ShareSuccess(
           feedbackMessage: 'Opened in Instagram.',
         ),
-        ImageShareOutcome.notInstalled => const ShareFailure(
-          ShareFailureReason.launchFailed,
-          userMessage: "Instagram isn't installed.",
-        ),
+        ImageShareOutcome.notInstalled => await _openWebsite(payload),
       };
     } on StoryImageException catch (e, st) {
       debugPrint('Instagram share: poster failed: $e\n$st');
@@ -213,13 +215,23 @@ class InstagramShareAdapter extends SharePlatformAdapter {
     }
   }
 
-  Future<void> _copyLink(SharePayload payload) async {
+  Future<bool> _copyLink(SharePayload payload) async {
     try {
       await _clipboard(payload.url.toString());
+      return true;
     } catch (e) {
       debugPrint('Instagram share: clipboard failed: $e');
+      return false;
     }
   }
+
+  Future<ShareResult> _openWebsite(SharePayload payload) async =>
+      openShareWebsite(
+        launcher: _launcher,
+        url: _targets.first,
+        appName: 'Instagram',
+        linkCopied: await _copyLink(payload),
+      );
 
   Future<ShareResult> _openInstagram() async {
     for (final uri in _targets) {
@@ -267,13 +279,7 @@ class InstagramShareAdapter extends SharePlatformAdapter {
               ? 'Link copied. Add a Link sticker to your story.'
               : 'Opened in Instagram.',
         ),
-        InstagramStoryOutcome.notInstalled => ShareFailure(
-          ShareFailureReason.launchFailed,
-          userMessage: copyLink
-              ? "Instagram isn't installed. The link is copied, "
-                    'so you can paste it anywhere.'
-              : "Instagram isn't installed.",
-        ),
+        InstagramStoryOutcome.notInstalled => await _openWebsite(payload),
       };
     } on StoryImageException catch (e, st) {
       debugPrint('Instagram share: story image failed: $e\n$st');

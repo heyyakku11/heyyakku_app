@@ -8,6 +8,7 @@ import 'package:yakku/core/share/share_payload.dart';
 import 'package:yakku/core/share/share_platform_adapter.dart';
 import 'package:yakku/core/share/share_result.dart';
 import 'package:yakku/core/share/story_image_service.dart';
+import 'package:yakku/core/share/web_share_fallback.dart';
 import 'package:yakku/core/theme/yakku_palette.dart';
 
 typedef ExternalUrlLauncher = Future<bool> Function(Uri uri);
@@ -33,7 +34,8 @@ Future<bool> _launchExternally(Uri uri) =>
 Future<ImageShareOutcome> _shareImageNatively({
   required String imagePath,
   required ImageShareTarget target,
-}) => const ImageShareChannel().shareImage(imagePath: imagePath, target: target);
+}) =>
+    const ImageShareChannel().shareImage(imagePath: imagePath, target: target);
 
 Future<ImageShareOutcome> _shareCaptionedImageNatively({
   required String imagePath,
@@ -94,17 +96,18 @@ class WhatsAppShareAdapter extends SharePlatformAdapter {
   Color get brandColor => YakkuPalette.whatsappGreen;
 
   static String formatMessage(SharePayload payload) =>
-      '${payload.question}\n\nVote here: ${payload.url}';
+      '${payload.question}\n\nAnswer here: ${payload.url}';
 
-  static Uri buildUri(SharePayload payload) => Uri.parse(
-    'https://wa.me/?text=${Uri.encodeComponent(formatMessage(payload))}',
-  );
+  static Uri buildUri(SharePayload payload) => _webUri(formatMessage(payload));
+
+  static Uri _webUri(String text) =>
+      Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}');
 
   @override
   Future<ShareResult> share(SharePayload payload) async {
     final render = renderPoster;
     if (render != null) {
-      return _sharePoster(render);
+      return _sharePoster(payload, render);
     }
     final card = renderCard;
     if (card != null) {
@@ -132,6 +135,7 @@ class WhatsAppShareAdapter extends SharePlatformAdapter {
       debugPrint('WhatsApp share: clipboard failed: $e');
     }
     return _sharePoster(
+      payload,
       render,
       caption: formatMessage(payload),
       successMessage: copied
@@ -141,6 +145,7 @@ class WhatsAppShareAdapter extends SharePlatformAdapter {
   }
 
   Future<ShareResult> _sharePoster(
+    SharePayload payload,
     PosterImageRenderer render, {
     String? caption,
     String? successMessage,
@@ -161,9 +166,11 @@ class WhatsAppShareAdapter extends SharePlatformAdapter {
         ImageShareOutcome.opened => ShareSuccess(
           feedbackMessage: successMessage,
         ),
-        ImageShareOutcome.notInstalled => const ShareFailure(
-          ShareFailureReason.launchFailed,
-          userMessage: "WhatsApp isn't installed.",
+        ImageShareOutcome.notInstalled => await openShareWebsite(
+          launcher: _launcher,
+          // A finished result has no "Answer here" wording.
+          url: _webUri(caption ?? '${payload.question}\n\n${payload.url}'),
+          appName: displayName,
         ),
       };
     } on StoryImageException catch (e, st) {

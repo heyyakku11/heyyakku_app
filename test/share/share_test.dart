@@ -115,7 +115,7 @@ void main() {
       final p = _payload();
       expect(
         WhatsAppShareAdapter.formatMessage(p),
-        '$_question\n\nVote here: https://www.heyyakku.com/vote/$_id',
+        '$_question\n\nAnswer here: https://www.heyyakku.com/vote/$_id',
       );
       final uri = WhatsAppShareAdapter.buildUri(p);
       expect(uri.host, 'wa.me');
@@ -123,7 +123,7 @@ void main() {
         uri.queryParameters['text'],
         WhatsAppShareAdapter.formatMessage(p),
       );
-      expect(uri.toString(), contains('%0A%0AVote%20here'));
+      expect(uri.toString(), contains('%0A%0AAnswer%20here'));
     });
 
     test('success when launcher opens', () async {
